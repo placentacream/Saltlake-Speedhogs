@@ -5,7 +5,8 @@ const City = (() => {
  const base={name:'City Circuit',distance:3000,curves:0,hills:0,crowd:true,cars:false,rails:false,items:[]};
  const blocks=[],heavy=[],walkers=[],ramps=[];
  const facade=11.35,lip=6.25,deck=4.2;
- let patrolAt,officer;
+ const skyRamp={d:1440,x:3.35,run:40,rise:10,half:2.4};
+ let patrolAt,officer,cruiserAt;
 
  function install(){
   const menu=document.createElement('div');
@@ -30,19 +31,21 @@ const City = (() => {
    menu.append(button);
   }
   $('desc').before(menu);
-  $('desc').textContent='City Circuit: watch the signals, dodge cross traffic and use the striped ramps to clear crossings. Police patrol the avenue.';
+  $('desc').textContent='City Circuit: dodge cross traffic and police cars. Take the blue ramp on the right at 1,400 m at speed to reach the rooftops. Steer left to return to the avenue.';
   $('start').hidden=true;
  }
 
  function reset(){
   blocks.length=heavy.length=walkers.length=ramps.length=0;
   patrolAt=215;
+  cruiserAt=410;
+  ramps.push(skyRamp);
   officer={...rivals[0],name:'PATROL',color:'214db5',police:true,flank:1};
   for(let i=1;i<20;i++){
    const d=i*150,rail=i%4===0;
    const b={d,rail,offset:(i*7)%16};
    blocks.push(b);
-   if(i%2===0||i===1)ramps.push({d:d-19,x:(i%4===0?-1:1)*4.35});
+   if(i!==10&&(i%2===0||i===1))ramps.push({d:d-19,x:(i%4===0?-1:1)*4.35,run:12,rise:1.85,half:1.45});
    for(const dir of [-1,1]){
     if(!rail){
      const lane=d+dir*2.25;
@@ -57,11 +60,20 @@ const City = (() => {
    }
    if(rail)for(let car=0;car<3;car++)heavy.push(vehicle(b,i%8?1:-1,d,car));
   }
+  for(const [i,d] of [215,720,1130,1810,2360,2810].entries()){
+   const oncoming=i%2;
+   traffic.push({x:oncoming?-3.2:3.2,d,v:oncoming?-14:16,style:i%4,color:carColors[i%carColors.length]});
+  }
   for(const t of traffic){
    initCar(t);
-   t.az=t.cross.dir*PI/2;
+   if(t.cross)t.az=t.cross.dir*PI/2;
   }
-  for(const w of walkers)placeWalker(w,0);
+  for(const [i,w] of walkers.entries()){
+   w.look=['classic','glam','strong','classic','strong','glam','classic'][i%7];
+   w.skin=['d6a27e','955e40','efbc95','b77b58'][i%4];
+   w.hair=['302532','e8b652','482c20','a34832'][i%4];
+   placeWalker(w,0);
+  }
  }
 
  function vehicle(b,dir,lane,car){
@@ -72,43 +84,122 @@ const City = (() => {
 
  function towerBounds(i,side){
   const edge=((i%5)+5)%5;
-  return {d:i*30+15,depth:edge===0||edge===4?12:28,h:22+rand(i*3+side)*64};
+  const sky=side===1&&i>=48&&i<=64;
+  // Leave an open plaza after the stepped roofs to rejoin the avenue.
+  if(side===1&&i>=65&&i<70)return {d:i*30+15,depth:0,h:0,plaza:true};
+  const h=sky?Math.max(5,16-3*Math.max(0,i-60)):22+rand(i*3+side)*64;
+  return {d:i*30+15,depth:edge===0||edge===4?12:28,h,sky,
+   awning:!sky&&((i+side+5)%4<2||i===1||i===2||(side===1&&i>=6&&i<=8))};
  }
 
- // A continuous canopy joins the shops, but stops at each cross street.
+ function shadeBounds(i,side){
+  const b=towerBounds(i,side);
+  if(!b.awning)return;
+  const half=b.depth/2;
+  const joins=neighbor=>half===14&&neighbor.depth===28&&neighbor.awning;
+  const start=joins(towerBounds(i-1,side))?15:half;
+  const end=joins(towerBounds(i+1,side))?15:half;
+  return {d:b.d+(end-start)/2,depth:start+end};
+ }
+
+ // Geometry and collision share the same footprint. No invisible bridges.
  function canopy(x,d){
-  const along=d-150*Math.floor(d/150);
-  return Math.abs(x)>=lip&&Math.abs(x)<=facade+.2&&along>=9&&along<=141;
+  if(Math.abs(x)<lip||Math.abs(x)>facade)return false;
+  const b=shadeBounds(Math.floor(d/30),Math.sign(x));
+  return !!b&&Math.abs(d-b.d)<=b.depth/2;
+ }
+
+ function platform(x,d){
+  if(Math.abs(x)<facade)return canopy(x,d)?deck:0;
+  if(Math.abs(x)>30.5)return 0;
+  const b=towerBounds(Math.floor(d/30),Math.sign(x));
+  if(b.sky)return b.h;
+  return Math.abs(d-b.d)<=b.depth/2?b.h:0;
+ }
+
+ function rampAt(x,d){
+  return ramps.find(a=>d>=a.d-a.run&&d<=a.d&&Math.abs(x-a.x)<=a.half);
  }
 
  function height(x,d,y=0){
-  if(y>deck-.42&&canopy(x,d))return deck;
-  for(const a of ramps)if(d>=a.d-12&&d<=a.d&&Math.abs(x-a.x)<1.45){
-   const u=(d-a.d+12)/12;
-   return 1.85*u*u;
+  const top=platform(x,d);
+  if(top&&y>=top-.46)return top;
+  const a=rampAt(x,d);
+  return a?a.rise*((d-a.d+a.run)/a.run)**2:0;
+ }
+
+ function rivalLane(r,lane){
+  for(const a of ramps){
+   const gap=a.d-r.d;
+   if(gap>=0&&gap<a.run+40&&Math.abs(r.offset-a.x)<1.6)return a.x;
   }
-  return 0;
+  return lane;
+ }
+
+ function rivalJump(r,dt){
+  const a=rampAt(r.x,r.d),floor=height(r.x,r.d,r.alt);
+  if(r.grounded&&floor<r.alt-.06){r.grounded=false;r.airtime=0}
+  if(!r.grounded){
+   r.airtime+=dt;r.alt+=r.vy*dt-4.905*dt*dt;r.vy-=9.81*dt;
+   if(r.alt<=floor&&r.vy<=0){r.grounded=true;r.airtime=0}
+  }
+  if(r.grounded){
+   r.alt=floor;
+   r.vy=a?2*a.rise*(r.d-a.d+a.run)*r.speed/(a.run*a.run):0;
+  }
+  const pitch=Math.atan2(r.vy,Math.max(1,r.speed));
+  r.pitch=lerp(r.pitch,clamp(pitch,-.55,.55),Math.min(1,dt*13));
+  wheelSuspension(r,dt);
+ }
+
+ // Stop a hard landing at the suspension limit before the next wheel
+ // sample can switch to the street below. Test the underside separately.
+ function bikeSurface(r,oldD,oldY){
+  if(oldD<skyRamp.d&&r.d>=skyRamp.d&&r.alt>8&&r.vy>0&&Math.abs(r.x-skyRamp.x)<skyRamp.half){
+   // The banked lip sends a straight approach towards the right roof lane.
+   r.side+=clamp(17/Math.max(2,2*r.vy/9.81),2,7);
+   noticeText('SKYLINE · STEER LEFT TO EXIT');
+  }
+  const top=platform(r.x,r.d);
+  if(!top)return;
+  if(oldY>=top-.46&&r.alt<top-.32&&r.vy<0){
+   r.alt=top-.32;r.vy=Math.max(-2,r.vy);
+   for(const w of [r.prevFAxle,r.prevRAxle])if(w){
+    w.y=Math.max(w.y,top-.04);w.v=Math.max(w.v,-2);
+   }
+  }
+  const ceiling=deck-.38-1.9;
+  if(top===deck&&oldY<=ceiling&&r.alt>ceiling){
+   r.alt=ceiling;r.vy=-Math.abs(r.vy)*.25;r.pitchRate=0;
+   hit(5,'AWNING',.93);
+  }
  }
 
  // Resolve the nearest face of the expanded building footprint, including
  // the ends exposed to the cross streets. The gaps between blocks stay open.
  function wall(x,d,y,radius){
-  if(Math.abs(x)<facade-radius||Math.abs(x)>30.5+radius)return;
+  if(Math.abs(x)<lip-radius||Math.abs(x)>30.5+radius)return;
   const side=Math.sign(x),a=Math.abs(x),i=Math.floor(d/30);
   for(let j=i-1;j<=i+1;j++){
    const b=towerBounds(j,side);
-   const end=b.depth/2+radius-Math.abs(d-b.d);
-   if(end<=0||y>b.h+radius)continue;
-   const front=a-facade+radius,back=30.5+radius-a;
-   if(end<Math.min(front,back))return {nx:0,nd:Math.sign(d-b.d),depth:end};
+   if(b.plaza)continue;
+   const shade=b.awning&&y+radius>deck-.38&&y<deck?shadeBounds(j,side):null;
+   const shape=shade||b;
+   const end=shape.depth/2+radius-Math.abs(d-shape.d);
+   if(end<=0||y>=b.h)continue;
+   const edge=shade?lip:facade;
+   const front=a-edge+radius,back=30.5+radius-a;
+   if(front<=0)continue;
+   if(end<Math.min(front,back))return {nx:0,nd:Math.sign(d-shape.d),depth:end};
    return {nx:front<back?-side:side,nd:0,depth:Math.min(front,back)};
   }
  }
 
  function bikeWall(){
+  if(Math.abs(p.x)<lip-1.3)return;
   const s=Math.sin(p.heading),c=Math.cos(p.heading);
-  for(const arm of [-.78,0,.83]){
-   const h=wall(p.x+arm*s,p.d+arm*c,p.alt,.44);
+  for(const [arm,y,radius] of [[-.78,.44,.44],[0,.85,.38],[.83,.44,.44],[0,1.28,.32],[0,1.68,.22]]){
+   const h=wall(p.x+arm*s,p.d+arm*c,p.alt+y,radius);
    if(!h)continue;
    const {nx,nd,depth}=h;
    p.x+=nx*depth;p.worldX=p.x;p.d+=nd*depth;
@@ -117,7 +208,7 @@ const City = (() => {
    if(closing<=0)continue;
    p.speed+=1.12*closing*forward;p.side+=1.12*closing*lateral;
    p.vx=p.speed*s+p.side*c;
-   if(closing>3)hit(Math.min(45,closing*1.2),'WALL IMPACT');
+   if(closing>3)hit(Math.min(45,closing*1.2),Math.abs(p.x)<9?'AWNING':'WALL IMPACT');
    if(closing>19&&p.body){eject(p,Math.sign(lateral)||1,closing);return}
   }
  }
@@ -159,6 +250,47 @@ const City = (() => {
   const goal=speed(b,dir,t.X,2.2);
   t.targetV=goal;
   if(goal<13)t.VX=dir*Math.min(dir*t.VX,goal);
+ }
+
+ function dispatch(){
+  if(wreck||p.d<cruiserAt||p.d>2780||p.speed<15||p.alt>2||traffic.some(t=>t.cruiser&&!t.disabled))return;
+  const flank=p.x>0?-1:1,d=p.d-26,x=flank*3.4;
+  if(traffic.some(t=>Math.abs(t.d-d)<7&&Math.abs(t.x-x)<3))return;
+  const car={cruiser:true,flank,style:0,x,d,v:p.speed+9,targetV:p.speed+9,color:'15263e',nextRam:elapsed+1.2};
+  initCar(car);traffic.push(car);
+  cruiserAt=p.d+820+rand(d)*310;
+  noticeText('POLICE CAR · WATCH YOUR FLANK');
+ }
+
+ function pursue(t){
+  if(t.disabled)return;
+  if(t.damage>=.32||t.missing||t.punctures||t.shotMarks?.length>=3||t.delay>.32){
+   t.disabled=true;t.targetV=0;t.lane=t.x;t.delay=Math.max(t.delay,1.6);
+   if(Math.abs(p.d-t.d)<70)noticeText('PATROL CAR DISABLED');
+   return;
+  }
+  const gap=p.d-t.d;
+  const pace=wreck?0:p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
+  t.targetV=clamp(pace+gap*.95-(t.v-pace)*.6,0,68);
+  if(Math.abs(gap)>8)t.flank=p.x>0?-1:1;
+  const beside=(t.x-p.x)*t.flank;
+  if(!wreck&&p.alt<1.6&&Math.abs(gap)<2&&beside>1.6&&beside<3.8&&elapsed>t.nextRam){
+   t.ramUntil=elapsed+.88;t.nextRam=elapsed+3.8;
+   noticeText(t.flank>0?'RAM FROM RIGHT':'RAM FROM LEFT');
+  }
+  t.ramming=elapsed<t.ramUntil;
+  t.lane=clamp(p.x+t.flank*(t.ramming?-1.6:2.55),-5,5);
+ }
+
+ function lightBar(t,m){
+  const roof=styleOf(t).roof;
+  box(m,'142234',0,roof+.07,0,1.24,.12,.34);
+  for(const s of [-1,1]){
+   const on=!t.disabled&&Math.sin(elapsed*23)*s>0;
+   box(m,on?(s<0?'ff292f':'37baff'):'29384b',s*.34,roof+.18,0,.56,.17,.31);
+   box(m,'e6eef1',s*.983,.79,.04,.035,.32,1.72);
+   box(m,'efb93e',s*1.008,.8,-.34,.03,.24,.24,0,0,.785);
+  }
  }
 
  function moveVehicle(q,dt){
@@ -296,12 +428,13 @@ const City = (() => {
    for(const n of w.points){
     const h=wall(n.x,n.d,n.y,n.r);
     if(h){n.x+=h.nx*h.depth;n.d+=h.nd*h.depth}
-    const floor=n.oy>=deck&&canopy(n.x,n.d)?deck:0;
+    const top=platform(n.x,n.d),floor=n.oy>=top?top:0;
+    if(top===deck&&n.oy+n.r<=deck-.38)n.y=Math.min(n.y,deck-.38-n.r);
     n.y=Math.max(n.y,floor+n.r);
    }
   }
   for(const n of w.points){
-   const grounded=n.y<=n.r+.001||n.y===deck+n.r;
+   const grounded=n.y<=n.r+.001||n.y===platform(n.x,n.d)+n.r;
    const friction=grounded?Math.exp(-6*dt):drag;
    n.vx=(n.x-n.ox)/dt*friction;n.vd=(n.d-n.od)/dt*friction;
    n.vy=grounded&&n.vy< -2?-.23*n.vy:(n.y-n.oy)/dt*drag;
@@ -338,7 +471,12 @@ const City = (() => {
    return;
   }
   for(const q of heavy)if(contact(q,w.x,w.d,.28)){knock(w,q.vx,q.vd,q.mass);return}
-  for(const t of traffic)if(Math.abs(t.X-w.x)<2.45&&Math.abs(t.d-w.d)<1.3){knock(w,t.VX,t.v,t.mass);return}
+  for(const t of traffic){
+   const dx=w.x-t.X,dd=w.d-t.d;
+   if(Math.abs(dx)>2.8||Math.abs(dd)>2.8)continue;
+   const c=Math.cos(t.az),s=Math.sin(t.az);
+   if(Math.abs(dx*c-dd*s)<1.3&&Math.abs(dx*s+dd*c)<2.45){knock(w,t.VX,t.v,t.mass);return}
+  }
  }
 
  function patrol(){
@@ -361,9 +499,14 @@ const City = (() => {
 
  function step(dt){
   patrol();
+  dispatch();
   if(!wreck)bikeWall();
   const bikes=wreck?[...rivals]:[p,...rivals];
-  for(const t of traffic){driveCar(t);vehicleWall(t,true)}
+  for(const t of traffic){
+   if(t.cross)driveCar(t);
+   if(t.cruiser)pursue(t);
+   vehicleWall(t,true);
+  }
   for(const q of heavy){
    moveVehicle(q,dt);
    if(q.loose)vehicleWall(q,false);
@@ -391,18 +534,34 @@ const City = (() => {
    const pos=n=>[n.x,n.y,-n.d];
    for(const {a,b,color,width} of w.links)rod(I,color,pos(a),pos(b),width);
    const head=w.points[2];
-   ball(I,'d6a27e',...pos(head),.175,.205,.18);
+   ball(I,w.skin,...pos(head),.175,.205,.18);
    return;
   }
   const m=model(w.x,.9,-w.d,1,1,1,-w.facing);
   const stride=!w.sidewalk&&phase(w.b)>=7.5?0:.55*Math.sin(elapsed*8+w.d);
-  box(m,w.color,0,.28,0,.45,.65,.29);
-  ball(m,'d6a27e',0,.78,0,.175,.205,.18);
-  ball(m,'302532',0,.89,.025,.18,.12,.18);
+  const glam=w.look==='glam',strong=w.look==='strong';
+  const shirt=glam?'d82f63':strong?'203144':w.color;
+  if(glam){
+   ball(m,shirt,0,.42,0,.23,.21,.175);
+   box(m,shirt,0,.24,0,.34,.31,.28);
+   ball(m,'22243e',0,.03,0,.255,.19,.18);
+   box(m,'ffcf70',0,.14,0,.39,.046,.31);
+   ball(m,w.hair,0,.69,.14,.21,.32,.105);
+   ball(m,w.hair,0,.94,.19,.11,.13,.14);
+   box(m,'231e32',0,.8,-.168,.32,.072,.035);
+  }else if(strong){
+   box(m,shirt,0,.3,0,.56,.64,.36);
+   box(m,w.color,0,.37,-.19,.42,.08,.03);
+   ball(m,w.hair,0,.685,-.07,.174,.135,.154);
+   for(const s of [-1,1])ball(m,w.skin,s*.33,.48,0,.15,.18,.15);
+  }else box(m,shirt,0,.28,0,.45,.65,.29);
+  ball(m,w.skin,0,.78,0,.175,.205,.18);
+  ball(m,w.hair,0,.89,.025,.18,.12,.18);
   for(const s of [-1,1]){
    const k=s*stride;
-   rod(m,'293853',[s*.12,0,0],[s*.14,-.85*Math.cos(k),.82*Math.sin(k)],.095);
-   rod(m,w.color,[s*.25,.54,0],[s*.34,-.05,-.54*Math.sin(k)],.073);
+   rod(m,glam?'242138':'293853',[s*.12,0,0],[s*.14,-.85*Math.cos(k),.82*Math.sin(k)],strong?.115:.095);
+   rod(m,strong||glam?w.skin:shirt,[s*(strong?.34:.25),.54,0],[s*(strong?.42:.34),-.05,-.54*Math.sin(k)],strong?.115:.073);
+   if(glam)ball(m,'ffe075',s*.178,.73,0,.027,.048,.027);
   }
  }
 
@@ -451,18 +610,27 @@ const City = (() => {
  }
 
  function tower(i,s){
-  const {d,h,depth}=towerBounds(i,s);
+  const {d,h,depth,awning,sky,plaza}=towerBounds(i,s);
   const m=model(s*21,0,-d);
+  if(plaza){
+   box(m,'a2afb6',0,-.08,0,22,.16,30);
+   for(const sign of [-1,1])box(m,'ffe383',sign*.9,.03,0,.38,.04,2.8,-.9-sign*.7);
+   return;
+  }
   const glass=['406480','527f91','30465d','68778e'][Math.abs(i+s)%4];
   box(m,glass,0,h/2,0,19,h,depth);
-  const block=((i%5)+5)%5;
-  const span=block===0||block===4?21:30;
-  const shift=block===0?-4.5:block===4?4.5:0;
-  const mid=s*((lip+facade)/2-21);
-  box(m,'39485b',mid,deck-.19,shift,facade-lip,.38,span);
-  box(m,i%2?'ffbd46':'53cfc3',s*(lip-21),deck-.16,shift,.15,.32,span);
+  if(awning){
+   const shade=shadeBounds(i,s);
+   const mid=s*((lip+facade)/2-21);
+   box(m,'39485b',mid,deck-.19,d-shade.d,facade-lip,.38,shade.depth);
+   box(m,i%2?'ffbd46':'53cfc3',s*(lip-21),deck-.16,d-shade.d,.15,.32,shade.depth);
+  }
+  box(m,'384758',0,h-.22,0,19.3,.44,sky?30:depth);
   if(shadowPass)return;
-  box(m,'839ba7',0,h+1,0,12,2,depth*.68);
+  if(sky){
+   for(const edge of [-1,1])box(m,'69f3eb',edge*8.9,h+.025,0,.19,.05,30);
+   for(const sign of [-1,1])box(m,'faf4cd',sign*.88,h+.035,0,.38,.04,2.6,-sign*.8);
+  }
   box(m,'1b2c3b',-s*9.55,2,0,.2,4,depth-.6);
   for(let y=6;y<h;y+=3.7)box(m,'93abba',0,y,0,19.24,.46,depth+.25);
   for(let z=-depth/2+1;z<depth/2;z+=4)box(m,'243a51',-s*9.57,h/2,z,.18,h,.27);
@@ -476,15 +644,17 @@ const City = (() => {
   }
   for(const b of blocks)if(b.d>d-55&&b.d<d+range)junction(b);
   for(const a of ramps)if(Math.abs(a.d-d)<range){
-   for(let i=0;i<12;i++){
-    const at=a.d-12+i,h=height(a.x,at),next=height(a.x,at+1);
-    box(I,i%2?'262f39':'ffb326',a.x,(h+next)/2-.07,-at-.5,2.9,.16,1.05,0,0,Math.atan(next-h));
+   for(let i=0;i<a.run;i++){
+    const at=a.d-a.run+i,h=height(a.x,at),next=height(a.x,at+1);
+    const paint=a===skyRamp?(i%5?'087baf':'68ffee'):(i%2?'262f39':'ffb326');
+    box(I,paint,a.x,(h+next)/2-.07,-at-.5,a.half*2,.16,Math.hypot(1,next-h)+.04,0,0,Math.atan(next-h));
+    if(a===skyRamp&&h>.1)for(const s of [-1,1])box(I,'263a52',a.x+s*(a.half-.1),h/2,-at-.5,.2,h,1);
    }
-   box(I,'d78723',a.x,.9,-a.d,2.9,1.8,.12);
+   box(I,'d78723',a.x,a.rise/2,-a.d,a.half*2,a.rise,.12);
   }
   for(const q of heavy)if(Math.abs(q.d-d)<range&&Math.abs(q.x)<65)drawVehicle(q);
   for(const w of walkers)if(Math.abs(w.d-d)<Math.min(125,range))drawWalker(w);
  }
 
- return {base,install,reset,height,canopy,deck,wall,step,draw:drawCity,drawOfficer};
+ return {base,install,reset,height,platform,deck,wall,bikeSurface,rivalJump,rivalLane,lightBar,step,draw:drawCity,drawOfficer};
 })();
