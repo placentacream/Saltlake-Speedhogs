@@ -2,11 +2,11 @@
 
 // Distances use the race coordinates: x across the road, d towards the finish.
 const City = (() => {
- const base={name:'City Circuit',distance:3000,curves:0,hills:0,crowd:true,cars:false,rails:false,items:[]};
+ const base={name:'City Circuit',distance:4000,curves:0,hills:0,crowd:true,cars:false,rails:false,items:[]};
  const blocks=[],heavy=[],walkers=[],ramps=[];
  const facade=11.35,lip=6.25,deck=4.2;
  const skyRamp={d:1440,x:3.35,run:40,rise:10,half:2.4};
- let patrolAt,officer,cruiserAt;
+ let patrolAt,officer,cruiserAt,helicopter;
 
  function install(){
   const menu=document.createElement('div');
@@ -15,8 +15,8 @@ const City = (() => {
    course=route;length=route.distance;path3=null;curveScale=route.curves;hillScale=route.hills;
    jumpCrests.splice(0,jumpCrests.length,...route.items.map(a=>[a.d,a.height,a.width]));
    clearGeometry();fixtures.clear();lastMarker=null;
-   $('courseMeta').textContent=route.name+' · 3.0 KM';
-   $('finishDist').textContent='3,000 m';
+   $('courseMeta').textContent=route.name+' · '+(length/1000).toFixed(1)+' KM';
+   $('finishDist').textContent=length.toLocaleString('en-US')+' m';
   }
   const city={...base,city:true};
   select(city);
@@ -31,7 +31,7 @@ const City = (() => {
    menu.append(button);
   }
   $('desc').before(menu);
-  $('desc').textContent='City Circuit: dodge cross traffic and police cars. Take the blue ramp on the right at 1,400 m at speed to reach the rooftops. Steer left to return to the avenue.';
+  $('desc').textContent='City Circuit: take the blue ramp on the right at 1,400 m to reach the rooftops. Watch for the police helicopter in the last 800 m. Steer out of the red markers.';
   $('start').hidden=true;
  }
 
@@ -39,9 +39,11 @@ const City = (() => {
   blocks.length=heavy.length=walkers.length=ramps.length=0;
   patrolAt=215;
   cruiserAt=410;
+  helicopter=null;
   ramps.push(skyRamp);
   officer={...rivals[0],name:'PATROL',color:'214db5',police:true,flank:1};
-  for(let i=1;i<20;i++){
+  // Leave the final straight clear for the helicopter pass.
+  for(let i=1;i*150<length-200;i++){
    const d=i*150,rail=i%4===0;
    const b={d,rail,offset:(i*7)%16};
    blocks.push(b);
@@ -424,15 +426,19 @@ const City = (() => {
    if(!broken)w.links.push({a,b,width,color,len:Math.hypot(a.x-b.x,a.y-b.y,a.d-b.d)});
   }
   const hip=node(0,.91,0,.19),neck=node(0,1.47,0,.2),head=node(0,1.7,0,.17);
-  link(hip,neck,.21,w.color);link(neck,head,.09,'d6a27e');
+  link(hip,neck,0);link(neck,head,.1,w.skin);
+  // Only a severe, direct hit can break a joint on the struck side.
+  const normalSpeed=speed*c;
+  const struck=skew? -Math.sign(skew):w.dir;
+  const strong=w.look==='strong',glam=w.look==='glam';
   for(const side of [-1,1]){
-   const load=j*(1+side*skew*.45);
    const elbow=node(side*.32,1.23,0,.085),hand=node(side*.36,.92,.08,.08);
    const knee=node(side*.14,.5,0,.11),foot=node(side*.15,.11,-.06,.1);
-   link(neck,elbow,.085,w.color,load>(side>0?560:710));
-   link(elbow,hand,.08,w.color);
-   link(hip,knee,.11,'293853',load>(side<0?675:840));
-   link(knee,foot,.1,'293853');
+   const arm=strong||glam?w.skin:w.color,pants=glam?'242138':'293853';
+   link(neck,elbow,strong?.115:.073,arm,side===struck&&normalSpeed>55);
+   link(elbow,hand,strong?.115:.073,arm);
+   link(hip,knee,strong?.115:.095,pants,side===struck&&normalSpeed>63);
+   link(knee,foot,strong?.115:.095,pants);
    for(const n of [elbow,hand,knee,foot]){
     n.vx+=side*nd*kick*.14;n.vd-=side*nx*kick*.14;
    }
@@ -462,6 +468,13 @@ const City = (() => {
     if(top===deck&&n.oy+n.r<=deck-.38)n.y=Math.min(n.y,deck-.38-n.r);
     n.y=Math.max(n.y,floor+n.r);
    }
+   // Keep the head in line with the torso even when the limbs tumble.
+   const [hip,neck,head]=w.points;
+   for(const key of ['x','y','d']){
+    const correction=(hip[key]+(neck[key]-hip[key])*(.79/.56)-head[key])*.3;
+    head[key]+=correction;neck[key]-=correction*.35;
+   }
+   head.y=Math.max(head.r,head.y);
   }
   for(const n of w.points){
    const grounded=n.y<=n.r+.001||n.y===platform(n.x,n.d)+n.r;
@@ -559,7 +572,95 @@ const City = (() => {
   noticeText('POLICE IN PURSUIT');
  }
 
+ function airPatrol(dt){
+  const remaining=length-p.d;
+  if(!helicopter){
+   if(remaining>800||remaining<100||wreck)return;
+   helicopter={x:-4,y:12,d:p.d-18,phase:'chase',nextShot:elapsed+2.8};
+   noticeText('POLICE HELICOPTER');
+  }
+  const h=helicopter;
+  h.flash=Math.max(0,(h.flash||0)-dt);
+  if(wreck||remaining>900){
+   h.aim=null;h.y=lerp(h.y,14,dt*2);h.nextShot=elapsed+2;
+   if(h.phase==='dive')h.phase='leave';
+   return;
+  }
+  if(h.phase==='chase'&&remaining<=180){
+   h.phase='dive';h.start=elapsed;h.aim=null;
+   h.lane=clamp(p.x,-4.5,4.5);
+   noticeText('HELICOPTER DIVING · CHANGE LANES');
+  }
+  if(h.phase==='leave'){
+   h.y+=dt*12;h.d+=dt*12;
+   return;
+  }
+  if(h.phase==='dive'){
+   // Commit to one lane. The player has time to steer clear.
+   const u=clamp((elapsed-h.start)/1.85,0,1);
+   h.x=lerp(h.x,h.lane,1-Math.exp(-dt*5));
+   h.y=1.4+8*(1-u*u);
+   h.d=p.d+27-30*u;
+   if(Math.abs(h.d-p.d)<3&&Math.abs(h.x-p.x)<1.85&&Math.abs(h.y-p.alt-1)<1.9){
+    const side=Math.sign(p.x-h.x)||1;
+    hit(42,'HELICOPTER IMPACT',.42,side*6);
+    if(p.body&&p.speed>10)eject(p,side,24);
+    h.phase='leave';
+   }else if(u===1)h.phase='leave';
+   return;
+  }
+  h.d=lerp(h.d,p.d+27,1-Math.exp(-dt*1.6));
+  h.x=lerp(h.x,clamp(p.x*.48+3*Math.sin(elapsed*1.5),-4.5,4.5),dt*3);
+  h.y=lerp(h.y,9.4+Math.sin(elapsed*2),dt*2);
+  if(!h.aim&&elapsed>=h.nextShot){
+   const pace=p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
+   h.aim={x:p.x,d:p.d+pace*.65,fire:elapsed+.65};
+  }
+  if(h.aim&&elapsed>=h.aim.fire){
+   const a=h.aim;
+   h.aim=null;h.nextShot=elapsed+1.35;
+   h.flash=.14;h.target=a;
+   thump(.45,.11,720);
+   if(Math.abs(p.x-a.x)<1.15&&Math.abs(p.d-a.d)<3.2&&p.alt<1.8&&!canopy(a.x,a.d)){
+    hit(9,'HELICOPTER FIRE',.96,Math.sign(p.x-h.x)*.7);
+   }
+  }
+ }
+
+ function drawHelicopter(){
+  const h=helicopter;
+  if(!h||h.y>60||Math.abs(p.d-h.d)>180)return;
+  const navy='16283d',white='e4e9ef',steel='425265';
+  const m=model(h.x,h.y,-h.d,1,1,1,PI,.09*Math.sin(elapsed*2),h.phase==='dive'?.22:-.06);
+  ball(m,navy,0,0,0,1.4,1.28,2.65);
+  ball(m,'416f88',0,.25,-1.16,1.27,.93,1.72);
+  box(m,white,0,-.2,.38,2.76,.5,2.86);
+  box(m,steel,0,.47,3.91,.45,.52,5.2,0,0,-.12);
+  box(m,navy,0,1.42,6.1,.22,2.1,.95);
+  rod(m,steel,[0,1,0],[0,1.9,0],.17);
+  for(const s of [-1,1]){
+   box(m,navy,s*1.36,.38,.28,.08,.58,1.46);
+   box(m,Math.sin(elapsed*22)*s>0?(s>0?'ff212b':'37cfff'):steel,s*.68,1.2,0,.47,.25,.52);
+   rod(m,steel,[s*.85,-.65,.45],[s*1.27,-1.52,.45],.085);
+   rod(m,steel,[s*1.27,-1.52,-1.83],[s*1.27,-1.52,1.97],.085);
+  }
+  for(let i=0;i<2;i++){
+   box(m,'202432',0,1.9,0,10.6,.08,.24,elapsed*32+i*PI/2);
+   box(m,steel,.21,1.17,6.25,.08,1.78,.16,0,0,elapsed*42+i*PI/2);
+  }
+  if(shadowPass||wreck)return;
+  if(h.phase==='dive'){
+   for(const s of [-1,1])box(I,'ff3925',h.lane+1.85*s,.08,-p.d-12,.16,.04,32);
+  }
+  const a=h.aim||h.target;
+  if(!a||(!h.aim&&!h.flash))return;
+  const muzzle=[h.x,h.y-.6,-h.d+2],target=[a.x,.12,-a.d];
+  rod(I,h.aim?'ff3624':'ffdf83',muzzle,target,h.aim?.025:.095);
+  for(const s of [-1,1])box(I,'ff3624',a.x+s*1.12,.08,-a.d,.15,.05,6);
+ }
+
  function step(dt){
+  airPatrol(dt);
   patrol();
   dispatch();
   if(!wreck)bikeWall();
@@ -604,14 +705,16 @@ const City = (() => {
  }
 
  function drawWalker(w){
+  let m;
   if(w.points){
    const pos=n=>[n.x,n.y,-n.d];
-   for(const {a,b,color,width} of w.links)rod(I,color,pos(a),pos(b),width);
-   const head=w.points[2];
-   ball(I,w.skin,...pos(head),.175,.205,.18);
-   return;
-  }
-  const m=model(w.x,.9,-w.d,1,1,1,-w.facing);
+   for(const {a,b,color,width} of w.links)if(width)rod(I,color,pos(a),pos(b),width);
+   const hip=pos(w.points[0]),head=pos(w.points[2]);
+   const up=norm(head.map((v,i)=>v-hip[i]));
+   const axis=[Math.cos(w.facing),0,Math.sin(w.facing)];
+   const back=norm(cross(Math.abs(dot(axis,up))>.99?[0,1,0]:axis,up));
+   m=new Float32Array([...cross(up,back),0,...up,0,...back,0,...hip,1]);
+  }else m=model(w.x,.9,-w.d,1,1,1,-w.facing);
   const stride=w.escape?.93*Math.sin(elapsed*16):!w.sidewalk&&phase(w.b)>=7.5?0:.55*Math.sin(elapsed*8+w.d);
   const glam=w.look==='glam',strong=w.look==='strong';
   const shirt=glam?'d82f63':strong?'203144':w.color;
@@ -632,10 +735,11 @@ const City = (() => {
   ball(m,w.skin,0,.78,0,.175,.205,.18);
   ball(m,w.hair,0,.89,.025,.18,.12,.18);
   for(const s of [-1,1]){
+   if(glam)ball(m,'ffe075',s*.178,.73,0,.027,.048,.027);
+   if(w.points)continue;
    const k=s*stride;
    rod(m,glam?'242138':'293853',[s*.12,0,0],[s*.14,-.85*Math.cos(k),.82*Math.sin(k)],strong?.115:.095);
    rod(m,strong||glam?w.skin:shirt,[s*(strong?.34:.25),.54,0],[s*(strong?.42:.34),-.05,-.54*Math.sin(k)],strong?.115:.073);
-   if(glam)ball(m,'ffe075',s*.178,.73,0,.027,.048,.027);
   }
  }
 
@@ -728,6 +832,7 @@ const City = (() => {
   }
   for(const q of heavy)if(Math.abs(q.d-d)<range&&Math.abs(q.x)<65)drawVehicle(q);
   for(const w of walkers)if(Math.abs(w.d-d)<Math.min(125,range))drawWalker(w);
+  drawHelicopter();
  }
 
  return {base,install,reset,height,platform,deck,wall,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,shotBlocked};
