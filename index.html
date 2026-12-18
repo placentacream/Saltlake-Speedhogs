@@ -3,7 +3,7 @@
 *{box-sizing:border-box}html,body{margin:0;overflow:hidden;width:100%;height:100%;background:#111c23;color:#f5f2df;font:16px system-ui,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}#hud{position:absolute;inset:0;pointer-events:none;user-select:none}.shade{position:absolute;inset:0;box-shadow:inset 0 0 90px #1118;background:linear-gradient(180deg,#07132399 0%,transparent 20%,transparent 65%,#0b171b9c 100%)}.top{position:absolute;top:24px;left:26px;right:26px;display:flex;align-items:flex-start;justify-content:space-between;gap:24px}.wordmark{font-weight:950;letter-spacing:-1px;font-size:21px;line-height:1;text-transform:uppercase;font-style:italic;text-shadow:0 2px 8px #000}.wordmark b{color:#f6b331}.meta{font:700 12px system-ui;color:#e1e7e6;letter-spacing:2px;margin-top:7px}.position{text-align:center;min-width:124px}.position .big{font-weight:1000;font-size:46px;font-style:italic;line-height:.9}.position small{font-size:15px;color:#adbab9;font-weight:800;letter-spacing:1px}.route{width:min(300px,35vw);padding:9px 0 0}.route-data{display:flex;justify-content:space-between;font-size:13px;font-weight:750}.bar{height:7px;background:#ffffff31;border-radius:2px;overflow:hidden;margin-top:7px;box-shadow:0 1px 4px #0006}.bar i{display:block;width:0;height:100%;background:#f4b031;transition:width 80ms}.timer{margin-top:8px;font-size:12px;text-align:right;color:#f4e9d7;font-variant-numeric:tabular-nums}.bottom{position:absolute;bottom:24px;left:26px;right:26px;display:flex;align-items:end;justify-content:space-between;gap:18px}.speed{font-size:clamp(43px,7vw,80px);font-weight:1000;letter-spacing:-6px;line-height:.75;font-style:italic;text-shadow:0 2px 12px #0008;font-variant-numeric:tabular-nums}.speed span{display:block;font-size:13px;letter-spacing:3px;margin:13px 0 0 4px;font-style:normal}.meters{width:min(255px,33vw);display:grid;gap:12px}.meterrow{display:flex;justify-content:space-between;font-size:12px;font-weight:850;letter-spacing:1px}.meterrow strong{font-variant-numeric:tabular-nums}.health i{background:#db664c}.boost i{background:#62e6e3}.controls{font-size:12px;color:#f2efe0ba;line-height:1.8;text-align:center;align-self:end}.controls b{color:#fff}.prompt{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-size:22px;font-weight:1000;letter-spacing:1px;font-style:italic;text-align:center;text-shadow:0 3px 9px #000c;color:#ffdb68;opacity:0;transition:opacity .15s;white-space:nowrap}.prompt.show{opacity:1}.nearby{position:absolute;top:34%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;letter-spacing:1.2px;text-shadow:0 1px 5px #000;color:#fff}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#101c26c8,#16293538);z-index:3;padding:20px}.overlay.hidden{display:none}.panel{width:min(540px,93vw);text-align:left;padding:34px 38px;background:linear-gradient(140deg,#101d28ee,#111c22d9);border:1px solid #ffffff25;box-shadow:0 16px 90px #0008;border-left:4px solid #f4b031;backdrop-filter:blur(10px)}.eyebrow{font-size:12px;font-weight:900;letter-spacing:3px;color:#e7b34c}.panel h1{margin:14px 0;font-style:italic;font-size:clamp(38px,7.7vw,76px);font-weight:1000;line-height:.83;letter-spacing:-3px;text-transform:uppercase}.panel h1 span{color:#ffb93d}.panel p{color:#d4dedc;font-size:15px;line-height:1.5;margin:20px 0}.start{cursor:pointer;border:0;background:#f4b031;color:#172022;font:900 18px system-ui;padding:15px 30px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%);min-width:180px;text-transform:uppercase;letter-spacing:.6px}.start:hover{background:#ffd479}.keygrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 15px;font-size:13px;color:#bac8c9;margin:16px 0}.keygrid b{color:#f5f2dd}.touch{position:absolute;bottom:105px;left:12px;right:12px;display:none;justify-content:space-between;pointer-events:none;z-index:2}.touch div{display:flex;gap:6px;align-items:end}.touch button{width:54px;height:54px;border:1px solid #fff5;border-radius:8px;background:#111b249c;color:white;font:900 15px system-ui;pointer-events:auto;touch-action:none}.touch button:active{background:#bc8f36}.touch .tall{height:72px}.actions{position:absolute;right:24px;top:109px;display:flex;gap:8px;z-index:2}.actions button{background:#0c1825a0;border:1px solid #ffffff40;padding:7px 12px;color:#fff;border-radius:3px;cursor:pointer;font:700 12px system-ui}.flash{position:absolute;inset:0;pointer-events:none;background:#e84b3c;opacity:0;mix-blend-mode:screen;transition:opacity .2s}
 @media(pointer:coarse),(max-width:650px){.touch{display:flex}.controls{display:none}.top{top:13px;left:13px;right:13px;gap:8px}.wordmark{font-size:15px}.meta{font-size:9px}.position{min-width:65px}.position .big{font-size:35px}.route-data{font-size:10px}.bottom{bottom:17px;left:16px;right:16px}.meters{width:44vw}.actions{right:13px;top:75px}.panel{padding:24px}.prompt{font-size:18px}.keygrid{font-size:12px}}
 .touch{pointer-events:none}@media(max-width:480px){.actions button{font-size:10px;padding:7px 6px}}#speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.2.0" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.2.0</div>
+<div id="gameVersion" aria-label="Game version 0.2.1" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.2.1</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer" id="timer">00:00.0</div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div class="actions"><button id="editRace">EDIT [E]</button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET TO ROAD [R]</button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <div class="touch"><div><button data-k="a">◀</button><button data-k="d">▶</button><button data-k="j">L HIT</button><button data-k="k">R HIT</button></div><div><button data-k="n">N₂O</button><button data-k="w">NOSE ↓</button><button data-k="s">BRAKE / ↑</button><button class="tall" data-k="shift">GAS</button></div></div>
@@ -453,7 +453,7 @@ function mounted(r,dt){
  flipPivot(m,r);
  let at=(x,y,z)=>[0,1,2].map(i=>m[12+i]+x*m[i]+y*m[4+i]+z*m[8+i]);
  r.poseTransfer=lerp(r.poseTransfer||0,clamp(r.transfer||0,-1,1),1-Math.exp(-dt*4));
- let shift=(r.weightShift||0)+(r===p&&leanMode?r.poseTransfer*.09:0),sw=r.swing,side=sw?.side||0,t=sw?.time||0,extension=sw?Math.sin(Math.PI*clamp(t/.225,0,1)):0;
+ let shift=(r.weightShift||0)+(r===p&&leanMode?r.poseTransfer*.09:0),sw=r.swing,side=sw?.side||(r===p?p.chargeSide:0)||0,t=sw?.time||0,wind=r===p&&!sw&&p.chargeSide?clamp((elapsed-p.chargeStart)/.65,0,1):0,extension=sw?Math.sin(Math.PI*clamp(t/.225,0,1))*(sw.charge?1.9:1):wind*.95;
  let pose=[at(0,1.14-r.susp,.23),at(side*(driving?.255:.14)*extension,1.53-r.susp,.005+.23*shift),at(side*(driving?.225:.15)*extension,1.82-r.susp,-.13+.27*shift)];
  for(let k of [-1,1]){
  let a=r.steer||0,hand=at(Math.cos(a)*k*.34-Math.sin(a)*.29,1.16+r.frontTravel,-.83+Math.sin(a)*k*.34+Math.cos(a)*.29);
@@ -658,6 +658,8 @@ function mounted(r,dt){
  }
  }
  else if(sw&&i===free){target=pose[i];k=1450}
+ if(wind&&i===free){target=at(side*.48,1.46,.42);k=1900;}if(wind&&i===free-1){target=at(side*.66,1.48,.25);k=2200;}
+ if(sw?.charge&&i===free&&t<.19&&!sw.hit){k*=1.65;}
  if(sw?.elbow&&t<.19&&!sw.hit){let ext=Math.sin(Math.PI*clamp(t/.20,0,1));if(i===free){target=at(side*.38,1.52,-.28);k=2200;}if(i===free-1){target=at(side*(.39+.48*ext),1.48,-.04+.12*ext);k=3900;}}
  if(sw&&i===free-1&&driving){target=at(side*.78,sw.car?1.17:1.54,.02);k=1520}
  else if(sw&&i===free-1&&t<.155&&!sw.hit){target=at(side*.77,sw.car?1.17:1.5,.06);k=840}
@@ -709,7 +711,7 @@ function mounted(r,dt){
  eject(p,direction,0);p.contactSpeed=null;
  noticeText('RIDER SEPARATED');return
  }
- if(sw){sw.time+=dt;if(sw.time>.265){r.swing=null;r.attackTimer=0;if(!sw.hit&&r===p)noticeText('MISSED');if(r===p&&p.nextPunch){let side=p.nextPunch;p.nextPunch=0;punch(side)}}}
+ if(sw){sw.time+=dt;if(sw.time>.265){r.swing=null;r.attackTimer=0;if(!sw.hit&&r===p)noticeText('MISSED');if(r===p&&p.nextPunch){let side=p.nextPunch,charge=p.nextCharge||0;p.nextPunch=0;p.nextCharge=0;punch(side,charge)}}}
 }
 function bladePose(sw){
  let hand=p.body.doll.points[sw.side<0?5:11],u=clamp(sw.time/.16,0,1);
@@ -810,7 +812,7 @@ function fist(r,other){
  let extension=hand.pos.map((x,j)=>x-r.body.doll.points[sw.side<0?3:9].pos[j]);
  let alignment=clamp(dot(normal,norm(extension)),0,1);
  let effective=2.8+1.9*alignment;
- let power=sw.elbow?.65:sw.finisher?1.85:1;
+ let power=sw.charge?2.3+1.7*sw.charge:sw.elbow?.65:sw.finisher?1.85:1;
  let impulse=Math.min(46*power,1.12*speed/(1/effective+1/10)*power);sw.hit=true;sw.impulse=impulse;thump(.4+impulse/85,.14,930);
  for(let j=0;j<3;j++){hand.vel[j]-=normal[j]*impulse/effective;n.vel[j]+=normal[j]*impulse/Math.max(2,1/n.inv)}
  let direction=sw.side;
@@ -1876,16 +1878,18 @@ function noticeText(t){$('prompt').textContent=t;$('prompt').classList.add('show
 
 function hit(dmg,t,slow=1,impulse=0){if(wreck||hitCooldown>0||mode!=='race')return;p.health=Math.max(0,p.health-dmg);p.speed*=slow;p.vx+=impulse;p.side+=impulse;p.spinRate+=impulse*.06;hitCooldown=.65;crash=.22;p.susp=.07;
  crashAudio(clamp(dmg*.07,.35,1));noticeText(t);$('flash').style.opacity='.24';setTimeout(()=>$('flash').style.opacity='0',130);if(p.health<=0&&!wreck)finish(false)}
-function punch(side){
+function beginStrike(side){if(mode!=='race'||wreck)return;if(p.machete){punch(side);return}p.chargeSide=side;p.chargeStart=elapsed;}
+function endStrike(side){if(p.chargeSide!==side)return;let duration=elapsed-p.chargeStart;p.chargeSide=0;punch(side,duration>=.35?clamp(duration/.9,.4,1):0);}
+function punch(side,charge=0){
  if(wreck||mode!=='race')return;
  let hand=p.body?.doll.points[side<0?5:11];
  if(hand?.island)return;
  if(p.swing){
- p.nextPunch=side;
+ p.nextPunch=side;p.nextCharge=charge;
  return
  }
  if(!p.machete){p.comboStep=elapsed-(p.comboTime??-99)>1.1?0:((p.comboStep??-1)+1)%3;p.comboTime=elapsed;}
- p.swing={side,time:0,hit:false,blade:!!p.machete,elbow:!p.machete&&p.comboStep<2,finisher:!p.machete&&p.comboStep===2};p.attackSide=side;p.attackTimer=.265
+ p.swing={side,time:0,hit:false,blade:!!p.machete,charge,elbow:!charge&&!p.machete&&p.comboStep<2,finisher:!!charge||!p.machete&&p.comboStep===2};p.attackSide=side;p.attackTimer=.265
 }
 function rank(){return 1+rivals.filter(r=>!r.police&&!r.dead&&r.d>p.d).length}
 function updateHud(){let label=$('spring');label.style.display=mode==='race'&&!wreck&&p.rearLoad>0&&p.frontLoad<10&&p.pitch-Math.atan(gradient(p))>.14?'block':'none';label.textContent='WHEELIE';
@@ -2043,7 +2047,7 @@ let pitchGoal=r.grounded?(player?Math.atan(gradient(r)):roadPitch(r.d)):clamp(Ma
 let fallTarget=(r.dead?1.27:Math.min(1,(r.wipeout||0)*2.4)*1.08)*(r.fallSide||1);r.fallV+=(fallTarget-r.fallAngle)*40*dt-r.fallV*8.0*dt;r.fallAngle=clamp(r.fallAngle+r.fallV*dt,-1.42,1.42);let compression=r.grounded?clamp(normalAccel*.004,-.04,.075):-.035;r.suspV+=(compression-r.susp)*65*dt-r.suspV*10*dt;r.susp=clamp(r.susp+r.suspV*dt,-.045,.19);wheelSuspension(r,dt);
 }
 
-function resetHeading(){p.nextPunch=0;p.comboStep=-1;p.comboTime=-99;p.vaulted=false;p.mountWork={};p.lost={};p.body=null;p.swing=null;
+function resetHeading(){p.nextPunch=0;p.nextCharge=0;p.chargeSide=0;p.comboStep=-1;p.comboTime=-99;p.vaulted=false;p.mountWork={};p.lost={};p.body=null;p.swing=null;
  p.tireSlip=0;p.prevFAxle=p.prevRAxle=null;p.throttle=p.brakePressure=0;p.lifting=false;p.weightShift=0;p.prevFRubber=p.prevRRubber=p.bar=0;p.pitchHold=p.lastPitchKey=0;p.flipActive=false;p.airPitch=0;p.airRoll=0;p.rotorKick=0;
  Object.assign(p,{frontLoad:1157,rearLoad:1246,pitchRate:0,frontForce:0,rearForce:0,prevF:null,prevR:null});
  p.heading=p.camera=-yaw(p.d);p.chase=null;p.cameraSlowView=1;p.print=null;p.skid=p.slide=p.touchTime=p.side=p.spinRate=0;p.worldX=center(p.d)+p.x;p.vx=0;p.oldGround=terrain(p.d,p.x);p.verticalRoad=0
@@ -2167,7 +2171,7 @@ function ride(dt,input,grip,brake){
  let walk=clamp((9-v)/5,0,1);walk=walk*walk*(3-2*walk);
  let blend=leanMode?clamp((v-4)/10,0,1):0;
  let leanScale=clamp((v-6)/13,0,1);leanScale=leanScale*leanScale*(3-2*leanScale);
- let desiredLean=-raw*.58*leanScale;
+ let desiredLean=clamp(-raw*.58*leanScale-(p.chargeSide||0)*.24*clamp((elapsed-(p.chargeStart||0))/.65,0,1)-(p.swing?.charge?p.swing.side*.36*Math.sin(Math.PI*clamp(p.swing.time/.265,0,1)):0),-.85,.85);
  let rollDemand=-p.lean-(.076+.025*fast)*p.leanV;
  let leanAccel=9.81*Math.tan(clamp(rollDemand,-.97,.97));
  p.bar+=(input-p.bar)*(1-Math.exp(-dt*(input===0?30:input*p.bar<0?25+10*fast:14+12*fast)));
@@ -3120,13 +3124,15 @@ function fireGun(e){
 }
 
 const accepted=['n','g','m','h','shift','r','w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','j','k','escape','p'];
-function keyDown(k){if(!keys.has(k)){if(k==='g'){p.gun=!p.gun;noticeText(p.gun?'PISTOL — AIM WITH MOUSE':'PISTOL HOLSTERED')}if(k==='m'){p.gun=false;p.machete=!p.machete;noticeText(p.machete?'MACHETE':'FISTS')}if(k==='h')switchHandling();if(k==='r')returnToRoad();if(k==='j')punch(-1);if(k==='k')punch(1);if((k==='escape'||k==='p')&&(mode==='race'||mode==='paused'))togglePause()}keys.add(k)}
+function keyDown(k){if(!keys.has(k)){if(k==='g'){p.gun=!p.gun;noticeText(p.gun?'PISTOL — AIM WITH MOUSE':'PISTOL HOLSTERED')}if(k==='m'){p.gun=false;p.machete=!p.machete;noticeText(p.machete?'MACHETE':'FISTS')}if(k==='h')switchHandling();if(k==='r')returnToRoad();if(k==='j')beginStrike(-1);if(k==='k')beginStrike(1);if((k==='escape'||k==='p')&&(mode==='race'||mode==='paused'))togglePause()}keys.add(k)}
 $('resetRoad').addEventListener('click',e=>{returnToRoad();e.currentTarget.blur()});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else punch(e.button===0?-1:1)}});
+canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else beginStrike(e.button===0?-1:1)}});
+window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.button===0?-1:1)});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
- if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
-document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyDown(k)});for(let evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,()=>keys.delete(k))});
+ if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
+window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();p.chargeSide=0;});
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyDown(k)});for(let evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,()=>releaseKey(k))});
 let recovering=false;
 function loop(t){
  requestAnimationFrame(loop);
