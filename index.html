@@ -1988,7 +1988,11 @@ function sprungBike(r,dt){
  if(load>0){
  torque-=r.pitchRate*shift*590;
  // Fast pull on the bars while the rear tyre is loaded.
- if(r.lifting&&r.rearLoad>0)torque+=shift*clamp(4800*(.55-angle)-780*r.pitchRate,0,2200)
+ if(r.lifting&&r.rearLoad>0){
+  // Balanced wheelie: actively resist overshoot while keeping the front wheel raised.
+  torque+=shift*clamp(4800*(.48-angle)-1100*r.pitchRate,-3200,2200);
+  if(angle>.60)torque-=Math.min(4500,9500*(angle-.60)+900*Math.max(0,r.pitchRate));
+ }
  }
  else{
  // Wheel angular momentum and limited rider corrections change orientation only.
