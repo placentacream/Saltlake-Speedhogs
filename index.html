@@ -1970,8 +1970,8 @@ function sprungBike(r,dt){
  }
  }
  if(load>0){r.flipActive=false;r.pitchHold=0;r.lastPitchKey=0}
- if(!r.grounded&&load>0&&r.airtime>.10){r.touchTime=1.15;
- if(r===p&&r.body&&Math.hypot(r.speed,r.side)>18&&Math.abs(r.side)>12&&Math.abs(r.side)/Math.hypot(r.speed,r.side)>.70){
+ if(!r.grounded&&load>0&&r.airtime>.10){r.touchTime=1.65;
+ if(r===p&&r.body&&Math.hypot(r.speed,r.side)>38&&Math.abs(r.side)>32&&Math.abs(r.side)/Math.hypot(r.speed,r.side)>.97){
  r.leanV+=-Math.sign(r.side)*clamp(Math.abs(r.side)*.48,5,14);r.pitchRate+=2.2;r.contactSpeed=r.speed;r.grounded=true;eject(r,-Math.sign(r.side),0);r.contactSpeed=null;return;
  }}
  if(!r.grounded&&load>0&&r.airtime>.16){r.jump=false;
@@ -2190,7 +2190,8 @@ function ride(dt,input,grip,brake){
  let tracking=Math.max(0,v)/Math.max(1,Math.hypot(u,v));
  let catchWeight=clamp((p.touchTime||0)/.25,0,1)*clamp((Math.abs(u)-1.2)/3.5,0,1)*(1-.55*Math.abs(raw));
  p.touchTime=Math.max(0,(p.touchTime||0)-dt);
- let upset=catchWeight*slipSin**3;
+ let landingGrace=clamp(((p.touchTime||0)-1.05)/.60,0,1);
+ let upset=catchWeight*slipSin**3*(1-.80*landingGrace);
  if(p.grounded&&catchWeight){
  let trail=tracking*catchWeight*(1-.20*Math.abs(raw));
  p.steer=lerp(p.steer,clamp(Math.atan2(u+.83*w,Math.max(v,1)),-.57,.57),trail*(1-Math.exp(-dt*42)));
@@ -2200,7 +2201,8 @@ function ride(dt,input,grip,brake){
  // Combined friction circle with raw suspension loads and slip reversal limit.
  function slide(force,load,drive,slip,arm){
  let limit=Math.sqrt(Math.max(0,(grip*load)**2-drive**2))/BIKE_MASS;
- if(arm>0)limit*=1-.92*tracking**2;
+ limit*=1-.55*catchWeight*slipSin;
+  if(arm>0)limit*=1-.92*tracking**2;
  let dv=slip/(dt*(1+arm*arm/.58));
  return lerp(force,-clamp(dv,-limit,limit),catchWeight)
  }
@@ -2279,7 +2281,7 @@ function ride(dt,input,grip,brake){
  let tilt=p.lean+p.leanV*dt;
  // When the low side of the frame reaches the road, the tyres can no
  // longer support the bike alone. Hand off to the free rigid body solver.
- if(p.grounded&&upset>0&&tilt*p.leanV>0){
+ if(p.grounded&&upset>0&&landingGrace<.15&&tilt*p.leanV>0){
  let clearance=-.5*(p.frontTravel+p.rearTravel)+.47*Math.cos(tilt)-.30*Math.abs(Math.sin(tilt))-.09;
  if(clearance<=0){
  p.lean=tilt;p.contactSpeed=p.speed;eject(p,-Math.sign(tilt),0);p.contactSpeed=null;return
