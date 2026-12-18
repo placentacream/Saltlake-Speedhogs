@@ -380,7 +380,7 @@ const City = (() => {
   r.d+=h.nd*h.depth;r.x+=h.nx*h.depth;
   if(player){
    r.worldX=r.x;r.side+=dv*(h.nx*C-h.nd*S);
-   if(dv>2)hit(Math.min(45,dv),q.b.rail?'RAIL IMPACT':'BUS IMPACT');
+   if(dv>2)hit(Math.min(45,dv),q.aircraft?'HELICOPTER IMPACT':q.b.rail?'RAIL IMPACT':'BUS IMPACT');
   }
   r.vx+=dv*h.nx;r.speed=Math.max(0,r.speed+dv*(h.nd*C+h.nx*S));
   if(dv>16){
@@ -572,14 +572,126 @@ const City = (() => {
   noticeText('POLICE IN PURSUIT');
  }
 
+ function aircraftFrame(h){
+  return model(h.x,h.y,-h.d,1,1,1,h.yaw+PI/2,h.roll,h.pitch);
+ }
+
+ function targetHelicopter(sphere){
+  const h=helicopter;
+  if(!h||h.phase==='down')return;
+  const m=aircraftFrame(h);
+  function zone(y,z,r,part){
+   const a=mul(m,model(0,y,z));
+   sphere([a[12],a[13],a[14]],r,'helicopter',h,part);
+  }
+  for(const z of [-1.55,0,1.35])zone(0,z,1.3,'body');
+  zone(1.87,0,.55,'rotor');
+  zone(1.2,6.2,.85,'tail');
+ }
+
+ function downHelicopter(h){
+  if(h.phase==='down')return;
+  h.phase='down';h.aim=h.target=null;h.flash=0;
+  h.spin=(Math.sign(h.vx)||1)*2.6;
+  h.rollV=h.spin*.65;
+  const m=aircraftFrame(h);
+  function detach(shape,side,mass){
+   scatter([{g:cube,col:'425265',m:mul(m,shape)}],h,
+    [h.vx+side*8,h.vy+3,-h.vd],[3,side*6,2],mass);
+  }
+  for(const s of [-1,1]){
+   detach(model(s*2.65,1.9,0,5.3,.08,.24),s,18);
+   detach(model(0,1.9,s*2.65,.24,.08,5.3),-s,18);
+  }
+  detach(model(0,.65,4.15,.45,.52,4.8),0,85);
+  crashAudio(1);
+  noticeText('HELICOPTER DOWN');
+ }
+
+ function hitHelicopter(h,part,dir){
+  h.kx+=dir[0]*8;h.ky-=4;h.kd-=dir[2]*5;
+  h.rollV+=dir[0]*3;
+  h.hp-=part==='rotor'?4:part==='tail'?2:1;
+  if(h.hp<=0){
+   h.vx+=dir[0]*8;h.vy-=4;h.vd-=dir[2]*5;
+   downHelicopter(h);
+  }
+  else noticeText('HELICOPTER HIT · '+h.hp*25+'%');
+ }
+
+ function strikeHelicopter(point,sw){
+  const h=helicopter;
+  if(!h||h.phase!=='dive'||Math.abs(point[2]+h.d)>2.8)return false;
+  if(Math.hypot((point[0]-h.x)/1.45,(point[1]-h.y)/1.35,(point[2]+h.d)/2.8)>1)return false;
+  h.vx+=sw.side*(9+sw.charge*6);
+  downHelicopter(h);
+  return true;
+ }
+
+ function fallingHelicopter(h,dt){
+  h.vy-=18*dt;
+  h.x+=h.vx*dt;h.d+=h.vd*dt;h.y+=h.vy*dt;
+  h.yaw+=h.spin*dt;h.roll+=h.rollV*dt;h.pitch+=h.spin*.35*dt;
+  const barrier=wall(h.x,h.d,h.y,1.6);
+  if(barrier){
+   const {nx,nd,depth}=barrier;
+   h.x+=nx*depth;h.d+=nd*depth;
+   const speed=Math.min(0,h.vx*nx+h.vd*nd);
+   h.vx-=1.35*nx*speed;h.vd-=1.35*nd*speed;
+   h.spin+=speed*.09*nx;
+  }
+  const floor=height(h.x,h.d,h.y-1.4)+1.4;
+  if(h.y<=floor){
+   if(h.vy<-5)crashAudio(1);
+   h.y=floor;h.vy=h.vy<-2?-h.vy*.28:0;
+   const drag=Math.exp(-1.55*dt);
+   h.vx*=drag;h.vd*=drag;h.spin*=drag;h.rollV*=drag;
+  }
+  for(const r of [p,...rivals]){
+   if((r!==p||!wreck)&&Math.abs(h.y-r.alt-1)<2)collide(h,r);
+  }
+  for(const t of traffic)if(Math.abs(h.y-carHeight(t)-.8)<2)carContact(h,t);
+ }
+
  function airPatrol(dt){
   const remaining=length-p.d;
   if(!helicopter){
    if(remaining>800||remaining<100||wreck)return;
-   helicopter={x:-4,y:12,d:p.d-18,phase:'chase',nextShot:elapsed+2.8};
+   helicopter={x:-4,y:12,d:p.d-18,phase:'chase',nextShot:elapsed+2.8,hp:4,
+    aircraft:true,b:{},mass:1450,half:2.55,width:1.4,loose:true,damage:0,
+    vx:0,vy:0,vd:0,kx:0,ky:0,kd:0,yaw:PI/2,spin:0,roll:0,rollV:0,pitch:0};
    noticeText('POLICE HELICOPTER');
   }
   const h=helicopter;
+  if(h.phase==='down'){
+   if(h.d>=p.d-cleanupDistance)fallingHelicopter(h,dt);
+   return;
+  }
+  const oldX=h.x,oldD=h.d,oldY=h.y;
+  fly(h,remaining,dt);
+  if(h.phase==='down')return;
+  const damp=Math.exp(-3*dt);
+  h.x+=h.kx*dt;h.y+=h.ky*dt;h.d+=h.kd*dt;
+  h.kx*=damp;h.ky*=damp;h.kd*=damp;
+  // Keep the actual flight velocity for the transition to free fall.
+  h.vx=clamp((h.x-oldX)/dt,-25,25);
+  h.vd=clamp((h.d-oldD)/dt,-60,90);
+  h.vy=clamp((h.y-oldY)/dt,-25,25);
+  h.roll=.09*Math.sin(elapsed*2)+h.rollV*.18;
+  h.rollV*=damp;
+  h.pitch=h.phase==='dive'?.22:-.06;
+  if(wall(h.x,h.d,h.y,1.4)||h.y<=height(h.x,h.d,h.y)+1.4)downHelicopter(h);
+  if(h.phase==='dive'){
+   for(const r of rivals)if(r.body&&!r.dead&&Math.abs(h.y-r.alt-1)<2&&contact(h,r.x,r.d,1)){
+    downHelicopter(h);collide(h,r);return;
+   }
+   for(const t of traffic)if(Math.abs(h.y-carHeight(t)-.8)<2&&contact(h,t.X,t.d,1)){
+    downHelicopter(h);carContact(h,t);return;
+   }
+  }
+ }
+
+ function fly(h,remaining,dt){
   h.flash=Math.max(0,(h.flash||0)-dt);
   if(wreck||remaining>900){
    h.aim=null;h.y=lerp(h.y,14,dt*2);h.nextShot=elapsed+2;
@@ -587,7 +699,7 @@ const City = (() => {
    return;
   }
   if(h.phase==='chase'&&remaining<=180){
-   h.phase='dive';h.start=elapsed;h.aim=null;
+   h.phase='dive';h.start=elapsed;h.aim=null;h.startY=h.y;h.lead=h.d-p.d;
    h.lane=clamp(p.x,-4.5,4.5);
    noticeText('HELICOPTER DIVING · CHANGE LANES');
   }
@@ -599,21 +711,22 @@ const City = (() => {
    // Commit to one lane. The player has time to steer clear.
    const u=clamp((elapsed-h.start)/1.85,0,1);
    h.x=lerp(h.x,h.lane,1-Math.exp(-dt*5));
-   h.y=1.4+8*(1-u*u);
-   h.d=p.d+27-30*u;
+   h.y=lerp(h.startY,1.55,u*u);
+   h.d=p.d+lerp(h.lead,-3,u);
    if(Math.abs(h.d-p.d)<3&&Math.abs(h.x-p.x)<1.85&&Math.abs(h.y-p.alt-1)<1.9){
     const side=Math.sign(p.x-h.x)||1;
     hit(42,'HELICOPTER IMPACT',.42,side*6);
     if(p.body&&p.speed>10)eject(p,side,24);
-    h.phase='leave';
+    h.vx-=side*5;
+    downHelicopter(h);
    }else if(u===1)h.phase='leave';
    return;
   }
-  h.d=lerp(h.d,p.d+27,1-Math.exp(-dt*1.6));
+  const pace=p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
+  h.d=lerp(h.d+pace*dt,p.d+27,1-Math.exp(-dt*1.6));
   h.x=lerp(h.x,clamp(p.x*.48+3*Math.sin(elapsed*1.5),-4.5,4.5),dt*3);
   h.y=lerp(h.y,9.4+Math.sin(elapsed*2),dt*2);
   if(!h.aim&&elapsed>=h.nextShot){
-   const pace=p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
    h.aim={x:p.x,d:p.d+pace*.65,fire:elapsed+.65};
   }
   if(h.aim&&elapsed>=h.aim.fire){
@@ -631,19 +744,23 @@ const City = (() => {
   const h=helicopter;
   if(!h||h.y>60||Math.abs(p.d-h.d)>180)return;
   const navy='16283d',white='e4e9ef',steel='425265';
-  const m=model(h.x,h.y,-h.d,1,1,1,PI,.09*Math.sin(elapsed*2),h.phase==='dive'?.22:-.06);
+  const m=aircraftFrame(h);
   ball(m,navy,0,0,0,1.4,1.28,2.65);
   ball(m,'416f88',0,.25,-1.16,1.27,.93,1.72);
   box(m,white,0,-.2,.38,2.76,.5,2.86);
-  box(m,steel,0,.47,3.91,.45,.52,5.2,0,0,-.12);
-  box(m,navy,0,1.42,6.1,.22,2.1,.95);
-  rod(m,steel,[0,1,0],[0,1.9,0],.17);
+  if(h.phase!=='down'){
+   box(m,steel,0,.47,3.91,.45,.52,5.2,0,0,-.12);
+   box(m,navy,0,1.42,6.1,.22,2.1,.95);
+   rod(m,steel,[0,1,0],[0,1.9,0],.17);
+   ball(m,'ce4727',0,1.87,0,.48,.34,.48);
+  }
   for(const s of [-1,1]){
    box(m,navy,s*1.36,.38,.28,.08,.58,1.46);
    box(m,Math.sin(elapsed*22)*s>0?(s>0?'ff212b':'37cfff'):steel,s*.68,1.2,0,.47,.25,.52);
    rod(m,steel,[s*.85,-.65,.45],[s*1.27,-1.52,.45],.085);
    rod(m,steel,[s*1.27,-1.52,-1.83],[s*1.27,-1.52,1.97],.085);
   }
+  if(h.phase==='down')return;
   for(let i=0;i<2;i++){
    box(m,'202432',0,1.9,0,10.6,.08,.24,elapsed*32+i*PI/2);
    box(m,steel,.21,1.17,6.25,.08,1.78,.16,0,0,elapsed*42+i*PI/2);
@@ -835,5 +952,5 @@ const City = (() => {
   drawHelicopter();
  }
 
- return {base,install,reset,height,platform,deck,wall,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,shotBlocked};
+ return {base,install,reset,height,platform,deck,wall,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
 })();
