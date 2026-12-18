@@ -218,7 +218,7 @@ const City = (() => {
   const radius=car?1:q.width,half=car?2.2:q.half;
   for(const k of [-1,0,1]){
    const x=k*(half-radius)*(car?s:c),d=k*(half-radius)*(car?c:s);
-   const h=wall(q.x+x,q.d+d,1,radius);
+   const h=wall(q.x+x,q.d+d,(q.alt||0)+1,radius);
    if(!h)continue;
    q.x+=h.nx*h.depth;q.d+=h.nd*h.depth;
    const arm=(car?1:-1)*(d*h.nx-x*h.nd);
@@ -270,6 +270,7 @@ const City = (() => {
    return;
   }
   const gap=p.d-t.d;
+  if(t.airborne){t.ramming=false;return}
   const pace=wreck?0:p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
   t.targetV=clamp(pace+gap*.95-(t.v-pace)*.6,0,68);
   if(Math.abs(gap)>8)t.flank=p.x>0?-1:1;
@@ -280,6 +281,34 @@ const City = (() => {
   }
   t.ramming=elapsed<t.ramUntil;
   t.lane=clamp(p.x+t.flank*(t.ramming?-1.6:2.55),-5,5);
+  for(const a of ramps){
+   const ahead=a.d-t.d;
+   if(ahead<0||ahead>a.run+42)continue;
+   if(t.launchRamp===a||Math.abs(t.x-a.x)<2||Math.abs(p.x-a.x)<a.half){
+    t.launchRamp=a;t.ramming=false;t.lane=a.x;
+   }
+  }
+ }
+
+ function cruiserJump(t,dt){
+  const ramp=rampAt(t.x,t.d);
+  const floor=height(t.x,t.d,t.alt);
+  if(!t.airborne&&t.alt>floor+.04)t.airborne=true;
+  if(t.airborne){
+   t.alt+=t.vy*dt-4.905*dt*dt;t.vy-=9.81*dt;
+   if(t.alt<=floor&&t.vy<=0){
+    t.airborne=false;
+    t.diveV+=clamp(-t.vy*.09,0,2);
+    if(Math.abs(t.d-p.d)<45)thump(.45,.18,160);
+   }
+  }
+  if(!t.airborne){
+   t.alt=floor;
+   const slope=ramp?2*ramp.rise*(t.d-ramp.d+ramp.run)/(ramp.run*ramp.run):0;
+   t.vy=t.v*slope;
+  }
+  const pitch=Math.atan2(t.vy,Math.max(5,Math.abs(t.v)));
+  t.pitch=lerp(t.pitch,clamp(pitch,-.38,.5),Math.min(1,dt*10));
  }
 
  function lightBar(t,m){
@@ -360,6 +389,7 @@ const City = (() => {
  }
 
  function carContact(q,t){
+  if(t.alt>3.5)return;
   if(Math.abs(t.d-q.d)>10||Math.abs(t.X-q.x)>12)return;
   for(const offset of [-1.15,1.15]){
    const x=offset*Math.sin(t.az),d=offset*Math.cos(t.az);
@@ -453,9 +483,44 @@ const City = (() => {
    w.x=trip*lerp(-8,8,clamp((time%16)/7.5,0,1));w.facing=trip*PI/2;
   }
  }
+ function targetWalkers(sphere){
+  for(const w of walkers){
+   if(w.points||Math.abs(w.d-p.d)>115)continue;
+   const width=w.look==='strong'?.36:.28;
+   for(const y of [.2,.54,.87,1.15,1.41,1.7]){
+    sphere([w.x,y,-w.d],y===1.7?.19:y<.87?.22:width,'pedestrian',w);
+   }
+  }
+ }
+
+ function hitWalker(w,dir){
+  if(w.escape){
+   const angle=Math.hypot(dir[0],dir[2])>.1?Math.atan2(dir[0],-dir[2]):w.facing;
+   knock(w,w.vx+Math.sin(angle)*9,w.vd+Math.cos(angle)*9,BIKE_MASS);
+   return;
+  }
+  const side=Math.abs(w.x)>5.9?Math.sign(w.x):Math.sign(w.x-p.worldX)||w.dir;
+  w.escape={x:side*9.2,forward:Math.sign(w.d-p.d)||1};
+ }
+
+ function runAway(w,dt){
+  // Clear the road first, then follow the footpath away from the rider.
+  const dx=w.escape.x-w.x;
+  w.vx=clamp(dx*3,-5.6,5.6);
+  w.vd=w.escape.forward*Math.sqrt(36-w.vx*w.vx);
+  w.x+=w.vx*dt;w.d+=w.vd*dt;
+  w.facing=Math.atan2(w.vx,w.vd);
+ }
+
+ function shotBlocked(x,y,d){
+  if(wall(x,d,y,0)||(y>=deck-.38&&y<=deck&&canopy(x,d)))return true;
+  return y<3.5&&heavy.some(q=>contact(q,x,d,0));
+ }
+
  function walk(w,dt,bikes){
   if(w.points)return tumble(w,dt);
-  placeWalker(w,elapsed);
+  if(w.escape)runAway(w,dt);
+  else placeWalker(w,elapsed);
   for(const r of bikes){
    if(r.dead||r.debris||r.alt>1.8||Math.abs(w.d-r.d)>1.6||Math.abs(w.x-r.x)>1.6)continue;
    const s=r===p?Math.sin(p.heading):0,c=r===p?Math.cos(p.heading):1;
@@ -472,6 +537,7 @@ const City = (() => {
   }
   for(const q of heavy)if(contact(q,w.x,w.d,.28)){knock(w,q.vx,q.vd,q.mass);return}
   for(const t of traffic){
+   if(t.alt>1.8)continue;
    const dx=w.x-t.X,dd=w.d-t.d;
    if(Math.abs(dx)>2.8||Math.abs(dd)>2.8)continue;
    const c=Math.cos(t.az),s=Math.sin(t.az);
@@ -482,11 +548,7 @@ const City = (() => {
  function patrol(){
   const cop=rivals.find(r=>r.police);
   if(cop){
-   if(!cop.dead||!cop.debris)return;
-   // The camera sees 470 m. Wait until every piece is behind that range,
-   // including joints that travelled farther than the bike after impact.
-   const behind=p.d-500;
-   if(cop.debris.some(q=>-q.z>=behind||q.doll?.points.some(n=>-n.pos[2]>=behind)))return;
+   if(!passedWreck(cop))return;
    rivals.splice(rivals.indexOf(cop),1);
   }
   if(wreck||p.speed<10||p.d<patrolAt||p.d>2800)return;
@@ -502,6 +564,18 @@ const City = (() => {
   dispatch();
   if(!wreck)bikeWall();
   const bikes=wreck?[...rivals]:[p,...rivals];
+  const behind=p.d-cleanupDistance;
+  for(let i=traffic.length-1;i>=0;i--){
+   const t=traffic[i];
+   if(t.d>=behind||(!t.disabled&&!t.cross&&t.targetV>0))continue;
+   if(t.shell)for(const panel of t.shell.panels)if(panel)gl.deleteBuffer(panel.b);
+   traffic.splice(i,1);
+  }
+  for(let i=heavy.length-1;i>=0;i--)if(heavy[i].d<behind)heavy.splice(i,1);
+  for(let i=walkers.length-1;i>=0;i--){
+   const w=walkers[i];
+   if(w.d<behind&&(w.points?w.points.every(n=>n.d<behind):w.b.d<behind))walkers.splice(i,1);
+  }
   for(const t of traffic){
    if(t.cross)driveCar(t);
    if(t.cruiser)pursue(t);
@@ -538,7 +612,7 @@ const City = (() => {
    return;
   }
   const m=model(w.x,.9,-w.d,1,1,1,-w.facing);
-  const stride=!w.sidewalk&&phase(w.b)>=7.5?0:.55*Math.sin(elapsed*8+w.d);
+  const stride=w.escape?.93*Math.sin(elapsed*16):!w.sidewalk&&phase(w.b)>=7.5?0:.55*Math.sin(elapsed*8+w.d);
   const glam=w.look==='glam',strong=w.look==='strong';
   const shirt=glam?'d82f63':strong?'203144':w.color;
   if(glam){
@@ -656,5 +730,5 @@ const City = (() => {
   for(const w of walkers)if(Math.abs(w.d-d)<Math.min(125,range))drawWalker(w);
  }
 
- return {base,install,reset,height,platform,deck,wall,bikeSurface,rivalJump,rivalLane,lightBar,step,draw:drawCity,drawOfficer};
+ return {base,install,reset,height,platform,deck,wall,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,shotBlocked};
 })();
