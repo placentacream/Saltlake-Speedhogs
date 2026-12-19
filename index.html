@@ -86,7 +86,7 @@ button{
 }
 #mountBike:active{color:#172022;background:#ffcd69}
 #mountBike:disabled{cursor:default;color:#f5f2df;border-color:#ffffff63}
-.walking .meters,.walking .speed,.walking #handling,.walking .touch button:not(.steer):not(.gas):not(.brake):not([data-k="w"]){display:none}
+.walking .meters,.walking .speed,.walking #handling,.walking .touch [data-k="n"],.walking .touch [data-k=" "]{display:none}
 .walking .bottom{justify-content:center}
 .walking #mountBike{bottom:64px}
 @media (pointer:coarse),(max-width:650px){
@@ -95,19 +95,18 @@ button{
   width:min(38vw,160px);min-height:46px;font-size:12px;padding:0 3px;
  }
  body:has(#mountBike:not([hidden])) .speed{visibility:hidden}
- .walking .touch div{grid-template-columns:repeat(2,minmax(0,1fr));align-self:end}
- .walking .touch .steer{height:calc(2 * var(--row) + var(--gap));grid-row:span 2}
+ .walking .touch div:last-child{grid-template-columns:repeat(2,minmax(0,1fr));align-self:end}
  .walking .touch .gas{grid-column:2;grid-row:1/3}
- .walking #mountBike{bottom:calc(var(--base) + 2 * (var(--row) + var(--gap)));width:min(calc((100% - var(--left) - var(--right)) * .47),174px)}
+ .walking #mountBike{left:auto;right:var(--right);bottom:calc(var(--base) + 2 * (var(--row) + var(--gap)));width:min(calc((100% - var(--left) - var(--right)) * .47),174px)}
 }
 @media (pointer:coarse) and (orientation:landscape),(max-width:650px) and (orientation:landscape){
  #mountBike,.walking #mountBike{
   left:50%;transform:translateX(-50%);width:min(26vw,160px);bottom:calc(var(--base) + 55px)
  }
- .walking #mountBike{bottom:var(--base)}
+ .walking #mountBike{right:auto;bottom:var(--base)}
 }
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.65" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.65 · CITY TEST</div>
+<div id="gameVersion" aria-label="Game version 0.3.66" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.66 · CITY TEST</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer" id="timer">00:00.0</div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <button id="mountBike" hidden><span id="mountText">GET OFF</span><span class="shortcut" id="mountKey"> [F]</span></button>
@@ -781,9 +780,22 @@ const City = (() => {
    w.x=trip*lerp(-8,8,clamp((time%16)/7.5,0,1));w.facing=trip*PI/2;
   }
  }
+ function strikeWalker(point,sw){
+  for(const w of walkers){
+   if(w.points||Math.abs(w.d+point[2])>.48)continue;
+   const y=point[1]-(w.alt||0);
+   if(y<.15||y>1.9||Math.hypot(w.x-point[0],w.d+point[2])>.43)continue;
+   const dir=Math.atan2(w.x-foot.x,w.d-foot.d);
+   const kick=(sw.bat?12:sw.blade?9:6)*(1+sw.charge);
+   knock(w,w.vx+Math.sin(dir)*kick,w.vd+Math.cos(dir)*kick,BIKE_MASS);
+   impactVoice('body',.85,0);
+   return true;
+  }
+  return false;
+ }
  function targetWalkers(sphere){
   for(const w of walkers){
-   if(w.points||Math.abs(w.d-p.d)>115)continue;
+   if(w.points||Math.abs(w.d-(foot?.d??p.d))>115)continue;
    const width=w.look==='strong'?.36:.28;
    for(const y of [.2,.54,.87,1.15,1.41,1.7]){
     sphere([w.x,y+(w.alt||0),-w.d],y===1.7?.19:y<.87?.22:width,'pedestrian',w);
@@ -1482,7 +1494,7 @@ const City = (() => {
   return wrecks.some(h=>Math.abs(h.y-y-.9)<2&&contact(h,x,d,.32));
  }
 
- return {pushWalker,walkBlocked,base,install,reset,blast,shootBus,height,platform,deck,wall,roadside,bikeSurface,rivalJump,safePace,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
+ return {strikeWalker,pushWalker,walkBlocked,base,install,reset,blast,shootBus,height,platform,deck,wall,roadside,bikeSurface,rivalJump,safePace,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
 })();
 
 
@@ -2270,10 +2282,19 @@ function mounted(r,dt){
  eject(p,direction,0);p.contactSpeed=null;
  noticeText('RIDER SEPARATED');return
  }
+ advanceSwing(r,dt);
+}
+function advanceSwing(r,dt){
+ const sw=r.swing;
  if(sw){sw.time+=dt;if(sw.time>.265){r.swing=null;r.attackTimer=0;if(!sw.hit&&r===p)noticeText('MISSED');if(r===p&&p.nextPunch){let side=p.nextPunch,charge=p.nextCharge||0;p.nextPunch=0;p.nextCharge=0;punch(side,charge)}}}
 }
 function bladePose(sw){
- let hand=p.body.doll.points[sw.side<0?5:11],u=clamp(sw.time/.19,0,1);
+ let hand=playerBody().doll.points[sw.side<0?5:11],u=clamp(sw.time/.19,0,1);
+ if(foot){
+  const a=foot.heading+sw.side*(sw.idle ? .38 : 1.63-2.13*u);
+  const dir=norm([Math.sin(a),sw.idle ? -.55 : .16-.62*u,-Math.cos(a)]);
+  return {base:hand.pos.map((x,j)=>x-dir[j]*(sw.bat?.08:.015)),dir};
+ }
  let angle=-1.25+2.85*u,dir=rotateBy(model(0,0,0,1,1,1,-p.heading,p.lean,p.pitch),norm([sw.side*Math.sin(angle),.18,-Math.cos(angle)]));
  if(sw.bat){let u=clamp(sw.time/.085,0,1),a=lerp(-.85,2.15,u);dir=rotateBy(model(0,0,0,1,1,1,-p.heading,p.lean,p.pitch),norm([sw.side*Math.sin(a),lerp(.32,-.12,u),-Math.cos(a)]));let f=clamp((u-.65)/.35,0,1);f=f*f*(3-2*f);let elbow=p.body.doll.points[sw.side<0?4:10];let fore=norm(hand.pos.map((x,j)=>x-elbow.pos[j]));let up=rotateBy(model(0,0,0,1,1,1,-p.heading,p.lean,p.pitch),[0,1,0]);let finish=norm(fore.map((x,j)=>x+.52*up[j]));dir=norm(dir.map((x,j)=>lerp(x,finish[j],f)));}else if(sw.blade){let u=clamp((sw.time-.008)/.065,0,1);u=u*u*(3-2*u);let a=.20+1.85*u;dir=rotateBy(model(0,0,0,1,1,1,-p.heading,p.lean,p.pitch),norm([sw.side*Math.sin(a),Math.cos(a),lerp(.85,-.25,u)]));}
  // Anchor the centre of the handle to the actual glove, not the wrist or barrel.
@@ -2282,6 +2303,9 @@ function bladePose(sw){
 }
 function bladeDraw(){
  let sw=p.swing;
+ if(foot&&!sw&&!p.chargeSide&&!p.gun&&(p.machete||p.bat)){
+  sw={blade:true,bat:!!p.bat,side:1,time:0,idle:true};
+ }
  if(!sw?.blade){if(!(p.bat||p.machete)||!p.chargeSide)return;sw={blade:true,bat:!!p.bat,side:p.chargeSide,time:0};}
  let {base,dir}=bladePose(sw),z=norm(cross(dir,[0,1,0])),y=cross(z,dir);
  let m=new Float32Array([...dir,0,...y,0,...z,0,...base,1]);
@@ -2297,29 +2321,31 @@ function bladeStep(dt){
  let sw=p.swing;if(!sw?.blade||sw.hit)return;
  let now=bladePose(sw),old=sw.previous||now;sw.previous=now;
  if(sw.time>.19)return;
- let targets=rivals.filter(r=>!r.dead&&r.body&&Math.abs(r.d-p.d)<3.1);
- let cars=traffic.filter(t=>t.X!==undefined&&Math.abs(t.d-p.d)<4&&Math.abs(t.X-p.worldX)<3);
+ const d=foot?.d??p.d,playerX=foot?.x??p.worldX;
+ let targets=rivals.filter(r=>!r.dead&&r.body&&Math.abs(r.d-d)<3.1);
+ let cars=traffic.filter(t=>t.X!==undefined&&Math.abs(t.d-d)<4&&Math.abs(t.X-playerX)<3);
  for(let phase of [.25,.5,.75,1])for(let k=0;k<=10;k++){
  let along=.12+(sw.bat?.085:.064)*k;
  let a=old.base.map((x,j)=>x+old.dir[j]*along),b=now.base.map((x,j)=>x+now.dir[j]*along);
  let point=a.map((x,j)=>lerp(x,b[j],phase));
+ if(foot&&course?.city&&sw.time>.025&&City.strikeWalker(point,sw)){sw.hit=true;return}
  if(course?.city&&City.strikeHelicopter(point,sw)){sw.hit=true;return}
  for(let t of cars){
  let h=carSurface(t,point[0]-t.X,-point[2]-t.d,point[1],.045);
  if(h){
   sw.hit=true;
-  if(t.cruiser){
+  if(t.cruiser||foot){
    const j=(sw.bat?4300:2600)*(1+(sw.charge||0));
-   dent(t,point[0]-t.X,-point[2]-t.d,point[1],-h.nx,-h.nz,-h.ny,j);
+   dent(t,point[0]-t.X,-point[2]-t.d,point[1]-carHeight(t),-h.nx,-h.nz,-h.ny,j);
    t.VX-=h.nx*j/t.mass;t.v-=h.nz*j/t.mass;stunCar(t,j);
-   noticeText('PATROL CAR HIT');
+   noticeText(t.cruiser?'PATROL CAR HIT':'CAR HIT');
   }else noticeText(sw.bat?'BAT BLOCKED':'BLADE BLOCKED');
   return
  }
  }
  for(let r of targets){
  let q=r.body,pts=q.doll.points;
- for(let idx of [1,2,0]){let B=pts[idx];if(Math.hypot(...point.map((x,j)=>x-B.pos[j]))>B.radius+.22)continue;let v=b.map((x,j)=>(x-a[j])/dt-B.vel[j]),speed=Math.hypot(...v);if(speed<2)continue;let direction=norm(v),impulse=Math.min(180,speed*(sw.bat?4.5:1.8)*(1+(sw.charge||0)));for(let j=0;j<3;j++){B.vel[j]+=direction[j]*impulse*B.inv;p.body.doll.points[sw.side<0?5:11].vel[j]-=direction[j]*impulse/3;}weaponImpact(r,idx,impulse,direction,sw);sw.hit=true;noticeText(sw.bat?'BAT IMPACT':'MACHETE IMPACT');return;}
+ for(let idx of [1,2,0]){let B=pts[idx];if(Math.hypot(...point.map((x,j)=>x-B.pos[j]))>B.radius+.22)continue;let v=b.map((x,j)=>(x-a[j])/dt-B.vel[j]),speed=Math.hypot(...v);if(speed<2)continue;let direction=norm(v),impulse=Math.min(180,speed*(sw.bat?4.5:1.8)*(1+(sw.charge||0)));for(let j=0;j<3;j++){B.vel[j]+=direction[j]*impulse*B.inv;playerBody().doll.points[sw.side<0?5:11].vel[j]-=direction[j]*impulse/3;}weaponImpact(r,idx,impulse,direction,sw);sw.hit=true;noticeText(sw.bat?'BAT IMPACT':'MACHETE IMPACT');return;}
  for(let root of [3,9]){
  if(q.separated?.[root]||q.separated?.[root+1])continue;
  for(let i of [root,root+1]){
@@ -2332,7 +2358,7 @@ function bladeStep(dt){
  let cutting=v.map((x,j)=>x-now.dir[j]*dot(v,now.dir)),speed=Math.hypot(...cutting);
  if(speed<2)continue;
  let direction=norm(cutting),impulse=speed/(1/.95+B.inv)*(sw.bat?1.8+1.8*(sw.charge||0):1);
- for(let j=0;j<3;j++){B.vel[j]+=direction[j]*impulse*B.inv;p.body.doll.points[sw.side<0?5:11].vel[j]-=direction[j]*impulse/3}
+ for(let j=0;j<3;j++){B.vel[j]+=direction[j]*impulse*B.inv;playerBody().doll.points[sw.side<0?5:11].vel[j]-=direction[j]*impulse/3}
  sw.hit=true;r.flinch=.23;
  if(!sw.bat&&i===root+1&&.5*impulse*speed>=30){
  separateForearm(q,root);
@@ -2346,6 +2372,21 @@ function bladeStep(dt){
  }
  }
  }}
+function footContact(){
+ const sw=p.swing;
+ if(!sw||sw.blade||sw.hit||sw.time<.04||sw.time>.19)return;
+ const hand=foot.body.doll.points[sw.side<0?5:11],point=hand.pos;
+ if(course?.city&&City.strikeWalker(point,sw)){sw.hit=true;return}
+ for(const t of traffic){
+  const dx=point[0]-t.X,dd=-point[2]-t.d;
+  if(Math.abs(dd)>3||Math.abs(dx)>3)continue;
+  const h=carSurface(t,dx,dd,point[1],.105);
+  if(!h)continue;
+  sw.hit=true;
+  dent(t,dx,dd,point[1]-carHeight(t),-h.nx,-h.nz,-h.ny,1020*(1+sw.charge));
+  impactVoice('metal',.55,0);return;
+ }
+}
 function barAuthority(r,request){
  let side=request<0?5:11;
  let hands=r.body?.joints;
@@ -2356,8 +2397,10 @@ function barAuthority(r,request){
 }
 
 function fist(r,other){
- let sw=r.swing;if(!sw||sw.blade||sw.hit||sw.time<.029||sw.time>.19||!other.body||other.dead||Math.abs(r.d-other.d)>2.3)return;
- let glove=r.body.doll.points[sw.side<0?5:11],elbow=r.body.doll.points[sw.side<0?4:10];
+ const attacker=r===p?playerBody():r.body;
+ const onFoot=r===p&&foot;
+ let sw=r.swing;if(!sw||sw.blade||sw.hit||sw.time<.029||sw.time>.19||!attacker||!other.body||other.dead||Math.abs((onFoot?foot.d:r.d)-other.d)>2.3)return;
+ let glove=attacker.doll.points[sw.side<0?5:11],elbow=attacker.doll.points[sw.side<0?4:10];
  // Sweep to the front of the knuckles as the forearm extends.
  function tip(a,b){let dir=norm(a.map((v,k)=>v-b[k]));return a.map((v,k)=>v+(r.police?.52:.074)*dir[k])}
  let hand=sw.elbow?{pos:elbow.pos,old:elbow.old||elbow.pos,vel:elbow.vel}:{pos:tip(glove.pos,elbow.pos),old:tip(glove.old||glove.pos,elbow.old||elbow.pos),vel:glove.vel};
@@ -2384,7 +2427,7 @@ function fist(r,other){
  if(speed<.55)continue;
  if([4,5,10,11].includes(i)&&sw.time<.105&&speed<5)continue;
  // Include the striking forearm and the shoulder behind the fist.
- let extension=hand.pos.map((x,j)=>x-r.body.doll.points[sw.side<0?3:9].pos[j]);
+ let extension=hand.pos.map((x,j)=>x-attacker.doll.points[sw.side<0?3:9].pos[j]);
  let alignment=clamp(dot(normal,norm(extension)),0,1);
  let effective=2.8+1.9*alignment;
  let power=sw.charge?2.3+1.7*sw.charge:sw.elbow?.65:sw.finisher?1.85:1;
@@ -2402,7 +2445,8 @@ function fist(r,other){
  }
  // A blow deflects the arm through its velocity. The motor keeps driving the strike.
  if(other===activeFighter&&!other.replied&&other.health>45){other.replied=true;speak(other,other.name==='VIPER'?'Alright, that one hurt.':'Lucky shot. My turn.')}
- let shove=dot(normal,[Math.cos(p.heading),0,Math.sin(p.heading)])*impulse;
+ const facing=foot?.heading??p.heading;
+ let shove=dot(normal,[Math.cos(facing),0,Math.sin(facing)])*impulse;
  if(other!==p){
  shove=direction*Math.max(Math.abs(shove),impulse*.72);
  other.stun=.50;
@@ -2413,7 +2457,7 @@ function fist(r,other){
  return
  }
  if(other===p){hit(damage*.29,r.name+' STRIKES!',1,shove/18);r.vx-=shove/80}
- else{p.side-=shove/80;other.vx+=shove/10;other.leanV-=shove/8;other.health-=damage;
+ else{if(!foot)p.side-=shove/80;other.vx+=shove/10;other.leanV-=shove/8;other.health-=damage;
  if(other.health<=0){eject(other,sw.side);other.dead=true;knockouts++;noticeText(other.name+' KNOCKED OUT!')}else noticeText((sw.elbow?'ELBOW':sw.finisher?'COMBO PUNCH':result.label||'HIT')+'  '+Math.round(damage));
  p.nitro=Math.min(100,p.nitro+8)}
  return
@@ -16628,6 +16672,7 @@ if(isPlayer&&foot){
  if(!capture){
   rod(base,'313944',[-.16,.52,.26],[-.46,.035,.41],.028);
   dollDraw(foot.body);
+  if(!changingSeat())bladeDraw();
  }
  return;
 }
@@ -17009,18 +17054,22 @@ function noticeText(t){$('prompt').textContent=t;$('prompt').classList.add('show
 // Contact cooldown prevents continuous scraping damage. Individually timed shots count separately.
 function hit(dmg,t,slow=1,impulse=0,directShot=false){if(wreck||(!directShot&&hitCooldown>0)||mode!=='race')return;p.health=Math.max(0,p.health-dmg);p.speed*=slow;p.vx+=impulse;p.side+=impulse;p.spinRate+=impulse*.06;hitCooldown=.65;crash=.22;p.susp=.07;
  crashAudio(clamp(dmg*.07,.35,1));noticeText(t);$('flash').style.opacity='.24';setTimeout(()=>$('flash').style.opacity='0',130)}
-function beginStrike(side){if(mode!=='race'||foot||wreck)return;p.chargeSide=side;p.chargeStart=elapsed;}
+function beginStrike(side){
+ if(mode!=='race'||changingSeat()||wreck)return;
+ if(foot&&p.gun){p.gun=false;syncPistol()}
+ p.chargeSide=side;p.chargeStart=elapsed;
+}
 function endStrike(side){if(p.chargeSide!==side)return;let duration=elapsed-p.chargeStart;p.chargeSide=0;punch(side,duration>=.35?clamp(duration/.9,.4,1):0);}
 function punch(side,charge=0){
  if(wreck||mode!=='race')return;
- let hand=p.body?.doll.points[side<0?5:11];
+ let hand=playerBody()?.doll.points[side<0?5:11];
  if(hand?.island)return;
  if(p.swing){
  p.nextPunch=side;p.nextCharge=charge;
  return
  }
  if(!p.machete&&!p.bat){p.comboStep=elapsed-(p.comboTime??-99)>1.1?0:((p.comboStep??-1)+1)%3;p.comboTime=elapsed;}
- p.swing={side,time:0,hit:false,blade:!!(p.machete||p.bat),bat:!!p.bat,charge,elbow:!charge&&!p.machete&&!p.bat&&p.comboStep<2,finisher:!!charge||!p.machete&&p.comboStep===2};p.attackSide=side;p.attackTimer=.265
+ p.swing={side,time:0,hit:false,blade:!!(p.machete||p.bat),bat:!!p.bat,charge,elbow:!foot&&!charge&&!p.machete&&!p.bat&&p.comboStep<2,finisher:!!charge||!p.machete&&p.comboStep===2};p.attackSide=side;p.attackTimer=.265
 }
 function rank(){return 1+rivals.filter(r=>!r.police&&!r.dead&&r.d>p.d).length}
 function updateHud(){updateMountButton();let label=$('spring');label.style.display=mode==='race'&&!foot&&!wreck&&p.rearLoad>0&&p.frontLoad<10&&p.pitch-Math.atan(gradient(p))>.14?'block':'none';label.textContent='WHEELIE';
@@ -17312,7 +17361,7 @@ function solidRider(body){
 
 function returnToRoad(){
  if(mode!=='race')return;
- if(foot){p.gun=foot.gun;foot=null;clearInputs();syncPistol();walkingUI()}
+ if(foot){cancelStrike();foot=null;clearInputs();walkingUI()}
  if(wreck)leaveBikeParts();
  if(wreck||p.health<=0)p.health=100;
  wreck=null;particles=[];crash=0;
@@ -18254,6 +18303,14 @@ function trafficStep(dt){
  }}
 // p remains the bike. Race distance, position and the finish line always use it.
 let foot=null;
+// Weapon selection and attack timing belong to the player. Geometry and
+// collision queries use the active body, which can be far from the bike.
+function playerBody(){return foot?foot.body:p.body}
+function changingSeat(){return foot&&(foot.mounting||foot.blend<1)}
+function cancelStrike(){
+ p.swing=null;p.chargeSide=p.nextPunch=p.nextCharge=p.attackTimer=0;
+}
+
 const mountButton=$('mountBike'),rideHelp=document.querySelector('.controls');
 const rideHelpHTML=rideHelp.innerHTML;
 const footLabels={w:'FORWARD',s:'BACK',shift:'RUN'};
@@ -18261,7 +18318,7 @@ const walkButtons=[...document.querySelectorAll('.touch [data-k]')].filter(b=>b.
 for(const b of walkButtons)b.dataset.rideLabel=b.textContent;
 function walkingUI(){
  document.body.classList.toggle('walking',!!foot);
- rideHelp.innerHTML=foot?'<b>W A S D / arrows</b> walk &nbsp; <b>Shift</b> run &nbsp; <b>F</b> get on':rideHelpHTML;
+ rideHelp.innerHTML=foot?'<b>W A S D / arrows</b> walk &nbsp; <b>Shift</b> run &nbsp; <b>F</b> get on<br><b>M</b> weapon &nbsp; <b>J / K</b> attack &nbsp; <b>G</b> pistol':rideHelpHTML;
  for(const b of walkButtons)b.textContent=foot?footLabels[b.dataset.k]:b.dataset.rideLabel;
  updateMountButton();
 }
@@ -18312,7 +18369,7 @@ function toggleBike(){
  if(foot){
   if(foot.blend<1)return;
   if(!canMount()){noticeText('WALK CLOSER TO THE BIKE');return}
-  foot.mounting=true;
+  cancelStrike();foot.mounting=true;
   foot.blend=1;
   foot.stride=0;
   clearInputs();updateMountButton();return;
@@ -18326,9 +18383,8 @@ function toggleBike(){
   Object.assign(p,{speed:0,side:0,vx:0,vy:0,frontOmega:0,rearOmega:0,lean:0,leanV:0,spinRate:0,
    bar:0,steer:0,throttle:0,brakePressure:0,skid:0,lifting:false,swing:null,attackTimer:0,weightShift:0,
    prevFAxle:null,prevRAxle:null,prevF:null,prevR:null,pitchRate:0,body:null});
-  const gun=p.gun;
-  p.gun=false;syncPistol();mounted(p,0);
-  foot={x,d,y,view:p.heading,heading:p.heading,side,gun,body:p.body,
+  cancelStrike();mounted(p,0);
+  foot={x,d,y,view:p.heading,heading:p.heading,side,body:p.body,
    seat:p.body.doll.points.map(n=>n.pos.slice()),blend:0,phase:0,stride:0,vx:0,vd:0,vy:0};
   p.body=null;
   activeFighter=null;
@@ -18351,7 +18407,7 @@ function stepFoot(dt){
  const dx=(forward*s+right*c)*along,dd=(forward*c-right*s)*along;
  f.blend=clamp(f.blend+(f.mounting?-1:1)*dt/.38,0,1);
  if(f.mounting&&!f.blend){
-  p.gun=f.gun;syncPistol();
+  cancelStrike();
   p.body=null;mounted(p,0);foot=null;p.chase=null;
   walkingUI();noticeText('BACK ON');return;
  }
@@ -18390,7 +18446,9 @@ function stepFoot(dt){
   const floor=contactHeight(f.x,f.d,f.y);
   if(f.y<=floor){f.y=floor;f.vy=0}
  }
- const angle=f.mounting?f.view:walk?Math.atan2(dx,dd):f.heading;
+ if(!changingSeat())advanceSwing(p,dt);
+ const aim=p.gun&&gunDirection();
+ const angle=f.mounting?f.view:aim?Math.atan2(aim[0],-aim[2]):walk?Math.atan2(dx,dd):f.heading;
  f.heading+=Math.atan2(Math.sin(angle-f.heading),Math.cos(angle-f.heading))*(1-Math.exp(-dt*17));
  f.stride=lerp(f.stride,walk?1:0,1-Math.exp(-dt*18));
  f.phase+=dt*(speed>3?13:9)*f.stride;
@@ -18403,6 +18461,7 @@ function poseFoot(f,dt){
  const u=f.blend*f.blend*(3-2*f.blend),arc=Math.sin(PI*u);
  function joint(i,x,y,z){
   const a=f.seat[i],v=pts[i].pos;
+  pts[i].old=v.slice();
   v[0]=lerp(a[0],f.x+x*c-z*s,u);
   v[1]=lerp(a[1],f.y+y,u)+arc*(i===(f.side<0?14:8)?.96:.12);
   v[2]=lerp(a[2],-f.d+x*s+z*c,u);
@@ -18412,12 +18471,30 @@ function poseFoot(f,dt){
  for(const k of [-1,1]){
   const i=k<0?3:9,a=k*Math.sin(f.phase)*f.stride,lift=Math.max(0,k*Math.cos(f.phase))*f.stride;
   joint(i,k*.24,1.43+bob,-.045+.055*a);
-  joint(i+1,k*.32,1.15+bob,.06+.21*a);
-  joint(i+2,k*.29,.93+bob,-.065+.41*a);
+  const sw=p.swing,active=(sw?.side||p.chargeSide)===k;
+  if(k===1&&p.gun){
+   const aim=recoilAim(gunDirection()||[0,0,-1]);
+   const pitch=clamp(aim[1],-.88,.88),reach=Math.sqrt(1-pitch*pitch);
+   joint(i+1,.32,1.31+bob+.3*pitch,-.045-.31*reach);
+   joint(i+2,.23,1.4+bob+.61*pitch,-.045-.62*reach);
+  }else if(active){
+   const time=sw?.time||0;
+   const extend=Math.sin(PI*clamp(time/.255,0,1));
+   const angle=sw?.blade ? 1.45-1.8*clamp(time/.19,0,1):1.36-.97*extend;
+   const out=Math.sin(angle)*extend,front=Math.cos(angle)*extend;
+   joint(i+1,k*(.39+.17*out),1.16+bob+.18*extend,.05-.37*front);
+   joint(i+2,k*(.35+.54*out),1.32+bob-.094*extend,-.18-.54*front);
+  }else if(k===1&&!sw&&!p.chargeSide&&(p.bat||p.machete)){
+   joint(i+1,.36,1.17+bob,.01);joint(i+2,.4,1.03+bob,-.27);
+  }else{
+   joint(i+1,k*.32,1.15+bob,.06+.21*a);
+   joint(i+2,k*.29,.93+bob,-.065+.41*a);
+  }
   joint(i+3,k*.14,.91+bob,0);
   joint(i+4,k*.15,.51+.11*lift,-.09-.19*a-.11*lift);
   joint(i+5,k*.16,.093+.18*lift,-.36*a);
  }
+ for(const n of pts)for(let j=0;j<3;j++)n.vel[j]=(n.pos[j]-n.old[j])/dt;
  hairStep(f.body,dt);
 }
 
@@ -18508,8 +18585,14 @@ for(let r of rivals)if(!r.dead&&(r.police||Math.abs(r.d-p.d)<310)){
  mounted(r,dt);
  if(r.name==='VIPER'&&r.body)hairStep(r.body,dt);
 }
-if(!foot&&!wreck)bladeStep(dt);
-for(let r of rivals)if(!foot&&!wreck&&!r.dead){fist(p,r);if(!r.dead&&!wreck)fist(r,p)}
+if(!wreck&&!changingSeat()){
+ bladeStep(dt);
+ for(let r of rivals)if(!wreck&&!r.dead){
+  fist(p,r);
+  if(!foot&&!r.dead&&!wreck)fist(r,p);
+ }
+ if(foot)footContact();
+}
 if(course?.city)City.step(dt);
 trafficStep(dt);worldContacts();updateExplosions();
 if(foot)return;
@@ -18600,6 +18683,9 @@ if(foot){
  const near=clamp(1-(bikeDistance()-1.1)/3,0,1)*blend;
  x+=.38*(p.worldX-foot.x)*near;d+=.38*(p.d-foot.d)*near;
  back=lerp(back,4.85,blend);
+ // Shift to a shoulder view so the character does not cover the crosshair.
+ foot.aimOffset=lerp(foot.aimOffset||0,p.gun?.72:0,1-Math.exp(-dt*14));
+ x+=forward*foot.aimOffset*blend;d-=dir*foot.aimOffset*blend;
  // Shorten the boom when the camera would enter a building.
  if(course?.city)for(let t=.45;t<back;t+=.18){
   if(City.wall(x-dir*t,d-forward*t,foot.y+1.6,.17)){back=Math.max(.5,t-.2);break}
@@ -18616,11 +18702,11 @@ function drawBikes(behind,ahead){
  for(const r of rivals)if(r.police||r.debris?.some(q=>Math.abs(q.z+d)<cleanupDistance)||(r.d>d-behind&&r.d<d+ahead))bike(r);
  bike(p,true);drawLoose()
 }
-const eye=[ex+shake,camY+shake*.28,-ed],target=[tx,lookY,-td];const matrix=mul(perspective((62+(boosting?6:0))*PI/180,canvas.width/Math.max(1,canvas.height),.22,470),view(eye,target));gunMatrix=matrix;gunEye=eye;aimMark.style.display=p.gun&&mode==='race'&&!wreck?'block':'none';if(shadow){let focus=[x+dir*23,baseY,-d-forward*23],sunEye=[focus[0]-65,focus[1]+90,focus[2]+45];lightVP=mul(ortho(-58,58,-76,76,1,230),view(sunEye,focus));lightVP=routeView(lightVP,d);
+const eye=[ex+shake,camY+shake*.28,-ed],target=[tx,lookY,-td];const matrix=mul(perspective((62+(boosting?6:0))*PI/180,canvas.width/Math.max(1,canvas.height),.22,470),view(eye,target));gunMatrix=matrix;gunEye=eye;aimMark.style.display=p.gun&&mode==='race'&&!wreck&&!changingSeat()?'block':'none';if(shadow){let focus=[x+dir*23,baseY,-d-forward*23],sunEye=[focus[0]-65,focus[1]+90,focus[2]+45];lightVP=mul(ortho(-58,58,-76,76,1,230),view(sunEye,focus));lightVP=routeView(lightVP,d);
 for(const k of [12,13])lightVP[k]=Math.round(lightVP[k]*shadow.size*.5)*2/shadow.size;gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.fb);gl.viewport(0,0,shadow.size,shadow.size);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(shadow.sp);gl.disableVertexAttribArray(an);gl.uniformMatrix4fv(shadow.sl,false,lightVP);shadowPass=true;clipPlanes=clipFor(lightVP);bound=null;road(d);scenery(d);for(let t of traffic)if(t.d>d-20&&t.d<d+110)car(t);drawBikes(20,110);shadowPass=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.62,.77,.81,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
 for(let unit=1;unit<=2;unit++){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,streetMaps[unit])}
-gl.activeTexture(gl.TEXTURE0);gl.enableVertexAttribArray(an);bound=null;gl.uniform1f(useShadow,shadow?1:0);gl.uniformMatrix4fv(ul,false,lightVP||I);if(shadow){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadow.tex);gl.uniform1i(ust,0)}const vp=routeView(matrix,d);clipPlanes=clipFor(vp);gl.uniformMatrix4fv(uvp,false,vp);gl.uniform3fv(ue,pathPoint(eye));gl.uniform4f(uAO,p.x,-p.d,0,0);updateBikeAO();if(!course?.city)road(d);scenery(d);for(let t of traffic)if(t.d>d-150&&t.d<d+320)car(t);drawBikes(150,305);if(course?.city)road(d);drawFires();if(p.gun&&!wreck&&p.body&&!p.body.doll.points[11].island){let a=p.body.doll.points[11].pos,dir=gunDirection();if(dir){drawPistol(a,recoilAim(dir));if(shotLine&&performance.now()<shotLine.until)rod(I,'ffe5a0',a.map((v,i)=>v+dir[i]*.29),shotLine.end,.012)}}for(let v of particles){let size=v.size*Math.max(.05,v.life/v.max);if(v.blast==='flash'){let f=v.life/v.max,sz=v.size*(1.5-f*.5);puff(I,'ff8c24',v.x,v.y,v.z,sz,sz,sz);puff(I,'fff5ce',v.x,v.y,v.z,sz*.78,sz*.78,sz*.78);continue}if(v.blast){let smoke=v.blast==='smoke',age=1-v.life/v.max,sz=v.size*(.6+age*2);puff(I,smoke?'514b45':age<.25?'fff0a0':age<.6?'ff9a28':'b83b12',v.x,v.y,v.z,sz,sz,sz);continue}if(v.blood){ball(I,'ac1826',v.x,v.y,v.z,size,size,size);continue}
+gl.activeTexture(gl.TEXTURE0);gl.enableVertexAttribArray(an);bound=null;gl.uniform1f(useShadow,shadow?1:0);gl.uniformMatrix4fv(ul,false,lightVP||I);if(shadow){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadow.tex);gl.uniform1i(ust,0)}const vp=routeView(matrix,d);clipPlanes=clipFor(vp);gl.uniformMatrix4fv(uvp,false,vp);gl.uniform3fv(ue,pathPoint(eye));gl.uniform4f(uAO,p.x,-p.d,0,0);updateBikeAO();if(!course?.city)road(d);scenery(d);for(let t of traffic)if(t.d>d-150&&t.d<d+320)car(t);drawBikes(150,305);if(course?.city)road(d);drawFires();if(p.gun&&!wreck&&!changingSeat()&&playerBody()&&!playerBody().doll.points[11].island){let a=playerBody().doll.points[11].pos,dir=gunDirection();if(dir){drawPistol(a,recoilAim(dir));if(shotLine&&performance.now()<shotLine.until)rod(I,'ffe5a0',a.map((v,i)=>v+dir[i]*.29),shotLine.end,.012)}}for(let v of particles){let size=v.size*Math.max(.05,v.life/v.max);if(v.blast==='flash'){let f=v.life/v.max,sz=v.size*(1.5-f*.5);puff(I,'ff8c24',v.x,v.y,v.z,sz,sz,sz);puff(I,'fff5ce',v.x,v.y,v.z,sz*.78,sz*.78,sz*.78);continue}if(v.blast){let smoke=v.blast==='smoke',age=1-v.life/v.max,sz=v.size*(.6+age*2);puff(I,smoke?'514b45':age<.25?'fff0a0':age<.6?'ff9a28':'b83b12',v.x,v.y,v.z,sz,sz,sz);continue}if(v.blood){ball(I,'ac1826',v.x,v.y,v.z,size,size,size);continue}
  draw(v.sparks?cube:rock,model(v.x,v.y,v.z,size,v.sparks?size*.65:size,size*(v.sparks?2.4:1)),v.sparks?'ffc262':'b8a17c')}}
 let squeal,squealGain,lastMetal=-1;
 function metal(level,snap){
@@ -18976,14 +19062,21 @@ function pistolBlast(){
  let src=audio.createBufferSource();src.buffer=buffer;src.connect(bus);src.start(t);src.onended=()=>bus.disconnect();
 }
 function fireGun(e){
- setAim(e);if(wreck||!p.body||p.body.doll.points[11].island||!gunEye||elapsed<(p.nextShot||0))return;
+ setAim(e);if(wreck||changingSeat()||!playerBody()||playerBody().doll.points[11].island||!gunEye||elapsed<(p.nextShot||0))return;
  let dir=gunDirection();if(!dir)return;p.nextShot=elapsed+.32;p.lastGunKick=elapsed;pistolBlast();
+ const shooterD=foot?.d??p.d;
  let origin=gunEye.slice(),best=100,target=null;
+ // Start the on-foot ray at the rider's depth, keeping the cursor aligned
+ // without hitting objects in the gap between camera and rider.
+ if(foot){
+  const depth=dot([foot.x-origin[0],foot.y+1.4-origin[1],-foot.d-origin[2]],dir);
+  origin=origin.map((v,i)=>v+dir[i]*Math.max(0,depth-.25));
+ }
  function sphere(pos,radius,kind,obj,index){let v=pos.map((x,k)=>x-origin[k]),t=dot(v,dir),gap=dot(v,v)-t*t;if(gap>radius*radius)return;let entry=t-Math.sqrt(Math.max(0,radius*radius-gap));if(entry>0&&entry<best){best=entry;target={kind,obj,index}}}
  function body(q,r){if(!q?.doll)return;q.doll.points.forEach((n,i)=>sphere(n.pos,Math.max(n.radius||.12,i<3?.25:.13),'body',{q,r},i))}
  function fragment(q,owner){if(q.doll)return;for(let part of q.parts||[]){let m=mul(mul(model(q.x,q.y,q.z),q.rot||I),part.m);let before=best;sphere([m[12],m[13],m[14]],Math.max(.07,Math.hypot(m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10])*.5),'fragment',q,owner);if(best<before)target.mount=part.mount;}}
  for(let r of rivals){if(r.debris){for(let q of r.debris){body(q,r);fragment(q,r)}continue}body(r.body,r);let m=model(center(r.d)+r.x,r.alt??hill(r.d),-r.d,1,1,1,-(r.heading??-yaw(r.d)),(r.lean||0)+(r.fallAngle||0),r.pitch||0);for(let [name,x,y,z,rad] of [['frontwheel',0,.43+(r.frontTravel||0),-.83,.39],['rearwheel',0,.43+(r.rearTravel||0),.77,.39],['frame',0,.63,0,.40],['frame',0,.49,.12,.32],['seat',0,.91,.48,.32],['fork',0,.69,-.65,.23],['swingarm',0,.47,.48,.25],['tank',0,.91,-.27,.29],['frontguard',0,.76,-.83,.19],['rearguard',0,.72,.78,.18],['nose',0,1.06,-.60,.19],['tail',0,.93,.9,.16],['exhaust',.31,.39,.46,.18]]){if(r.lost?.[name])continue;let n=mul(m,model(x,y,z));sphere([n[12],n[13],n[14]],rad,'bike',r,name)}}
- for(let t of traffic){if(Math.abs(t.d-p.d)>115)continue;initCar(t);let m=carFrame(t),{parts,angles}=styleOf(t);
+ for(let t of traffic){if(Math.abs(t.d-shooterD)>115)continue;initCar(t);let m=carFrame(t),{parts,angles}=styleOf(t);
  function slab(frame,c,size,index,wheel=false){let delta=origin.map((v,k)=>v-frame[12+k]),o=[0,4,8].map(i=>dot(delta,[frame[i],frame[i+1],frame[i+2]])),d=[0,4,8].map(i=>dot(dir,[frame[i],frame[i+1],frame[i+2]]));let lo=0,hi=best,axis=0,sign=1;
  for(let k=0;k<3;k++){let a=c[k]-size[k]/2,b=c[k]+size[k]/2;if(Math.abs(d[k])<1e-8){if(o[k]<a||o[k]>b)return;continue}let u=(a-o[k])/d[k],v=(b-o[k])/d[k];if(Math.min(u,v)>lo){lo=Math.min(u,v);axis=k;sign=d[k]>0?-1:1}hi=Math.min(hi,Math.max(u,v));if(lo>hi)return}
  if(lo>0&&lo<best){best=lo;let pos=o.map((v,k)=>v+d[k]*lo);if(t.shell&&!wheel)for(let j=0;j<3;j++){let q=deform(t.shell,pos);pos=pos.map((v,k)=>v+(o[k]+d[k]*lo-q[k]))}target={kind:'car',obj:t,index,mark:{pos,axis,sign},wheel}}
@@ -18994,7 +19087,7 @@ function fireGun(e){
  for(let q of loose.debris)fragment(q,rivals.includes(q.owner)?q.owner:null);
  if(course?.city){City.targetWalkers(sphere);City.targetHelicopter(sphere)}
  else
- for(let i=Math.floor((p.d-115)/22);i<=Math.ceil((p.d+115)/22);i++)for(let side of [-1,1]){let off=side*(13+rand(i*17+side)*22),td=i*22+rand(i+side*22)*10,x=center(td)+off,y=terrain(td,off);if(rand(i+side*71)>.48){let h=2.1+rand(i*5+side)*3.7;for(let k=.3;k<h;k+=.5)sphere([x,y+k,-td],k>h*.55?1:.24,'scenery',null)}else{sphere([x,y+.6,-td],1,'scenery',null);sphere([x+1.1,y+.22,-td+1],.45,'scenery',null)}}
+ for(let i=Math.floor((shooterD-115)/22);i<=Math.ceil((shooterD+115)/22);i++)for(let side of [-1,1]){let off=side*(13+rand(i*17+side)*22),td=i*22+rand(i+side*22)*10,x=center(td)+off,y=terrain(td,off);if(rand(i+side*71)>.48){let h=2.1+rand(i*5+side)*3.7;for(let k=.3;k<h;k+=.5)sphere([x,y+k,-td],k>h*.55?1:.24,'scenery',null)}else{sphere([x,y+.6,-td],1,'scenery',null);sphere([x+1.1,y+.22,-td+1],.45,'scenery',null)}}
  for(let t=.15;t<best;t+=.15){
   let x=origin[0]+dir[0]*t,y=origin[1]+dir[1]*t,d=-(origin[2]+dir[2]*t);
   if(y<=contactHeight(x,d)){best=t;target={kind:'ground'};break}
@@ -19028,7 +19121,8 @@ const availableShadow=shadow;
 const accepted=['f','n','g','m','h','shift','r','w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','j','k','escape','p'];
 function keyDown(k){if(!keys.has(k)){
  if(k==='f'){toggleBike();keys.add(k);return}
- if(foot&&['g','m','n','h','j','k',' '].includes(k))return;
+ if(foot&&['n','h',' '].includes(k))return;
+ if(foot&&(k==='m'||k==='g'))cancelStrike();
  if(k==='n'&&mode==='race'&&!wreck&&p.nitro>0)boosting=true;
  if(k==='g'){
   p.gun=!p.gun;
@@ -19048,8 +19142,8 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else beginStrike(e.button===0?-1:1)}});
 window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.button===0?-1:1)});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
- if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.65 · AO '+(aoOn?'ON':'OFF');return}
- if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.65 · SHADOWS '+(shadow?'ON':'OFF');return}
+ if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.66 · AO '+(aoOn?'ON':'OFF');return}
+ if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.66 · SHADOWS '+(shadow?'ON':'OFF');return}
  if(k==='f'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return;
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
 window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);

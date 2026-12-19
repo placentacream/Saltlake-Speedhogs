@@ -6,6 +6,8 @@ Choose **City Circuit** or **Hill Country** from the race menu. Hold Shift to ac
 
 On either course, brake to a stop and press **F** or tap **Get Off**. Walk with WASD, the arrow keys or the phone controls. Hold Shift to run. On a phone, hold **Run** to run forward and use the arrows to steer. The race continues and your position is measured at the parked bike. Follow the arrow and distance back to it, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
 
+Weapons work on foot and on the bike. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
+
 City Circuit runs for 4 km. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 
 For the rooftop route, line up with the blue ramp on the right at 1,400 m. Approach straight at around 150 km/h. Follow the turquoise roof markings, then steer left to return to the avenue.
