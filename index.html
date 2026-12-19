@@ -80,7 +80,7 @@ button{
  .nearby{top:calc(var(--top) + 106px)}
 }
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.33" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.33 · LAB 04</div>
+<div id="gameVersion" aria-label="Game version 0.3.34" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.34 · LAB 04</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer" id="timer">00:00.0</div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <div class="touch">
@@ -130,7 +130,7 @@ button{
 <footer><nav><button id="blankEd">New flat course</button><button id="stockEd">Original course</button></nav><nav><button id="saveEd">Save locally</button><button id="loadEd">Load save</button><button id="exportEd">Export JSON</button><button id="importEd">Import JSON</button><input hidden type="file" accept=".json" id="fileEd"></nav></footer>
 <small id="statusEd" role="status">Save locally keeps one course in this browser. Export a file to keep multiple tracks.</small>
 </article></div>
-<script src="city.js?v=0.3.33"></script>
+<script src="city.js?v=0.3.34"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('game'), gl=canvas.getContext('webgl',{antialias:true,alpha:false});
@@ -990,9 +990,11 @@ function bloodSpray(q,index,speed,normal,split,punch=false){
  if(!punch&&!split&&elapsed<(q.nextBlood||0))return;
  q.nextBlood=elapsed+.13;
  if(speed>3||punch||split){let marks=q.bloodMarks??=[];for(let m=0;m<(speed>12?3:2);m++){if(marks.length>=24)marks.shift();marks.push({index,angle:Math.random()*Math.PI*2,size:.045+Math.random()*.045});}}
- let origin=q.doll.points[index].pos;
+ emitBlood(n.pos,n.vel,speed,normal,split,punch)
+}
+function emitBlood(origin,velocity,speed,normal,split=false,punch=false){
  for(let k=0;k<(split?26:punch?Math.round(clamp(7+speed*.9,8,24)):Math.min(24,Math.ceil(speed*1.25)));k++){
- let vel=n.vel.map((v,j)=>v*(punch?.78:.38)+normal[j]*2+(Math.random()-.5)*5+(punch&&j===1?1.4:0));
+ let vel=velocity.map((v,j)=>v*(punch?.78:.38)+normal[j]*2+(Math.random()-.5)*5+(punch&&j===1?1.4:0));
  if(particles.length>=160)particles.shift();
  particles.push({blood:true,x:origin[0],y:origin[1],z:origin[2],dx:vel[0],dy:vel[1],dz:vel[2],life:1.4,max:1.4,size:.03+Math.random()*.055})
  }}
@@ -15268,7 +15270,8 @@ function fresh(){stones.clear();sceneryBodies.clear();resetProps();broken.clear(
  resetHeading();particles=[];elapsed=0;knockouts=0;camX=center(0);camY=hill(-8)+3.5;lookY=hill(13)+1.1;crash=hitCooldown=attackCooldown=notice=0;boosting=false;clearInputs();syncPistol();updateHud()}
 function noticeText(t){$('prompt').textContent=t;$('prompt').classList.add('show');notice=1.25}
 
-function hit(dmg,t,slow=1,impulse=0){if(wreck||hitCooldown>0||mode!=='race')return;p.health=Math.max(0,p.health-dmg);p.speed*=slow;p.vx+=impulse;p.side+=impulse;p.spinRate+=impulse*.06;hitCooldown=.65;crash=.22;p.susp=.07;
+// Contact cooldown prevents continuous scraping damage. Individually timed shots count separately.
+function hit(dmg,t,slow=1,impulse=0,directShot=false){if(wreck||(!directShot&&hitCooldown>0)||mode!=='race')return;p.health=Math.max(0,p.health-dmg);p.speed*=slow;p.vx+=impulse;p.side+=impulse;p.spinRate+=impulse*.06;hitCooldown=.65;crash=.22;p.susp=.07;
  crashAudio(clamp(dmg*.07,.35,1));noticeText(t);$('flash').style.opacity='.24';setTimeout(()=>$('flash').style.opacity='0',130)}
 function beginStrike(side){if(mode!=='race'||wreck)return;p.chargeSide=side;p.chargeStart=elapsed;}
 function endStrike(side){if(p.chargeSide!==side)return;let duration=elapsed-p.chargeStart;p.chargeSide=0;punch(side,duration>=.35?clamp(duration/.9,.4,1):0);}
@@ -15444,8 +15447,8 @@ function resetHeading(){p.nextPunch=0;p.nextCharge=0;p.chargeSide=0;p.comboStep=
 function field(x,d){return terrain(d,x-center(d))}
 function gradient(r){let a=Math.sin(r.heading)*.5,b=Math.cos(r.heading)*.5;return field(r.worldX+a,r.d+b)-field(r.worldX-a,r.d-b)}
 const sceneryBodies=new Map();
-function roadside(x,d,visit){
- if(course?.city)return;
+function roadside(x,d,visit,radius){
+ if(course?.city)return City.roadside(x,d,visit,radius);
  for(let f of props3)if(!broken.has(f)&&Math.abs(f.mid[2]+d)<5&&Math.abs(f.mid[0]-x)<5)for(let a of f.points)visit(a);
 
  let offset=x-center(d);
@@ -15493,12 +15496,13 @@ function solidContact(q,mountedBike=false){
  let gap=Math.hypot(dx,dy,dz);
  if(gap<1e-6||a.r+r-gap<=depth)continue;
  fixture=f;depth=a.r+r-gap;N=[dx/gap,dy/gap,dz/gap];arm=v.map((n,j)=>n-N[j]*a.r)
- }});
+ }},q.bound);
  if(!N)return;
  if(fixture){
  let motion=cross([q.spin,q.yawRate,q.roll],arm),lever=cross(arm,N);
  let closing=-dot(N,[q.vx+motion[0],q.vy+motion[1],q.vz+motion[2]]);
  let demand=closing*1.08*wreckMass(q)/(1+dot(lever,lever)*q.invRadius);
+ if(mountedBike&&fixture.kind)q.lightHit=fixture.kind;
  if(demand>fixture.strength){
  let proxy={inv:1/fixture.mass,vel:[0,0,0]};
  resolveContact(q,arm,N,.32,.08,proxy);
@@ -16208,7 +16212,12 @@ function fragmentStep(dt){
  r.vy+=b.vy-before.vy;r.leanV+=b.roll-before.roll;
  if(r===p){
  p.speed+=dx*s-dz*c;p.side+=dx*c+dz*s;p.pitchRate+=b.spin-before.spin;p.spinRate-=b.yawRate-before.yawRate;
- p.worldX+=b.x-before.x;p.d-=b.z-before.z;p.x=p.worldX-center(p.d);p.alt+=b.y-before.y
+ p.worldX+=b.x-before.x;p.d-=b.z-before.z;p.x=p.worldX-center(p.d);p.alt+=b.y-before.y;
+ if(b.lightHit&&!wreck){
+  const dv=Math.hypot(dx,dz,b.vy-before.vy);
+  if(dv>1.5)hit(Math.min(55,dv*2.5),b.lightHit+' IMPACT');
+  if(dv>13&&p.body)eject(p,Math.sign(dx)||1,dv);
+ }
  }else{r.vx+=dx;r.speed=Math.max(0,r.speed-dz);r.x+=b.x-before.x;r.d-=b.z-before.z;r.alt+=b.y-before.y}
  }}
  

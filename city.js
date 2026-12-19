@@ -7,6 +7,20 @@ const City = (() => {
  const facade=11.35,lip=6.25,deck=4.2;
  const skyRamp={d:1440,x:3.35,run:40,rise:10,half:2.4};
  let patrolAt,officer,cruiserAt,helicopter;
+ const passes=[],wrecks=[],lights=new Map();
+
+ // Randomise once per race, independent of frame rate and time spent stopped.
+ function planPatrols(){
+  passes.length=wrecks.length=0;
+  const slots=[0,1,2,3,4],count=1+Math.floor(Math.random()*slots.length);
+  for(let i=0;i<count;i++){
+   const slot=slots.splice(Math.floor(Math.random()*slots.length),1)[0];
+   const start=235+570*slot+Math.random()*135;
+   passes.push({start,dive:start+360});
+  }
+  passes.sort((a,b)=>a.start-b.start);
+  passes.push({start:length-800,dive:length-180});
+ }
 
  function install(){
   const menu=document.createElement('div');
@@ -31,7 +45,7 @@ const City = (() => {
    menu.append(button);
   }
   $('desc').before(menu);
-  $('desc').textContent='City Circuit: take the blue ramp on the right at 1,400 m to reach the rooftops. Watch for the police helicopter in the last 800 m. Steer out of the red markers.';
+  $('desc').textContent='City Circuit: take the blue ramp on the right at 1,400 m to reach the rooftops. Helicopters can appear throughout the race. Dodge the red markers. Two hits wreck a healthy bike.';
   $('start').hidden=true;
  }
 
@@ -40,6 +54,15 @@ const City = (() => {
   patrolAt=215;
   cruiserAt=410;
   helicopter=null;
+  planPatrols();
+  lights.clear();
+  for(let d=30;d<length;d+=30){
+   if(d%150===0)continue;
+   for(const side of [-1,1]){
+    // Keep the pole clear of shop awnings and the skyline ramp.
+    if(!canopy(side*6.6,d)&&!(side>0&&d>=1380&&d<=1500))addLight(side,d);
+   }
+  }
   ramps.push(skyRamp);
   officer={...rivals[0],name:'PATROL',color:'214db5',police:true,flank:1};
   // Leave the final straight clear for the helicopter pass.
@@ -47,6 +70,7 @@ const City = (() => {
    const d=i*150,rail=i%4===0;
    const b={d,rail,offset:(i*7)%16};
    blocks.push(b);
+   b.signals=[-1,1].map(side=>addLight(side,d+7.6,b));
    if(i!==10&&(i%2===0||i===1))ramps.push({d:d-19,x:(i%4===0?-1:1)*4.35,run:12,rise:1.85,half:1.45});
    for(const dir of [-1,1]){
     if(!rail){
@@ -415,11 +439,16 @@ const City = (() => {
   const kick=j/walkerMass;
   w.vx+=nx*kick;w.vd+=nd*kick;w.vy=kick*.37;
   w.fall=0;w.points=[];w.links=[];
+  w.escape=null;
+  w.health=(w.health??100)-Math.max(10,speed*c*2.8);
+  w.dead=w.health<=0;
+  if(Math.abs(w.d-p.d)<125)emitBlood([w.x,1+(w.alt||0),-w.d],[w.vx,w.vy,-w.vd],kick,[nx,.6,-nd]);
   const sin=Math.sin(w.facing),cos=Math.cos(w.facing);
   function node(x,y,z,r){
    const spin=kick*(1-y)*.47;
-   const n={x:w.x+x*cos-z*sin,y,d:w.d-x*sin-z*cos,r,
+   const n={x:w.x+x*cos-z*sin,y:y+(w.alt||0),d:w.d-x*sin-z*cos,r,
     vx:w.vx+nx*spin,vd:w.vd+nd*spin,vy:w.vy+kick*x*.32};
+   if(!w.dead)n.standing=[n.x-w.x,y,n.d-w.d];
    w.points.push(n);return n;
   }
   function link(a,b,width,color,broken=false){
@@ -447,7 +476,8 @@ const City = (() => {
  }
 
  function tumble(w,dt){
-  if(w.fall>12)return;
+  if(w.rising)return standUp(w,dt);
+  if(w.dead&&w.fall>12)return;
   w.fall+=dt;
   const drag=Math.exp(-.21*dt);
   for(const n of w.points){
@@ -482,7 +512,37 @@ const City = (() => {
    n.vx=(n.x-n.ox)/dt*friction;n.vd=(n.d-n.od)/dt*friction;
    n.vy=grounded&&n.vy< -2?-.23*n.vy:(n.y-n.oy)/dt*drag;
   }
-  w.x=w.points[0].x;w.d=w.points[0].d;
+  const hip=w.points[0];
+  w.x=hip.x;w.d=hip.d;
+  if(w.dead)return;
+  // Wait for ground contact and the end of the slide before getting up.
+  const top=platform(hip.x,hip.d);
+  const floor=hip.y>=top?top:0;
+  const settled=hip.y-floor<.65&&Math.hypot(hip.vx,hip.vy,hip.vd)<1.6;
+  w.rest=settled?(w.rest||0)+dt:0;
+  if(w.rest>.45||(w.fall>5&&hip.y-floor<1)){
+   w.alt=floor;w.vy=0;
+   w.rising={time:0,x:hip.x,d:hip.d};
+   for(const n of w.points)n.from=[n.x,n.y,n.d];
+  }
+ }
+
+ function standUp(w,dt){
+  const rise=w.rising;
+  rise.time+=dt;
+  const t=Math.min(1,rise.time/.8);
+  for(const n of w.points){
+   // The torso lifts first. The hips follow as the feet plant.
+   const [x,y,d]=n.standing;
+   const u=clamp(t+(y-1)*t*(1-t),0,1),k=u*u*(3-2*u);
+   n.x=lerp(n.from[0],rise.x+x,k);
+   n.y=lerp(n.from[1],w.alt+y,k);
+   n.d=lerp(n.from[2],rise.d+d,k);
+  }
+  if(t<1)return;
+  w.points=w.links=w.rising=null;
+  w.rest=0;
+  flee(w);
  }
  function placeWalker(w,clock){
   const time=clock+w.b.offset;
@@ -501,16 +561,26 @@ const City = (() => {
    if(w.points||Math.abs(w.d-p.d)>115)continue;
    const width=w.look==='strong'?.36:.28;
    for(const y of [.2,.54,.87,1.15,1.41,1.7]){
-    sphere([w.x,y,-w.d],y===1.7?.19:y<.87?.22:width,'pedestrian',w);
+    sphere([w.x,y+(w.alt||0),-w.d],y===1.7?.19:y<.87?.22:width,'pedestrian',w);
    }
   }
  }
 
  function hitWalker(w,dir){
-  if(w.escape){
+  w.health=(w.health??100)-50;
+  if(w.health<=0){
    const angle=Math.hypot(dir[0],dir[2])>.1?Math.atan2(dir[0],-dir[2]):w.facing;
    knock(w,w.vx+Math.sin(angle)*9,w.vd+Math.cos(angle)*9,BIKE_MASS);
    return;
+  }
+  emitBlood([w.x,1.15+(w.alt||0),-w.d],[w.vx,0,-w.vd],12,dir);
+  flee(w);
+ }
+
+ const cries=['Arrrgh!','Oh no!','Jesus save me!','Terrorist!'];
+ function flee(w){
+  if(Math.abs(w.d-p.d)<70&&!wreck){
+   speak({name:'PEDESTRIAN',color:w.color},cries[Math.floor(Math.random()*cries.length)]);
   }
   const side=Math.abs(w.x)>5.9?Math.sign(w.x):Math.sign(w.x-p.worldX)||w.dir;
   w.escape={x:side*9.2,forward:Math.sign(w.d-p.d)||1};
@@ -522,6 +592,12 @@ const City = (() => {
   w.vx=clamp(dx*3,-5.6,5.6);
   w.vd=w.escape.forward*Math.sqrt(36-w.vx*w.vx);
   w.x+=w.vx*dt;w.d+=w.vd*dt;
+  if(w.alt>0){
+   const floor=platform(w.x,w.d);
+   w.vy-=9.81*dt;
+   w.alt=Math.max(floor<=w.alt?floor:0,w.alt+w.vy*dt);
+   if(w.alt===floor)w.vy=0;
+  }
   w.facing=Math.atan2(w.vx,w.vd);
  }
 
@@ -535,7 +611,7 @@ const City = (() => {
   if(w.escape)runAway(w,dt);
   else placeWalker(w,elapsed);
   for(const r of bikes){
-   if(r.dead||r.debris||r.alt>1.8||Math.abs(w.d-r.d)>1.6||Math.abs(w.x-r.x)>1.6)continue;
+   if(r.dead||r.debris||Math.abs(r.alt-(w.alt||0))>1.8||Math.abs(w.d-r.d)>1.6||Math.abs(w.x-r.x)>1.6)continue;
    const s=r===p?Math.sin(p.heading):0,c=r===p?Math.cos(p.heading):1;
    const dx=w.x-r.x,dd=w.d-r.d,offset=dx*c-dd*s;
    if(Math.abs(offset)>.74||Math.abs(dx*s+dd*c)>1.3)continue;
@@ -548,9 +624,10 @@ const City = (() => {
    }
    return;
   }
+  if(w.alt>3.5)return;
   for(const q of heavy)if(contact(q,w.x,w.d,.28)){knock(w,q.vx,q.vd,q.mass);return}
   for(const t of traffic){
-   if(t.alt>1.8)continue;
+   if(Math.abs((t.alt||0)-(w.alt||0))>1.8)continue;
    const dx=w.x-t.X,dd=w.d-t.d;
    if(Math.abs(dx)>2.8||Math.abs(dd)>2.8)continue;
    const c=Math.cos(t.az),s=Math.sin(t.az);
@@ -592,6 +669,8 @@ const City = (() => {
  function downHelicopter(h){
   if(h.phase==='down')return;
   h.phase='down';h.aim=h.target=null;h.flash=0;
+  wrecks.push(h);
+  helicopter=null;
   h.spin=(Math.sign(h.vx)||1)*2.6;
   h.rollV=h.spin*.65;
   const m=aircraftFrame(h);
@@ -654,21 +733,27 @@ const City = (() => {
  }
 
  function airPatrol(dt){
-  const remaining=length-p.d;
+  // A downed helicopter can still hit traffic after a later patrol arrives.
+  for(let i=wrecks.length-1;i>=0;i--){
+   const body=wrecks[i];
+   if(body.d<p.d-cleanupDistance)wrecks.splice(i,1);
+   else if(Math.abs(body.d-p.d)<180||body.y>1.5)fallingHelicopter(body,dt);
+  }
+  if(helicopter?.phase==='leave'&&helicopter.y>45)helicopter=null;
   if(!helicopter){
-   if(remaining>800||remaining<100||wreck)return;
-   helicopter={x:-4,y:12,d:p.d-18,phase:'chase',nextShot:elapsed+2.8,hp:4,
+   if(wreck||p.d>=length-100)return;
+   while(passes.length>1&&p.d>=passes[1].start)passes.shift();
+   if(!passes.length||p.d<passes[0].start)return;
+   const pass=passes.shift();
+   helicopter={x:Math.random()<.5?-4:4,y:12,d:p.d-18,phase:'chase',nextShot:elapsed+2.8,hp:4,
+    diveAt:Math.max(p.d+150,pass.dive),
     aircraft:true,b:{},mass:1450,half:2.55,width:1.4,loose:true,damage:0,
     vx:0,vy:0,vd:0,kx:0,ky:0,kd:0,yaw:PI/2,spin:0,roll:0,rollV:0,pitch:0};
    noticeText('POLICE HELICOPTER');
   }
   const h=helicopter;
-  if(h.phase==='down'){
-   if(h.d>=p.d-cleanupDistance)fallingHelicopter(h,dt);
-   return;
-  }
   const oldX=h.x,oldD=h.d,oldY=h.y;
-  fly(h,remaining,dt);
+  fly(h,dt);
   if(h.phase==='down')return;
   const damp=Math.exp(-3*dt);
   h.x+=h.kx*dt;h.y+=h.ky*dt;h.d+=h.kd*dt;
@@ -691,14 +776,14 @@ const City = (() => {
   }
  }
 
- function fly(h,remaining,dt){
+ function fly(h,dt){
   h.flash=Math.max(0,(h.flash||0)-dt);
-  if(wreck||remaining>900){
+  if(wreck){
    h.aim=null;h.y=lerp(h.y,14,dt*2);h.nextShot=elapsed+2;
    if(h.phase==='dive')h.phase='leave';
    return;
   }
-  if(h.phase==='chase'&&remaining<=180){
+  if(h.phase==='chase'&&p.d>=h.diveAt){
    h.phase='dive';h.start=elapsed;h.aim=null;h.startY=h.y;h.lead=h.d-p.d;
    h.lane=clamp(p.x,-4.5,4.5);
    noticeText('HELICOPTER DIVING · CHANGE LANES');
@@ -719,7 +804,7 @@ const City = (() => {
     if(p.body&&p.speed>10)eject(p,side,24);
     h.vx-=side*5;
     downHelicopter(h);
-   }else if(u===1)h.phase='leave';
+   }else if(u===1){h.phase='leave';h.aim=h.target=null}
    return;
   }
   const pace=p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
@@ -735,13 +820,12 @@ const City = (() => {
    h.flash=.14;h.target=a;
    thump(.45,.11,720);
    if(Math.abs(p.x-a.x)<1.15&&Math.abs(p.d-a.d)<3.2&&p.alt<1.8&&!canopy(a.x,a.d)){
-    hit(9,'HELICOPTER FIRE',.96,Math.sign(p.x-h.x)*.7);
+    hit(50,'HELICOPTER FIRE',.96,Math.sign(p.x-h.x)*.7,true);
    }
   }
  }
 
- function drawHelicopter(){
-  const h=helicopter;
+ function drawHelicopter(h){
   if(!h||h.y>60||Math.abs(p.d-h.d)>180)return;
   const navy='16283d',white='e4e9ef',steel='425265';
   const m=aircraftFrame(h);
@@ -831,7 +915,7 @@ const City = (() => {
    const axis=[Math.cos(w.facing),0,Math.sin(w.facing)];
    const back=norm(cross(Math.abs(dot(axis,up))>.99?[0,1,0]:axis,up));
    m=new Float32Array([...cross(up,back),0,...up,0,...back,0,...hip,1]);
-  }else m=model(w.x,.9,-w.d,1,1,1,-w.facing);
+  }else m=model(w.x,.9+(w.alt||0),-w.d,1,1,1,-w.facing);
   const stride=w.escape?.93*Math.sin(elapsed*16):!w.sidewalk&&phase(w.b)>=7.5?0:.55*Math.sin(elapsed*8+w.d);
   const glam=w.look==='glam',strong=w.look==='strong';
   const shirt=glam?'d82f63':strong?'203144':w.color;
@@ -880,6 +964,54 @@ const City = (() => {
   if(q.damage>.15)box(m,'474856',0,-.55,Math.sign(q.vd||1)*-w,l*q.damage,.55,.19);
  }
 
+ // The same assembly supplies the visible parts, impact points and released debris.
+ // Index by distance so each physics query visits only nearby lights.
+ function addLight(side,d,block=null){
+  const x=side*6.6,z=-d,signal=!!block;
+  const f={parts:[],points:[],mid:[x,2.85,z],len:5.7,mass:signal?112:78,
+   strength:signal?1500:1150,kind:signal?'TRAFFIC LIGHT':'STREET LIGHT',lenses:[]};
+  const bin=Math.floor(d/20);
+  if(!lights.has(bin))lights.set(bin,[]);
+  lights.get(bin).push(f);
+  function piece(col,u,y,w,h,depth,angle=0){
+   const m=model(x-side*u,y,z,w,h,depth,0,angle);
+   f.parts.push({g:cube,col,m});
+   const span=Math.max(w,h),r=Math.min(w,h)*.55,n=Math.ceil(span/(r*1.35));
+   for(let i=0;i<=n;i++){
+    const k=(i/n-.5)*(1-2*r/span),axis=w>h?0:4;
+    f.points.push([m[12]+m[axis]*k,y+m[axis+1]*k,z,r,f]);
+   }
+  }
+  piece('354152',0,2.85,.23,5.7,.23);
+  piece('273240',0,.27,.34,.54,.34);
+  if(signal){
+   piece('354152',1.65,5.65,3.4,.17,.2);
+   piece('171e29',3.3,5.08,.74,1.95,.42);
+   for(let j=0;j<3;j++){
+    const lens={g:sphere,col:'353942',m:model(x-side*3.3,5.69-j*.61,z+.24,.25,.25,.1)};
+    f.parts.push(lens);f.lenses.push(lens);
+   }
+   if(block.rail)for(const a of [-1,1])piece('ffe594',0,3.8,2,.23,.23,a*.78);
+  }else{
+   piece('354152',1.1,5.64,2.4,.16,.19);
+   piece('273240',2.2,5.55,1.1,.23,.58);
+   piece('ffe7a1',2.2,5.41,.93,.07,.48);
+  }
+  return f;
+ }
+
+ function roadside(x,d,visit,radius=3){
+  if(Math.abs(x)+radius<2.5||Math.abs(x)-radius>8)return;
+  for(let bin=Math.floor((d-radius-1)/20);bin<=Math.floor((d+radius+1)/20);bin++){
+   const list=lights.get(bin);
+   if(!list)continue;
+   for(const f of list){
+    if(broken.has(f)||Math.abs(d+f.mid[2])>radius+.5||Math.abs(x-f.mid[0])>radius+4)continue;
+    for(const a of f.points)if(Math.abs(a[0]-x)<radius+a[3])visit(a);
+   }
+  }
+ }
+
  function junction(b){
   const d=b.d,t=phase(b);
   box(I,'414851',0,.015,-d,180,.035,16);
@@ -894,13 +1026,9 @@ const City = (() => {
   }
   const warning=heavy.some(q=>q.b===b&&Math.abs(q.x)<q.half+21);
   const light=b.rail?(warning?0:2):t<7.5?0:t>14.5?1:2;
-  for(const s of [-1,1]){
-   const m=model(s*6.6,0,-d-7.6);
-   box(m,'354152',0,2.85,0,.2,5.7,.2);
-   box(m,'354152',-s*1.65,5.65,0,3.4,.17,.2);
-   box(m,'171e29',-s*3.3,5.08,0,.74,1.95,.42);
-   for(let j=0;j<3;j++)ball(m,j===light?['ff3026','ffbb15','22ff98'][j]:'353942',-s*3.3,5.69-j*.61,.24,.25,.25,.1);
-   if(b.rail)for(const a of [-1,1])box(m,'ffe594',0,3.8,0,2,.23,.23,0,a*.78);
+  for(const f of b.signals){
+   if(broken.has(f))continue;
+   for(let j=0;j<3;j++)f.lenses[j].col=j===light?['ff3026','ffbb15','22ff98'][j]:'353942';
   }
  }
 
@@ -938,6 +1066,10 @@ const City = (() => {
    box(I,'9babae',s*9,-.055,-i*30-15,6.2,.12,30);
   }
   for(const b of blocks)if(b.d>d-55&&b.d<d+range)junction(b);
+  for(let bin=Math.floor((d-65)/20);bin<=Math.floor((d+range)/20);bin++){
+   const list=lights.get(bin);
+   if(list)for(const f of list)if(!broken.has(f))for(const a of f.parts)draw(a.g,a.m,a.col);
+  }
   for(const a of ramps)if(Math.abs(a.d-d)<range){
    for(let i=0;i<a.run;i++){
     const at=a.d-a.run+i,h=height(a.x,at),next=height(a.x,at+1);
@@ -949,8 +1081,9 @@ const City = (() => {
   }
   for(const q of heavy)if(Math.abs(q.d-d)<range&&Math.abs(q.x)<65)drawVehicle(q);
   for(const w of walkers)if(Math.abs(w.d-d)<Math.min(125,range))drawWalker(w);
-  drawHelicopter();
+  drawHelicopter(helicopter);
+  for(const body of wrecks)drawHelicopter(body);
  }
 
- return {base,install,reset,height,platform,deck,wall,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
+ return {base,install,reset,height,platform,deck,wall,roadside,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
 })();
