@@ -16,6 +16,10 @@ Weapons work on foot and on the bike. They’re stowed while driving. Press **M*
 
 City Circuit runs for 4 km. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 
+Each City Circuit pedestrian has a 15% chance of being friendly. Walk nearby or slow down so they can approach you. They’ll say one line and follow you. Stop and wait for them to get on your bike or into your car. They’ll get out with you. You can have one companion at a time. Weapons and crashes can kill them.
+
+On both courses, a fresh bike appears at the edge of the road near the crash site two seconds after a rival drops out, if the road is clear. A pedestrian runs over, jumps onto the bike and races in their own clothes. Your companion stays with you. Police riders don’t open a place in the race.
+
 For the rooftop route, line up with the blue ramp on the right at 1,400 m. Approach straight at around 150 km/h. Follow the turquoise roof markings, then steer left to return to the avenue.
 
 Yellow buses cross at road junctions. Silver and teal three-car trains use the rail crossings. A bike can nudge a bus, while a car crash or blast can knock it out of its lane.
@@ -28,6 +32,12 @@ Press G to draw your pistol, aim with the mouse and click to shoot. On a phone, 
 
 Change lanes when a helicopter dives. The final dive starts around 3,820 m. You can also knock it down with a bat or machete as it passes.
 
-Cars and police cruisers explode after a severe crash or enough accumulated damage. A nearby blast can launch you off your bike and set off other damaged vehicles. The flames mark the wreck and do no further damage.
+Cars lose steering range at speed. Brake before a tight turn. Crashes can dent panels, tear off parts, disable the car or roll it onto its roof. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a car explosion. Damage alone cannot.
+
+A violent crash can throw you clear of the car. If you survive, you get up automatically once you stop sliding. A fatal crash returns you to your bike with a three-second penalty.
+
+A machete can sever a limb in one hit. Pedestrians with fatal body or limb injuries crawl and bleed for 20–35 seconds after landing. A pistol, machete or spiked bat hit to the head kills immediately. Fists don’t have this effect.
+
+On foot, hold **J** or **K** for at least 0.35 seconds and release to swing high. Face a fallen pedestrian’s head at close range to swing down automatically.
 
 Open `index.html` to play locally. The current build includes City Circuit directly in that file. GitHub Pages publishes updates from `main` at the same link.
