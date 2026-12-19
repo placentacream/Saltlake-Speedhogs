@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover"
+    />
+    <title>Saltlake Speedhogs — 3D Moto Racer</title>
+    <!--styles-->
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div
+      id="gameVersion"
+      aria-label="Game version 0.3.68"
+      style="
+        position: fixed;
+        bottom: 3px;
+        right: 8px;
+        z-index: 9999;
+        pointer-events: none;
+        color: #fff;
+        font:
+          11px system-ui,
+          sans-serif;
+        opacity: 0.85;
+        text-shadow: 0 1px 3px #000;
+      "
+    >
+      v0.3.68 · CITY TEST
+    </div>
+    <div class="flash" id="flash"></div>
+    <div id="hud">
+      <div class="shade"></div>
+      <div id="speech"></div>
+      <div class="top">
+        <div>
+          <div class="wordmark">Saltlake <b>Speedhogs</b></div>
+          <div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div>
+        </div>
+        <div class="position">
+          <div class="big" id="rank">6<span></span></div>
+          <small id="placeCount">POSITION / 6</small>
+        </div>
+        <div class="route">
+          <div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div>
+          <div class="bar"><i id="track"></i></div>
+          <div class="timer" id="timer">00:00.0</div>
+        </div>
+      </div>
+      <div
+        id="spring"
+        style="
+          position: absolute;
+          top: 18%;
+          width: 100%;
+          text-align: center;
+          font-weight: 900;
+          color: #ffe361;
+          text-shadow: 0 2px 4px black;
+        "
+      ></div>
+      <div class="prompt" id="prompt"></div>
+      <div class="nearby" id="nearby"></div>
+      <div class="bottom">
+        <div class="speed" id="speed">0<span>KM/H</span></div>
+        <div class="controls">
+          <b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br /><b>Shift/S</b> throttle/brake
+          &nbsp; <b>A/D</b> steer<br /><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset
+          (+3s)
+        </div>
+        <div class="meters">
+          <div>
+            <div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div>
+            <div class="bar health"><i id="hp" style="width: 100%"></i></div>
+          </div>
+          <div>
+            <div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div>
+            <div class="bar boost"><i id="nitro" style="width: 100%"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="editRace">EDIT<span class="shortcut"> [E]</span></button
+      ><button id="handling" title="Switch steering (H)">LEAN</button
+      ><button id="resetRoad" title="Return to the road (+3 seconds)">
+        RESET<span class="shortcut"> TO ROAD [R]</span></button
+      ><button id="sound" aria-label="Toggle engine sound">SOUND ON</button
+      ><button id="pause" aria-label="Pause race">PAUSE</button>
+    </div>
+    <button id="mountBike" hidden>
+      <span id="bikeArrow" aria-hidden="true" hidden></span><span id="mountText">GET OFF</span
+      ><span class="shortcut" id="mountKey"> [F]</span>
+    </button>
+    <div class="touch">
+      <div>
+        <button class="weapon" data-k="m" aria-label="Cycle melee weapon">WEAPON</button>
+        <button class="pistol" data-k="g" aria-pressed="false">PISTOL</button>
+        <button data-k="j">L HIT</button><button data-k="k">R HIT</button>
+        <button class="steer" data-k="a" aria-label="Steer left"></button>
+        <button class="steer" data-k="d" aria-label="Steer right"></button>
+      </div>
+      <div>
+        <button class="nitro" data-k="n">N₂O</button><button data-k=" ">VAULT</button>
+        <button data-k="w">NOSE ↓</button><button class="brake" data-k="s">BRAKE ↑</button>
+        <button class="gas" data-k="shift">GAS</button>
+      </div>
+    </div>
+    <div class="overlay" id="overlay">
+      <main class="panel">
+        <div class="eyebrow" id="eyebrow">ARCADE MOTO COMBAT</div>
+        <h1 id="title">SALTLAKE<br /><span>SPEEDHOGS</span></h1>
+        <p id="desc">
+          Six riders. Steer through each bend. Press R to return to the road (+3s). Fight your way past
+          rivals, dodge traffic and finish first.
+        </p>
+        <p class="phoneHelp">
+          Hold <b>GAS</b> and steer with the arrows. Stop and tap <b>GET OFF</b>. Use the arrows to turn and
+          look around. Hold <b>FORWARD</b> or <b>RUN</b> to move. Tap <b>GET IN</b> by a stopped car or
+          <b>GET ON</b> by your bike. Tap <b>WEAPON</b> to cycle fists, machete and bat. Hold a hit button to
+          charge, then release. Tap <b>PISTOL</b> and touch a target to shoot. In the air, use
+          <b>NOSE ↓</b> or <b>BRAKE ↑</b> to pitch.
+        </p>
+        <b
+          >Stop and press F to get off. Turn with A/D or ←/→ and walk with W/S or ↑/↓. Press F beside the bike
+          or a stopped car to ride or drive. H switches Lean / Classic steering. Hold Space to vault either
+          end of a car. M cycles fists / machete / spiked bat. G equips / holsters pistol; aim with mouse and
+          left click to fire. Hold W for a front flip or S for a backflip. Release to coast through the
+          rotation. Tap the opposite key to slow it down. A / D spins left or right. Keep holding Shift
+          through jumps. Hanging by one hand? Lean back toward the bike with A/D.</b
+        >
+        <div class="keygrid" id="keygrid">
+          <div><b>SHIFT</b> Accelerate</div>
+          <div><b>S / ↓</b> Brake</div>
+          <div><b>A D / ← →</b> Steer</div>
+          <div><b>Tap N</b> Nitro until empty</div>
+          <div><b>Left click / J</b> Attack left</div>
+          <div><b>Right click / K</b> Attack right</div>
+        </div>
+        <button class="start" id="start">START RACE</button> <button id="editMenu">LEVEL EDITOR</button>
+      </main>
+    </div>
+
+    <div id="studio" hidden>
+      <article>
+        <header>
+          <h2>SALTLAKE <b>/</b> 3D COURSE EDITOR</h2>
+          <button id="cancelEdit">Cancel</button><button id="trySection">▶ Test section</button
+          ><button class="go" id="playCourse">▶ Race course</button>
+        </header>
+        <section>
+          <nav>
+            <input id="courseTitle" type="text" maxlength="32" aria-label="Course name" />
+            <label
+              >Distance
+              <select id="distanceSet">
+                <option value="500">500 m</option>
+                <option value="1000">1 km</option>
+                <option value="2000">2 km</option>
+                <option value="3000">3 km</option>
+                <option value="4000">4 km</option>
+                <option value="5000">5 km</option>
+              </select></label
+            >
+            <label
+              >Bends
+              <select id="curves">
+                <option value="0">Straight</option>
+                <option value="0.5">Gentle</option>
+                <option value="1">Original</option>
+                <option value="1.4">Twisty</option>
+              </select></label
+            >
+            <label
+              >Terrain
+              <select id="hills">
+                <option value="0">Flat</option>
+                <option value="0.5">Rolling</option>
+                <option value="1">Original</option>
+              </select></label
+            >
+            <label><input type="checkbox" id="crowd" />Rivals</label
+            ><label><input type="checkbox" id="cars" />Traffic</label
+            ><label><input type="checkbox" id="rails" />Rails</label>
+          </nav>
+        </section>
+        <nav>
+          <button id="penEd">Draw road</button><button data-tool="move">Select / move</button
+          ><button data-tool="jump">+ Jump</button><button data-tool="car">+ Car</button
+          ><button data-tool="boulder">+ Boulder</button><button data-tool="crate">+ Crate</button
+          ><button data-tool="barrier">+ Barrier</button><button id="undoEd">Undo</button
+          ><button id="redoEd">Redo</button><output id="readout" style="margin-left: auto"></output
+          ><button id="focusEd">Focus</button>
+        </nav>
+
+        <div id="mapPanel" hidden>
+          <nav><button id="clearRoad">Reset route</button><small id="routeInfo"></small></nav>
+          <canvas id="routePlan" width="640" height="400"></canvas
+          ><small
+            >Click to extend or insert · Drag to bend · Right click removes · Shift click forces extension.
+            Distance scales the whole route. Leave space between bends.</small
+          >
+        </div>
+        <section>
+          <div id="viewport3"></div>
+          <input type="range" min="0" id="scrub" aria-label="Scroll course" /><small
+            >WASD move · Shift faster · Right drag orbit · Wheel zoom · F focus · Drag to move · Jump height ↑
+            ↓ 0.1 m · Shift + ↑ ↓ 0.5 m</small
+          >
+        </section>
+        <div id="props"></div>
+        <footer>
+          <nav>
+            <button id="blankEd">New flat course</button><button id="stockEd">Original course</button>
+          </nav>
+          <nav>
+            <button id="saveEd">Save locally</button><button id="loadEd">Load save</button
+            ><button id="exportEd">Export JSON</button><button id="importEd">Import JSON</button
+            ><input hidden type="file" accept=".json" id="fileEd" />
+          </nav>
+        </footer>
+        <small id="statusEd" role="status"
+          >Save locally keeps one course in this browser. Export a file to keep multiple tracks.</small
+        >
+      </article>
+    </div>
+    <!--app-->
+  </body>
+</html>

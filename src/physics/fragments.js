@@ -1,0 +1,668 @@
+import { City } from '../world/city.js';
+import { I, PI, clamp, cross, dot, model, mul, norm } from '../math.js';
+import { cube, cyl } from '../render/mesh.js';
+import { race, track } from '../state.js';
+import { center, slope, yaw } from '../world/terrain.js';
+import { addMark, scuff } from '../world/scenery.js';
+import { eject } from './ejection.js';
+import {
+  bikeImpact,
+  buckle,
+  crashNormal,
+  crashSurface,
+  inDebrisRange,
+  mountImpact,
+  resolveContact,
+  wreckMass,
+} from './wrecks.js';
+import { dent, loose } from './bodywork.js';
+import { carHeight, carVy } from '../render/car.js';
+import { hit } from '../race/combat.js';
+import { contactHeight, flipPivot } from './suspension.js';
+import { solidContact } from './contact.js';
+import { spill } from './steering.js';
+import { carSurface } from './car.js';
+import { crashAudio, impactVoice } from '../race/sound.js';
+
+function rotateBy(m, v, out = [0, 0, 0]) {
+  const x = v[0],
+    y = v[1],
+    z = v[2];
+  for (let i = 0; i < 3; i++) out[i] = m[i] * x + m[i + 4] * y + m[i + 8] * z;
+  return out;
+}
+// A mount breaking off invalidates the samples. Otherwise fragmentMove already transformed them.
+function ensureArms(q) {
+  if (q.samples) return;
+  fragmentShape(q);
+  for (let a of q.samples) a.arm = rotateBy(q.rot, a.v);
+}
+function fragmentShape(q) {
+  let samples = [],
+    bound = 0;
+  for (let a of q.parts) {
+    // The tyre already encloses its spokes, hubs and tread trim.
+    if (a.mount?.endsWith('wheel') && a.col !== '222429') continue;
+    let m = a.m,
+      size = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
+    function add(x, y, z, r) {
+      let v = rotateBy(m, [x, y, z]).map((n, i) => n + m[12 + i]);
+      samples.push({ v, r, mount: a.mount });
+      bound = Math.max(bound, Math.hypot(...v) + r);
+    }
+    if (q.stone) {
+      for (let k of [-0.48, 0, 0.48]) add(k / 1.4, 0, 0, 0.89);
+    } else if (a.g === cyl) {
+      let r = Math.min(size[1] / 2, size[0] * 0.25);
+      for (let k = 0; k < 14; k++)
+        add(Math.cos((k * PI) / 7) * (1 - r / size[0]), 0, Math.sin((k * PI) / 7) * (1 - r / size[0]), r);
+      add(0, 0, 0, r);
+    } else if (a.g === cube) {
+      let r = Math.min(...size) * 0.5;
+      let axes = size.map((d) =>
+        d <= 2 * r + 0.001 ? [0] : d > 0.62 ? [-0.5 + r / d, 0, 0.5 - r / d] : [-0.5 + r / d, 0.5 - r / d]
+      );
+      for (let x of axes[0]) for (let y of axes[1]) for (let z of axes[2]) add(x, y, z, r);
+    } else add(0, 0, 0, Math.min(...size));
+  }
+  q.bound = bound;
+  q.samples = samples;
+  q.rot ??= model(0, 0, 0);
+  q.count = q.parts.length;
+  q.invRadius = 1 / Math.max(0.002, bound * bound * 0.42);
+}
+function fragmentMove(q, dt, source) {
+  if (!q.samples) fragmentShape(q);
+  if (q.tyres)
+    for (let tyre of Object.values(q.tyres)) {
+      tyre.omega *= Math.exp(-0.17 * dt);
+      tyre.angle += tyre.omega * dt;
+    }
+  let w = [q.spin, q.yawRate, q.roll],
+    speed = Math.hypot(...w);
+  if (speed > 1e-7) {
+    let axis = norm(w),
+      s = Math.sin(speed * dt),
+      c = Math.cos(speed * dt);
+    let cols = [0, 4, 8].map((i) => {
+      let v = [q.rot[i], q.rot[i + 1], q.rot[i + 2]],
+        t = cross(axis, v),
+        u = dot(axis, v);
+      return norm(v.map((x, j) => c * x + s * t[j] + (1 - c) * u * axis[j]));
+    });
+    cols[2] = norm(cross(cols[0], cols[1]));
+    cols[1] = cross(cols[2], cols[0]);
+    for (let i = 0; i < 3; i++) q.rot.set(cols[i], 4 * i);
+  }
+  let drag = (0.5 * 1.2 * Math.min(q.bound * q.bound, 1.4)) / q.mass;
+  let air = 1 / (1 + dt * drag * Math.hypot(q.vx, q.vy, q.vz)),
+    rotDrag = 1 / (1 + dt * drag * speed * q.bound);
+  q.spin *= rotDrag;
+  q.roll *= rotDrag;
+  q.yawRate *= rotDrag;
+  q.vx *= air;
+  q.vy = q.vy * air - 9.81 * dt;
+  q.vz *= air;
+  q.x += q.vx * dt;
+  q.y += q.vy * dt;
+  q.z += q.vz * dt;
+  let contacts = [],
+    depth = 0;
+  for (let a of q.samples) {
+    let v = (a.arm = rotateBy(q.rot, a.v, a.arm)),
+      x = q.x + v[0],
+      d = -q.z - v[2];
+    let h = contactHeight(x, d, q.y + v[1]) + a.r - q.y - v[1];
+    if (h < -0.0005) continue;
+    let N = crashNormal(x, d, q.y + v[1], Math.max(0.055, a.r));
+    contacts.push([v.map((x, k) => x - N[k] * a.r), N, a.mount]);
+    depth = Math.max(depth, h);
+  }
+  q.supported = contacts.length > 0;
+  if (!contacts.length) return;
+  q.y += depth;
+  const rough = crashSurface(q.x, -q.z, q.y),
+    slideSpeed = Math.hypot(q.vx, q.vz);
+  // A low protrusion can trip a sliding frame. Resolve one oblique contact
+  // against the direction of travel, spending translational energy on rotation.
+  if (q.name === 'frame' && slideSpeed > 6 && Math.hypot(q.spin, q.roll) < 3.8) {
+    const dx = q.vx / slideSpeed,
+      dz = q.vz / slideSpeed;
+    let catchPoint = null,
+      lowest = Infinity;
+    for (const [arm, N, mount] of contacts) {
+      if (mount?.endsWith('wheel') || arm[1] > -0.11) continue;
+      const score = arm[0] * dx + arm[2] * dz;
+      if (score < lowest) {
+        lowest = score;
+        catchPoint = [arm, N, mount];
+      }
+    }
+    if (catchPoint) {
+      q.scrapeDistance = (q.scrapeDistance || 0) + slideSpeed * dt;
+      if (q.scrapeDistance > 3.2 - rough * 1.5) {
+        q.scrapeDistance = 0;
+        const [arm, N, mount] = catchPoint;
+        const snag = norm(N.map((v, i) => v * (0.36 + 0.06 * rough) - [dx, 0, dz][i]));
+        const closing = -dot(
+          snag,
+          cross([q.spin, q.yawRate, q.roll], arm).map((v, i) => v + [q.vx, q.vy, q.vz][i])
+        );
+        const lever = cross(arm, snag);
+        const dv = clamp(
+          closing / (1 + q.invRadius * dot(lever, lever)),
+          0,
+          Math.min(slideSpeed * 0.42, 6.5 + rough)
+        );
+        q.vx += snag[0] * dv;
+        q.vy += snag[1] * dv;
+        q.vz += snag[2] * dv;
+        q.spin += lever[0] * dv * q.invRadius;
+        q.yawRate += lever[1] * dv * q.invRadius;
+        q.roll += lever[2] * dv * q.invRadius;
+      }
+    }
+  }
+  let load = 0,
+    loads = {};
+  for (let pass = 0; pass < 4; pass++)
+    for (let [arm, N, mount] of contacts) {
+      let tyre = mount?.endsWith('wheel');
+      let force = resolveContact(
+        q,
+        arm,
+        N,
+        tyre ? 0.91 : 1.02 + 0.24 * rough,
+        pass ? 0 : q.bounce,
+        null,
+        q.tyres?.[mount]
+      );
+      load += force;
+      if (source && mount) loads[mount] = (loads[mount] || 0) + force;
+    }
+  if (q.name === 'frame' && slideSpeed > 1 && load / q.mass > 0.25) {
+    const a = contacts[0][0],
+      x = q.x + a[0],
+      z = q.z + a[2];
+    if (!q.lastMark || Math.hypot(x - q.lastMark[0], z - q.lastMark[1]) > 0.42) {
+      scuff(x, q.y + a[1], z, q.vx, q.vz, load / q.mass + slideSpeed * 0.27);
+      q.lastMark = [x, z];
+    }
+  }
+  if (load / q.mass > 1.4 && Math.abs(q.z + race.p.d) < 55)
+    impactVoice('tumble', Math.min(1.2, (load / q.mass) * 0.15));
+  if (source && q.name === 'frame')
+    for (let name in loads) {
+      mountImpact(source, q, name, loads[name]);
+    }
+  // Rolling resistance and torsional friction are limited by supporting impulse.
+  let rate = Math.hypot(q.spin, q.roll, q.yawRate);
+  if (rate > 0) {
+    let loss = Math.max(0, 1 - ((load / q.mass) * q.invRadius * Math.min(0.085, 0.16 * q.bound)) / rate);
+    q.spin *= loss;
+    q.roll *= loss;
+    q.yawRate *= loss;
+  }
+}
+function fragmentPair(a, b, arm, N, depth) {
+  let A = 1 / a.mass,
+    B = 1 / b.mass,
+    ra = arm,
+    rb = [a.x + ra[0] - b.x, a.y + ra[1] - b.y, a.z + ra[2] - b.z];
+  let va = cross([a.spin, a.yawRate, a.roll], ra),
+    vb = cross([b.spin, b.yawRate, b.roll], rb);
+  let v = [a.vx - b.vx, a.vy - b.vy, a.vz - b.vz].map((x, k) => x + va[k] - vb[k]);
+  let ca = cross(ra, N),
+    cb = cross(rb, N),
+    j =
+      Math.max(0, -1.12 * dot(v, N)) /
+      (A + B + A * a.invRadius * dot(ca, ca) + B * b.invRadius * dot(cb, cb));
+  if (j > 20 && Math.abs(a.z + race.p.d) < 55)
+    crashAudio(clamp((j / Math.min(a.mass, b.mass)) * 0.12, 0.2, 1));
+  for (let [q, inv, c] of [
+    [a, A, ca],
+    [b, -B, cb],
+  ]) {
+    let dv = j * inv,
+      dp = (depth * inv) / (A + B);
+    if (q.rider && j > 160) {
+      const a0 = inv > 0 ? ra : rb,
+        s = Math.sin(q.heading),
+        co = Math.cos(q.heading);
+      buckle(q.rider, a0[2] * co - a0[0] * s, j, Math.sign(inv) * (N[0] * co + N[2] * s));
+    }
+    q.x += N[0] * dp;
+    q.y += N[1] * dp;
+    q.z += N[2] * dp;
+    q.vx += N[0] * dv;
+    q.vy += N[1] * dv;
+    q.vz += N[2] * dv;
+    q.spin += c[0] * dv * q.invRadius;
+    q.yawRate += c[1] * dv * q.invRadius;
+    q.roll += c[2] * dv * q.invRadius;
+  }
+}
+function samplePair(a, b) {
+  let dx = a.x - b.x,
+    dy = a.y - b.y,
+    dz = a.z - b.z;
+  if (dx * dx + dy * dy + dz * dz > (a.bound + b.bound) ** 2) return;
+  let best = 0,
+    N,
+    arm;
+  for (let u of a.samples) {
+    const X = dx + u.arm[0],
+      Y = dy + u.arm[1],
+      Z = dz + u.arm[2];
+    if (X * X + Y * Y + Z * Z > (b.bound + u.r) ** 2) continue;
+    for (let v of b.samples) {
+      const x = X - v.arm[0],
+        y = Y - v.arm[1],
+        z = Z - v.arm[2],
+        sq = x * x + y * y + z * z;
+      if (sq >= (u.r + v.r) ** 2 || sq < 1e-12) continue;
+      let d = Math.sqrt(sq),
+        depth = u.r + v.r - d;
+      if (depth > best) {
+        best = depth;
+        N = [x / d, y / d, z / d];
+        arm = u.arm.map((x, k) => x - N[k] * u.r);
+      }
+    }
+  }
+  if (best) {
+    wakePile(a);
+    wakePile(b);
+    if (a.batch === pileTick && b.batch === pileTick) {
+      const x = pileRoot(a),
+        y = pileRoot(b);
+      if (x !== y) y.parent = x;
+    }
+    fragmentPair(a, b, arm, N, best);
+  }
+}
+function fragmentCars(q, source) {
+  for (let t of race.traffic) {
+    if (t.X === undefined) continue;
+    let best;
+    if (Math.abs(t.X - q.x) < 4 && Math.abs(t.d + q.z) < 4)
+      for (let a of q.samples) {
+        let [x, y, z] = a.arm,
+          dx = q.x + x - t.X,
+          dz = -q.z - z - t.d;
+        if (
+          Math.abs(dx * Math.cos(t.az) - dz * Math.sin(t.az)) > 1.38 + a.r ||
+          Math.abs(dx * Math.sin(t.az) + dz * Math.cos(t.az)) > 2.43 + a.r
+        )
+          continue;
+        let h = carSurface(t, dx, dz, q.y + y, a.r);
+        if (h && (!best || best.h.depth < h.depth)) best = { h, a };
+      }
+    if (t === q.owner) {
+      if (!best) q.owner = null;
+      continue;
+    }
+    if (!best) continue;
+    wakePile(q);
+    let { nx, ny, nz, dx, dz, depth, py } = best.h,
+      N = [nx, ny, -nz],
+      arm = best.a.arm.map((x, k) => x - N[k] * best.a.r);
+    let proxy = { vel: [t.VX + t.spin * dz, carVy(t), -t.v + t.spin * dx], inv: 1 / t.mass };
+    let before = proxy.vel.slice();
+    q.x += depth * nx;
+    q.y += depth * ny;
+    q.z -= depth * nz;
+    let j = resolveContact(q, arm, N, 0.42, 0.17, proxy);
+    if (j > 30 && Math.abs(q.z + race.p.d) < 60) crashAudio(clamp((j / q.mass) * 0.12, 0.2, 1));
+    if (source && q.name === 'frame') {
+      // A broken mount invalidates the sample array before the next vehicle.
+      mountImpact(source, q, best.a.mount, j);
+      ensureArms(q);
+    }
+    let du = proxy.vel[0] - before[0],
+      dv = before[2] - proxy.vel[2];
+    t.VX += du;
+    t.v += dv;
+    t.spin += ((dz * du - dx * dv) * t.mass) / t.inertia;
+    if (j > 380) dent(t, dx, dz, py - carHeight(t), -nx, -nz, -ny, j);
+  }
+}
+// Resolve the deepest point, then recheck the rotated bike for a second face.
+function bikeFacade(b, r, m) {
+  if (!track.course?.city || Math.abs(b.x) < 4.4) return;
+  const saved = b.samples.length;
+  for (const i of [1, 2]) {
+    const n = r.body?.doll.points[i];
+    if (!n) continue;
+    b.samples.push({ arm: [n.pos[0] - b.x, n.pos[1] - b.y, n.pos[2] - b.z], r: n.radius, body: i });
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    let best = null,
+      point;
+    for (const a of b.samples) {
+      const [x, y, z] = a.arm,
+        h = City.wall(b.x + x, -b.z - z, b.y + y, a.r);
+      if (h && (!best || h.depth > best.depth)) {
+        best = h;
+        point = a;
+      }
+    }
+    if (!best) break;
+    const N = [best.nx, 0, -best.nd],
+      arm = point.arm.map((v, i) => v - N[i] * point.r);
+    b.x += N[0] * (best.depth + 0.0001);
+    b.z += N[2] * (best.depth + 0.0001);
+    const tyre = point.wheel ? { axis: [1, 0, 0], hub: point.hub, omega: -r[point.wheel] } : null;
+    b.rot = m;
+    if (tyre) {
+      const centre = rotateBy(m, point.hub);
+      tyre.hub = centre.map((v, i) => v + m[12 + i] - (i === 1 ? 0.6 : 0));
+      tyre.axis = rotateBy(m, [1, 0, 0]);
+      b.rot = I;
+    }
+    const j = resolveContact(b, arm, N, tyre ? 0.43 : 0.29, 0.12, null, tyre);
+    if (tyre) r[point.wheel] = -tyre.omega;
+    const loss = j / b.mass;
+    if (r === race.p && !point.body && pass === 0 && loss > 1) {
+      let x = b.x + arm[0],
+        y = b.y + arm[1],
+        z = b.z + arm[2];
+      // Align with the recessed glass above the street-level plinth.
+      if (N[0] && Math.abs(Math.abs(x) - 11.35) < 0.02 && y > 4.1) x -= N[0] * 0.15;
+      const L = clamp(loss * 0.075, 0.16, 0.66);
+      for (let k = -1; k <= 1; k++) {
+        let pts = [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ].map(([u, v]) => {
+          const t = u * L * (1 - 0.26 * Math.abs(k));
+          return [
+            x + N[0] * 0.014 + t * N[2],
+            y + 0.17 * t + k * 0.09 + v * (k ? 0.016 : 0.055),
+            z + N[2] * 0.014 - t * N[0],
+          ];
+        });
+        addMark(pts, N, k === 1 ? '938776' : '181b20');
+      }
+    }
+    if (!point.body && j > 120) {
+      const local = [0, 4, 8].map(
+        (i) => m[i] * (arm[0] - m[12]) + m[i + 1] * (arm[1] + 0.6 - m[13]) + m[i + 2] * (arm[2] - m[14])
+      );
+      if (r === race.p) bikeImpact(...local, j, N[0], 0, -N[2]);
+      else buckle(r, local[2], j, N[0] * m[0] + N[2] * m[2]);
+    }
+    if (point.body) b.riderShock = Math.max(b.riderShock || 0, loss * (point.body === 2 ? 2 : 1.5));
+    if (loss > 2 && r === race.p) hit(Math.min(44, loss * 1.6), point.wheel ? 'WHEEL IMPACT' : 'WALL IMPACT');
+  }
+  b.samples.length = saved;
+}
+// Persistent sleeping groups, transient contact graph for awake pieces.
+let pileTick = 0,
+  partClock = 0;
+const nearParts = [],
+  partBins = new Map(),
+  binPool = [];
+function pileRoot(q) {
+  while (q.parent !== q) {
+    q.parent = q.parent.parent;
+    q = q.parent;
+  }
+  return q;
+}
+function wakePile(q) {
+  if (!q.sleepGroup) return;
+  for (const m of q.sleepGroup) {
+    m.sleepGroup = null;
+    m.newGroup = null;
+    m.stillTime = 0;
+    m.frozenMatrices = null;
+  }
+}
+function settleParts(list, dt) {
+  for (const q of list)
+    if (!q.sleepGroup) {
+      const root = pileRoot(q);
+      if (root.stamp !== pileTick) {
+        root.stamp = pileTick;
+        root.rest = true;
+        root.floor = false;
+      }
+      const motion =
+        q.vx * q.vx +
+        q.vy * q.vy +
+        q.vz * q.vz +
+        q.bound * q.bound * (q.spin * q.spin + q.roll * q.roll + q.yawRate * q.yawRate);
+      q.stillTime = motion < 0.025 ? (q.stillTime || 0) + dt : 0;
+      if (q.stillTime < 0.62) root.rest = false;
+      if (q.supported) root.floor = true;
+    }
+  for (const q of list)
+    if (!q.sleepGroup) {
+      const root = pileRoot(q);
+      if (!root.rest || !root.floor) continue;
+      if (root.sleepStamp !== pileTick) {
+        root.sleepStamp = pileTick;
+        root.newGroup = [];
+      }
+      const group = root.newGroup;
+      q.sleepGroup = group;
+      group.push(q);
+      q.vx = q.vy = q.vz = q.spin = q.roll = q.yawRate = 0;
+      const m = mul(model(q.x, q.y, q.z), q.rot);
+      q.frozenMatrices = q.parts.map((a) => mul(m, a.m));
+    }
+}
+function fragmentStep(dt) {
+  ++pileTick;
+  partClock += dt;
+  const list = nearParts;
+  list.length = 0;
+  for (const q of loose.debris)
+    if (inDebrisRange(q)) {
+      q.batch = pileTick;
+      q.parent = q;
+      q.order = list.length;
+      list.push(q);
+      if (q.sleepGroup && (q.vx || q.vy || q.vz || q.spin || q.roll || q.yawRate)) wakePile(q);
+      if (!q.sleepGroup) {
+        fragmentMove(q, dt);
+        solidContact(q);
+      }
+      fragmentCars(q);
+    }
+  // Insert the whole projected bounding box, including long panels across cells.
+  for (const bin of partBins.values()) {
+    bin.length = 0;
+    binPool.push(bin);
+  }
+  partBins.clear();
+  for (const q of list) {
+    q.left = Math.floor((q.x - q.bound) / 3);
+    q.right = Math.floor((q.x + q.bound) / 3);
+    q.low = Math.floor((q.z - q.bound) / 3);
+    q.high = Math.floor((q.z + q.bound) / 3);
+    if (!Number.isFinite(q.left + q.right + q.low + q.high)) continue;
+    for (let i = q.left; i <= q.right; i++)
+      for (let j = q.low; j <= q.high; j++) {
+        const key = i * 1048576 + j;
+        let bin = partBins.get(key);
+        if (!bin) {
+          bin = binPool.pop() || [];
+          partBins.set(key, bin);
+        }
+        bin.push(q);
+      }
+  }
+  for (const a of list) {
+    if (a.sleepGroup || !Number.isFinite(a.left + a.right + a.low + a.high)) continue;
+    for (let i = a.left; i <= a.right; i++)
+      for (let j = a.low; j <= a.high; j++) {
+        for (const b of partBins.get(i * 1048576 + j)) {
+          if (a === b || (!b.sleepGroup && b.order < a.order)) continue;
+          if (i !== Math.max(a.left, b.left) || j !== Math.max(a.low, b.low)) continue;
+          if (Math.abs(a.y - b.y) <= a.bound + b.bound) samplePair(a, b);
+        }
+      }
+  }
+  let bikes = [],
+    wreckage = [];
+  for (let r of [race.p, ...race.rivals]) {
+    if (r === race.p && race.foot) continue;
+    if (r.debris) {
+      for (let b of r.debris)
+        if (!b.doll && inDebrisRange(b)) {
+          if (!b.samples || b.count !== b.parts.length) {
+            fragmentShape(b);
+            b.count = b.parts.length;
+            b.mass = wreckMass(b);
+          }
+          let m = b.rot || I;
+          for (let a of b.samples) a.arm = rotateBy(m, a.v, a.arm);
+          solidContact(b);
+          for (let q of list) samplePair(q, b);
+          wreckage.push(b);
+        }
+      continue;
+    }
+    if (r.dead) continue;
+    let x = center(r.d) + r.x;
+    let h = r.heading ?? -yaw(r.d),
+      s = Math.sin(h),
+      c = Math.cos(h),
+      m = model(0, 0, 0, 1, 1, 1, -h, r.lean, r.pitch);
+    let b = {
+      mass: 245,
+      bound: 2,
+      invRadius: 1 / 0.58,
+      x,
+      y: r.alt + 0.6,
+      z: -r.d,
+      vx: r.speed * s + (r.side || 0) * c,
+      vy: r.vy,
+      vz: -r.speed * c + (r.side || 0) * s,
+      spin: c * (r.pitchRate || 0) - s * (r.leanV || 0),
+      yawRate: -(r.spinRate || 0),
+      roll: c * (r.leanV || 0) + s * (r.pitchRate || 0),
+      samples: [],
+    };
+    flipPivot(m, r);
+    function add(v, r, wheel, hub) {
+      let arm = rotateBy(m, v);
+      for (let k = 0; k < 3; k++) arm[k] += m[12 + k];
+      arm[1] -= 0.6;
+      b.samples.push({ arm, r, wheel, hub });
+    }
+    for (let z of [-0.83, 0.77]) {
+      const h = 0.43 + ((z < 0 ? r.frontTravel : r.rearTravel) || 0);
+      const key = z < 0 ? 'fork' : 'swingarm',
+        damage = r.crush?.[key] || 0;
+      const hub = [(z < 0 ? 0.12 : 0.1) * (r.crush?.[key + 'X'] || 0), h, z + (z < 0 ? 0.2 : -0.16) * damage];
+      for (let k = 0; k < 20; k++)
+        add(
+          [hub[0], h + 0.31 * Math.sin((k * PI) / 10), hub[2] + 0.31 * Math.cos((k * PI) / 10)],
+          0.12,
+          z < 0 ? 'frontOmega' : 'rearOmega',
+          hub
+        );
+    }
+    for (let z of [-0.45, 0, 0.45]) add([0, 0.72, z], 0.275);
+
+    for (let side of [-1, 1]) add([0.34 * side, 1.16, -0.54], 0.075);
+    for (let z of [-0.45, -0.2, 0.05]) add([0, 0.92, z], 0.235);
+    add([0, 0.88, 0.78], 0.16);
+    b.rider = r;
+    b.heading = h;
+    let before = { ...b };
+    bikes.push({ r, b, before, s, c });
+    bikeFacade(b, r, m);
+    solidContact(b, true);
+    for (let q of list) {
+      // Do not spawn the replacement bike inside its own wreck.
+      if (r === race.p && q.remounted) {
+        if (Math.hypot(q.x - b.x, q.z - b.z) < q.bound + 3) continue;
+        q.remounted = false;
+      }
+      samplePair(q, b);
+    }
+    if (r !== race.p)
+      for (let t of race.traffic)
+        if (t.X !== undefined && Math.abs(t.d - r.d) < 4 && Math.abs(t.X - x) < 3) {
+          let best = null;
+          for (let a of b.samples) {
+            let [ax, ay, az] = a.arm,
+              h = carSurface(t, x + ax - t.X, -b.z - az - t.d, b.y + ay, a.r);
+            if (h && (!best || best.h.depth < h.depth)) best = { a, h };
+          }
+          if (!best) continue;
+          let { nx, ny, nz, dx, dz, depth, py } = best.h,
+            N = [nx, ny, -nz];
+          let arm = best.a.arm.map((x, k) => x - N[k] * best.a.r);
+          let proxy = { vel: [t.VX + t.spin * dz, carVy(t), -t.v + t.spin * dx], inv: 1 / t.mass };
+          let initial = proxy.vel.slice(),
+            J = resolveContact(b, arm, N, 0.42, 0.08, proxy);
+          if (J > 150 && Math.abs(b.z + race.p.d) < 60) crashAudio(clamp((J / b.mass) * 0.13, 0.2, 1));
+          b.x += nx * depth;
+          b.y += ny * depth;
+          b.z -= nz * depth;
+          let du = proxy.vel[0] - initial[0],
+            dv = initial[2] - proxy.vel[2];
+          t.VX += du;
+          t.v += dv;
+          t.spin += ((dz * du - dx * dv) * t.mass) / t.inertia;
+          if (J > 380) dent(t, dx, dz, py - carHeight(t), -nx, -nz, -ny, J);
+        }
+  }
+  for (let i = 0; i < wreckage.length; i++) for (let j = 0; j < i; j++) samplePair(wreckage[i], wreckage[j]);
+  for (let i = 0; i < bikes.length; i++) {
+    let a = bikes[i].b;
+    for (let k = 0; k < i; k++) samplePair(a, bikes[k].b);
+    for (let q of wreckage) samplePair(a, q);
+  }
+  settleParts(list, dt);
+  for (let { r, b, before, s, c } of bikes) {
+    let dx = b.vx - before.vx,
+      dz = b.vz - before.vz;
+    r.vy += b.vy - before.vy;
+    r.leanV += c * (b.roll - before.roll) - s * (b.spin - before.spin);
+    const yawKick = before.yawRate - b.yawRate,
+      rollKick = b.roll - before.roll;
+    r.speed += dx * s - dz * c;
+    r.side = (r.side || 0) + dx * c + dz * s;
+    r.pitchRate = (r.pitchRate || 0) + c * (b.spin - before.spin) + s * (b.roll - before.roll);
+    r.spinRate = (r.spinRate || 0) + yawKick;
+    r.worldX = b.x;
+    r.d = -b.z;
+    r.x = b.x - center(r.d);
+    r.alt += b.y - before.y;
+    r.vx = b.vx + b.vz * slope(r.d);
+    if (r !== race.p) r.lastVx = r.vx;
+    const shear = Math.abs(dx * c + dz * s - 0.77 * yawKick);
+    const shock = Math.max(
+      b.riderShock || 0,
+      Math.hypot(dx, b.vy - before.vy, dz, yawKick * 0.65, rollKick * 0.65)
+    );
+    if (shock > 0.005) {
+      r.breakaway = clamp((r.breakaway || 0) + shear * 0.3, 0, 1);
+      r.impactLoad = (r.impactLoad || 0) + Math.max(0, shock - 0.18);
+      // A spinning wheel strike can rotate the bike without unseating its rider.
+      // Judge player ejection by abrupt translation or direct rider contact.
+      const loss = Math.hypot(dx, b.vy - before.vy, dz);
+      const unseat =
+        r === race.p
+          ? loss > 17 || (b.riderShock || 0) > 14
+          : r.impactLoad > 12 || (shock > 9.8 && !r.grounded);
+      if (r.body && unseat)
+        spill(r, Math.sign(dx * c + dz * s) || 1, r === race.p ? Math.max(loss, b.riderShock || 0) : shock);
+    }
+    if (r === race.p && b.lightHit && !race.wreck) {
+      const dv = Math.hypot(dx, dz, b.vy - before.vy);
+      if (dv > 1.5) hit(Math.min(55, dv * 2.5), b.lightHit + ' IMPACT');
+      if (dv > 13 && race.p.body) eject(race.p, Math.sign(dx) || 1, dv);
+    }
+  }
+}
+
+export { ensureArms, fragmentCars, fragmentMove, fragmentStep, partClock, rotateBy, wakePile };

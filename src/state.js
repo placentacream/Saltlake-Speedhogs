@@ -1,0 +1,52 @@
+// Mutable values shared across the simulation, renderer and editor.
+const graphics = {
+  aoOn: true,
+  shadowPass: false,
+  shadow: null,
+  lightVP: null,
+  clipPlanes: null,
+  bound: null,
+  capture: null,
+  group: '',
+  camY: 0,
+  lookY: 0,
+  gunMatrix: null,
+  gunEye: null,
+};
+const track = { path3: null, curveScale: 1, hillScale: 1, course: null, fixtures: new Map(), length: 3000 };
+const studioState = {
+  routeDrag: null,
+  lastMarker: null,
+  selected: null,
+  cursor: 0,
+  edYaw: 0,
+  edSide: 0,
+  edFocus: 0,
+};
+const race = {
+  wreck: null,
+  activeFighter: null,
+  nextFight: 0,
+  speechUntil: 0,
+  particles: [],
+  p: null,
+  rivals: null,
+  traffic: null,
+  mode: 'menu',
+  elapsed: 0,
+  boosting: false,
+  notice: 0,
+  crash: 0,
+  hitCooldown: 0,
+  attackCooldown: 0,
+  frame: 0,
+  knockouts: 0,
+  lastTime: 0,
+  sound: true,
+  leanMode: true,
+  nextEntry: 1,
+  driven: null,
+  parkedBike: null,
+  foot: null,
+};
+export { graphics, race, studioState, track };
