@@ -1,3 +1,5 @@
+import { parkCamera } from '../park/camera.js';
+import { drawPark } from '../park/world.js';
 import { City } from '../world/city.js';
 import { batchParts } from './batching.js';
 import { an, bikeAO, canvas, gl, ortho, program, uAO, ue, ul, useShadow, ust, uvp } from './context.js';
@@ -106,7 +108,7 @@ function render(dt, shot) {
     fov,
     offset = 0,
     heightOffset = 0,
-  } = shot || raceCamera(dt);
+  } = shot || (race.park ? parkCamera(race.p, race.park) : raceCamera(dt));
   function drawTraffic(behind, ahead) {
     if (reverseView) [behind, ahead] = [ahead, behind];
     for (const e of entries)
@@ -124,13 +126,23 @@ function render(dt, shot) {
   }
   function world() {
     const depth = graphics.shadowPass;
+    if (race.park) {
+      drawPark(matrix, eye, race.p);
+      bike(race.p, true);
+      return;
+    }
     if (depth || !track.course?.city) road(d, reverseView);
     scenery(d, reverseView);
     if (depth) drawTraffic(20, 110);
     else drawTraffic(150, 320);
     if (!depth && track.course?.city) road(d, reverseView);
   }
-  const projection = perspective((fov * PI) / 180, canvas.width / Math.max(1, canvas.height), 0.22, 470);
+  const projection = perspective(
+    (fov * PI) / 180,
+    canvas.width / Math.max(1, canvas.height),
+    0.22,
+    race.park ? 1900 : 470
+  );
   // An off-axis projection keeps the point of interest clear of the menu.
   projection[8] = -offset;
   projection[9] = -heightOffset;

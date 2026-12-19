@@ -33,6 +33,7 @@ const studioState = {
   edFocus: 0,
 };
 const race = {
+  park: null,
   wreck: null,
   activeFighter: null,
   nextFight: 0,

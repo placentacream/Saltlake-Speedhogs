@@ -1,3 +1,4 @@
+import { leavePark } from './park/mode.js';
 import { edition } from './edition.js';
 import { fresh, startRace } from './race/session.js';
 import { selectCourse } from './race/courses.js';
@@ -33,6 +34,7 @@ export function launch(place) {
 $('toTitle').onclick = () => {
   race.mode = 'menu';
   clearInputs();
+  leavePark();
   updateAudio();
   aimMark.style.display = 'none';
   $('overlay').classList.add('hidden');

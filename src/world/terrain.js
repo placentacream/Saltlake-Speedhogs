@@ -1,3 +1,4 @@
+import { parkHeight } from '../park/layout.js';
 import { clamp } from '../math.js';
 import { track } from '../state.js';
 
@@ -63,6 +64,7 @@ function dirtBumps(d, x) {
   );
 }
 function terrain(d, x) {
+  if (track.course?.free) return parkHeight(x, d);
   if (track.course?.city) return 0;
   let side = Math.sign(x),
     a = Math.abs(x),

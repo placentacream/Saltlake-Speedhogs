@@ -1,4 +1,14 @@
 const keyboard = {
+  park: [
+    ['Shift or W', 'Accelerate'],
+    ['A / D', 'Steer or spin in the air'],
+    ['S', 'Brake, then reverse'],
+    ['W / S in air', 'Front flip / backflip'],
+    ['Space', 'Hop or do a no-hander'],
+    ['N', 'Boost'],
+    ['R', 'Restart the big jump'],
+    'Hold Shift to launch. Tap to adjust your angle, hold to keep rotating and countersteer to stop. You can flip and spin together.',
+  ],
   ride: [
     ['Shift', 'Accelerate'],
     ['A / D or ← / →', 'Steer'],
@@ -37,6 +47,16 @@ const keyboard = {
   ],
 };
 const touch = {
+  park: [
+    ['Gas', 'Accelerate'],
+    ['◀ / ▶', 'Steer or spin in the air'],
+    ['Brake', 'Brake, then reverse'],
+    ['Front / Back', 'Flip in the air'],
+    ['Hop / Hands', 'Hop or do a no-hander'],
+    ['Boost', 'Accelerate faster'],
+    ['Restart jump', 'Return to the big ramp'],
+    'Hold Gas to launch. Tap to adjust, hold to keep turning and press the opposite direction to stop. You can flip and spin together.',
+  ],
   ride: [
     ['Gas', 'Accelerate'],
     ['◀ / ▶', 'Steer'],

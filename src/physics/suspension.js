@@ -1,3 +1,4 @@
+import { pitchStep } from './rotation.js';
 import { City } from '../world/city.js';
 import { PI, clamp, lerp } from '../math.js';
 import { race, track } from '../state.js';
@@ -132,6 +133,7 @@ function edgeHeight(row, d, i, x) {
   return (row.heights[i] ??= roadSurface(d, x));
 }
 function contactHeight(x, d, y = 0) {
+  if (track.course?.free) return terrain(d, x);
   if (track.course?.city) return City.height(x, d, y);
   const index = Math.floor(d / 0.75),
     a = index * 0.75,
@@ -336,10 +338,7 @@ function sprungBike(r, dt) {
   }
   // Continuous rider torque and contact reaction on the same angular state.
   const command = r.airPitch || 0;
-  torque += 134 * (free * command * 34 - (0.45 + free * 4.8) * r.pitchRate);
-  r.pitchRate += (torque / 134) * dt + (r.rotorKick || 0) * free;
-  let next = r.pitch + r.pitchRate * dt;
-  r.pitch = Math.atan2(Math.sin(next), Math.cos(next));
+  pitchStep(r, dt, torque, free);
   r.flipActive = Math.abs(r.pitch) > 1.35 || (Math.abs(command) > 0 && contact < 0.5);
   r.susp = 0;
 }

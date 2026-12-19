@@ -19,6 +19,7 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   assert.equal(await page.locator('#courses').isVisible(), false);
   await press('ArrowDown');
   await press('ArrowDown');
+  await press('ArrowDown');
   await press('Enter');
   assert.equal(await page.locator('#controls').isVisible(), true);
   await press('ArrowRight');

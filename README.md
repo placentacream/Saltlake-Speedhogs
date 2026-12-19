@@ -8,11 +8,19 @@ The opening follows four bikes across the salt flats. After the title settles, s
 
 Choose **Start Race** and select **Copper Pass**, **City Circuit** or **Hill Country**. Press **P** or **Escape** during a race to pause, browse the controls or return to the main menu. Press **E** to open the course editor.
 
+## Free Mode
+
+Choose **Free Mode** or open the game with `?mode=free` to ride Skyline Airpark. Hold **Shift** or the **Gas** button to charge up the 64 m launch ramp and jump through the three rings. Follow the centre line for more jumps, or turn off it to explore the bowls and halfpipes. There are no opponents, time limits or reset penalties. **R** or **Restart jump** takes you straight back to the launch. The game remembers your longest jump in this browser.
+
+- On the ground, **A / D** steers, **S** brakes then reverses, **Space** hops and **N** boosts.
+- In the air, **W / S** pitches the bike forward or backward and **A / D** spins it left or right. The arrow keys work too. Tap to adjust, hold to keep turning or press the opposite direction to counter the rotation. Mix both axes and hold **Space** to take your hands off the bars.
+- The live readout measures angular travel from takeoff. A complete 360° earns a trick. Reversing unwinds a partial turn, while completed turns stay on the tally. Your orientation at touchdown affects the direction and slide of the landing.
+
 ## Riding and driving
 
 Hold Shift to accelerate, steer with A and D, and press S to brake.
 
-On either course, brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to run.
+On a race course, brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to run.
 
 On a phone, hold **Forward** or **Run** and use the arrows to turn. Tap **Back** to step backwards. You can also turn while standing still. Follow the bike arrow and distance back to your bike, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
 
@@ -26,7 +34,7 @@ City Circuit runs for 4 km. Watch for cross traffic, oncoming cars and pedestria
 
 Each City Circuit pedestrian has a 15% chance of being friendly. Walk nearby or slow down so they can approach you. They’ll say one line and follow you. Stop and wait for them to get on your bike or into your car. They’ll get out with you. You can have one companion at a time. Weapons and crashes can kill them.
 
-On both courses, a fresh bike appears at the edge of the road near the crash site two seconds after a rival drops out, if the road is clear. A pedestrian runs over, jumps onto the bike and races in their own clothes. Your companion stays with you. Police riders don’t open a place in the race.
+During a race, a fresh bike appears at the edge of the road near the crash site two seconds after a rival drops out, if the road is clear. A pedestrian runs over, jumps onto the bike and races in their own clothes. Your companion stays with you. Police riders don’t open a place in the race.
 
 For the rooftop route, line up with the blue ramp on the right at 1,400 m. Approach straight at around 150 km/h. Follow the turquoise roof markings, then steer left to return to the avenue.
 
@@ -63,8 +71,9 @@ The server listens on port 3000 by default. Set `PORT` to change it. Edit the so
 
 - `src/title/` contains the opening models, logo, shaders, menus and live camera sequence. Three.js supplies the opening geometry and camera math. The background demo uses the game's WebGL renderer and rider simulation. Run `npm run frames` before building when the still artwork or course thumbnails need regenerating.
 - `src/race/`, `src/physics/`, `src/render/` and `src/world/` contain racing, simulation, rendering and courses. `src/state.js` holds the shared session state. The title discards its rolling starts before a real race.
+- `src/park/` contains the terrain, camera, controls and trick counter for Skyline Airpark. The park and the races share pitch and yaw dynamics in `src/physics/rotation.js`. The counter reads the resulting angles after each step.
 - `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
-- `npm test` runs the browser and simulation checks, including the stripe direction, title sequence, camera cuts, touch and keyboard navigation, editor transitions, both original race traces and the offline build. It also fails when the checked-in game is out of date.
+- `npm test` runs the browser and simulation checks, including the stripe direction, title sequence, camera cuts, touch and keyboard navigation, editor transitions, both original race traces, measured aerial tricks, two-finger park controls and the offline build. It also fails when the checked-in game is out of date.
 
 ## Custom builds
 

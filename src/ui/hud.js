@@ -1,3 +1,4 @@
+import { updateParkHud } from '../park/mode.js';
 import { $ } from '../render/context.js';
 import { clamp } from '../math.js';
 import { race, track } from '../state.js';
@@ -21,6 +22,7 @@ function rank() {
   return 1 + race.rivals.filter((r) => !r.police && !r.dead && r.d > raceDistance()).length;
 }
 function updateHud() {
+  if (race.park) return updateParkHud();
   updateMountButton();
   let label = $('spring');
   label.style.display =

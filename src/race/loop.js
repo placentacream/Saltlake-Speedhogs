@@ -47,10 +47,10 @@ function loop(t) {
   try {
     for (let n = Math.ceil(dt * 120), i = 0; i < n && race.mode === 'race'; i++) update(dt / n);
     render(dt);
-    if (race.frame++ % 4 === 0 || race.mode === 'finished') {
-      updateHud();
-      updateAudio();
-    }
+    const refresh = race.frame++ % 4 === 0 || race.mode === 'finished';
+    // Live spin angles and touch controls need to track the current pose.
+    if (refresh || race.park) updateHud();
+    if (refresh) updateAudio();
     recovering = false;
   } catch (err) {
     console.error('Speedhogs frame error', err);

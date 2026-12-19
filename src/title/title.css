@@ -83,7 +83,7 @@ body:not([data-view='play']) :is(#hud, .actions, #gameVersion, .touch, #mountBik
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: clamp(12px, 5vh, 72px);
+  gap: clamp(10px, 3.8vh, 62px);
 }
 #logo {
   margin: 0 0 0 -3.3%;
@@ -107,7 +107,7 @@ body:not([data-view='play']) :is(#hud, .actions, #gameVersion, .touch, #mountBik
   display: flex;
   align-items: center;
   width: clamp(235px, min(25.6vw, 46vh), 570px);
-  height: clamp(42px, 8.13vh, 108px);
+  height: clamp(37px, 7vh, 96px);
   padding: 0 0.82em;
   gap: 0.56em;
   isolation: isolate;
@@ -340,7 +340,7 @@ body:not([data-view='play']) :is(#hud, .actions, #gameVersion, .touch, #mountBik
     bottom: 0;
   }
   #choices .pick {
-    height: 10.2vh;
+    height: 9vh;
     min-height: 28px;
     width: min(35vw, 59vh);
     font-size: min(3.26vw, 5.45vh);
@@ -435,6 +435,9 @@ body:not([data-view='play']) :is(#hud, .actions, #gameVersion, .touch, #mountBik
 }
 #choices .pick:nth-child(4) {
   animation-delay: 0.34s !important;
+}
+#choices .pick:nth-child(5) {
+  animation-delay: 0.4s !important;
 }
 #arcade :is(#instructions, .edition) {
   pointer-events: none;

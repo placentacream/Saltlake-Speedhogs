@@ -278,9 +278,9 @@ function updateAudio() {
     run = race.sound && race.mode === 'race' && !race.wreck && (!race.foot || race.driven);
   mix.gain.setTargetAtTime(race.sound && race.mode === 'race' ? 0.7 : 0, t, 0.016);
   let skid = run ? race.p.skid || 0 : 0,
-    dirt = Math.abs(race.p.x) > 5.9;
+    dirt = !race.park && Math.abs(race.p.x) > 5.9;
   let gravel =
-    run && race.p.grounded
+    run && race.p.grounded && !race.park
       ? clamp((Math.abs(race.p.x) - 5.65) / 0.65, 0, 1) * clamp(Math.abs(race.p.speed) / 18, 0, 1)
       : 0;
   gravelGain.gain.setTargetAtTime(gravel * 2.1, t, 0.045);
@@ -307,7 +307,7 @@ function updateAudio() {
   wind.gain.setTargetAtTime(
     Math.min(
       0.18,
-      Math.hypot(race.p.speed, race.p.side) * 0.0016 +
+      Math.hypot(race.p.speed, race.p.side, race.park ? race.p.vy : 0) * 0.0016 +
         (race.p.grounded ? Math.abs(race.p.tireSlip || 0) * 0.002 : 0)
     ),
     t,

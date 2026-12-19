@@ -14,6 +14,7 @@ import { updateMountButton, walkingUI } from './walking.js';
 import { audioInit, updateAudio } from './sound.js';
 import { fires } from './explosions.js';
 import { clearInputs, syncPistol } from './input.js';
+import { enterPark, leavePark } from '../park/mode.js';
 import { resetProps } from '../editor/studio.js';
 
 const keys = new Set();
@@ -113,6 +114,8 @@ function fresh() {
   clearInputs();
   syncPistol();
   walkingUI();
+  if (track.course?.free) enterPark();
+  else leavePark();
   updateHud();
 }
 
@@ -124,9 +127,10 @@ function startRace() {
   $('overlay').classList.add('hidden');
   $('pause').textContent = 'PAUSE';
   $('prompt').classList.remove('show');
-  noticeText('GO!');
+  if (!race.park) noticeText('GO!');
   if (race.sound) audioInit();
-  updateMountButton();
+  if (race.park) $('mountBike').hidden = true;
+  else updateMountButton();
   canvas.focus();
 }
 function togglePause() {
@@ -135,8 +139,10 @@ function togglePause() {
     clearInputs();
     updateAudio();
     $('eyebrow').textContent = track.course.name;
-    $('title').innerHTML = 'RACE <span>PAUSED</span>';
-    $('desc').textContent = Math.floor(race.p.d) + ' m / ' + track.length.toLocaleString('en-US') + ' m';
+    $('title').innerHTML = race.park ? 'FREE MODE <span>PAUSED</span>' : 'RACE <span>PAUSED</span>';
+    $('desc').textContent = race.park
+      ? 'Best jump · ' + Math.round(race.park.best) + ' m'
+      : Math.floor(race.p.d) + ' m / ' + track.length.toLocaleString('en-US') + ' m';
     $('start').textContent = 'RESUME';
     $('overlay').classList.remove('hidden');
     $('pause').textContent = 'RESUME';

@@ -6,6 +6,7 @@ import { markingGeometry, surfaceCache } from '../world/scenery.js';
 import { contactRows } from '../physics/suspension.js';
 import { graphics, studioState, track } from '../state.js';
 import { $, gl } from '../render/context.js';
+import { airpark } from '../park/layout.js';
 import { setRiderStyle } from '../render/rider.js';
 
 export function clearGeometry() {
@@ -44,6 +45,7 @@ export function selectCourse(id) {
     .replaceChildren(crew.length ? (crew.length === 2 ? crew[0] + ' · ' : '') : 'Saltlake ', highlight);
   if (id === 'city') return installCourse({ ...City.base, city: true });
   if (id === 'hills') return installCourse(originalCourse);
+  if (id === 'free') return installCourse(airpark);
   if (id === 'custom' && edition) return installCourse(edition.course);
   throw Error('Unknown course ' + id);
 }

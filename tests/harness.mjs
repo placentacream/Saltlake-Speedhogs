@@ -17,7 +17,15 @@ export async function browserFor(t) {
 
 export async function gamePage(
   browser,
-  { manual = false, width = 1024, height = 640, phone = false, reducedMotion = 'no-preference', html } = {}
+  {
+    manual = false,
+    width = 1024,
+    height = 640,
+    phone = false,
+    reducedMotion = 'no-preference',
+    search = '',
+    html,
+  } = {}
 ) {
   const page = await browser.newPage({
     viewport: { width, height },
@@ -51,7 +59,7 @@ export async function gamePage(
   await page.route('**/*', (r) =>
     r.request().isNavigationRequest() ? r.fulfill({ contentType: 'text/html', body }) : r.abort()
   );
-  await page.goto('http://localhost:3209/');
+  await page.goto('http://localhost:3209/' + search);
   return { page, assertClean: () => assert.deepEqual(errors, []) };
 }
 

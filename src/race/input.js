@@ -32,8 +32,29 @@ const accepted = [
   'escape',
   'p',
 ];
-function keyDown(k) {
+function keyDown(k, time) {
+  if (
+    race.park &&
+    ![
+      'shift',
+      'w',
+      's',
+      'a',
+      'd',
+      'n',
+      'r',
+      ' ',
+      'p',
+      'escape',
+      'arrowup',
+      'arrowdown',
+      'arrowleft',
+      'arrowright',
+    ].includes(k)
+  )
+    return;
   if (!keys.has(k)) {
+    if (race.mode === 'race') race.park?.air?.controls.press(k, time);
     if (k === 'f') {
       toggleBike();
       keys.add(k);
@@ -96,14 +117,15 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('mousedown', (e) => {
-  if (race.mode === 'race' && (e.button === 0 || e.button === 2)) {
+  if (!race.park && race.mode === 'race' && (e.button === 0 || e.button === 2)) {
     e.preventDefault();
     if (race.p.gun && e.button === 0) fireGun(e);
     else beginStrike(e.button === 0 ? -1 : 1);
   }
 });
 window.addEventListener('mouseup', (e) => {
-  if (race.mode === 'race' && (e.button === 0 || e.button === 2)) endStrike(e.button === 0 ? -1 : 1);
+  if (!race.park && race.mode === 'race' && (e.button === 0 || e.button === 2))
+    endStrike(e.button === 0 ? -1 : 1);
 });
 window.addEventListener('keydown', (e) => {
   let k = e.key.toLowerCase();
@@ -115,32 +137,34 @@ window.addEventListener('keydown', (e) => {
     if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
     return;
   }
-  if (k === 'o' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'o' && !e.repeat) {
     graphics.aoOn = !graphics.aoOn;
     document.getElementById('gameVersion').textContent = 'v0.3.68 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
     return;
   }
-  if (k === 'v' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  if (k === 'v' && !e.repeat) {
     graphics.shadow = graphics.shadow ? null : availableShadow;
     document.getElementById('gameVersion').textContent =
       'v0.3.68 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
     return;
   }
-  if (k === 'f' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return;
-  if (k === 'e' && !e.repeat) {
+  if (k === 'f' && e.repeat) return;
+  if (!race.park && k === 'e' && !e.repeat) {
     openEditor();
     return;
   }
   if (accepted.includes(k)) {
     e.preventDefault();
-    keyDown(k);
+    keyDown(k, e.timeStamp);
   }
 });
-function releaseKey(k) {
+function releaseKey(k, time) {
+  race.park?.air?.controls.release(k, time);
   keys.delete(k);
-  if (race.mode === 'race' && (k === 'j' || k === 'k')) endStrike(k === 'j' ? -1 : 1);
+  if (!race.park && race.mode === 'race' && (k === 'j' || k === 'k')) endStrike(k === 'j' ? -1 : 1);
 }
-window.addEventListener('keyup', (e) => releaseKey(e.key.toLowerCase()));
+window.addEventListener('keyup', (e) => releaseKey(e.key.toLowerCase(), e.timeStamp));
 window.addEventListener('blur', clearInputs);
 const touchPad = document.querySelector('.touch');
 const pistolButton = touchPad.querySelector('[data-k="g"]');
@@ -158,18 +182,19 @@ for (const button of touchPad.querySelectorAll('[data-k]')) {
     button.setPointerCapture(e.pointerId);
     heldPointers.set(e.pointerId, button);
     button.classList.add('held');
-    keyDown(key);
+    keyDown(key, e.timeStamp);
   });
   function release(e) {
     if (!heldPointers.delete(e.pointerId) || [...heldPointers.values()].includes(button)) return;
     button.classList.remove('held');
-    releaseKey(key);
+    releaseKey(key, e.timeStamp);
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     button.addEventListener(type, release);
 }
 function clearInputs() {
   keys.clear();
+  race.park?.air?.controls.clear();
   if (race.foot) race.foot.turn = race.foot.tapTurn = 0;
   race.p.chargeSide = 0;
   for (const button of heldPointers.values()) button.classList.remove('held');

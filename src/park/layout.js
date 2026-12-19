@@ -1,0 +1,124 @@
+// Airpark coordinates use the same metres as a race (world z = -d).
+// Every feature is part of one continuous, rideable concrete surface.
+import { clamp } from '../math.js';
+
+export const airpark = {
+  name: 'Skyline Airpark',
+  free: true,
+  distance: 752,
+  curves: 0,
+  hills: 0,
+  rails: false,
+  crowd: false,
+  cars: false,
+  items: [],
+};
+export const edge = { left: -256, right: 256, near: -80, far: 752 };
+export const moonshot = { start: 12, lip: 98, height: 64, halfWidth: 16, shoulder: 36, end: 210 };
+export const bowls = [
+  // centre, radii, depth
+  [-128, 278, 72, 62, 16],
+  [131, 482, 76, 68, 18],
+  [-146, 632, 56, 56, 12],
+  [146, 88, 62, 52, 14],
+];
+export const pipes = [
+  // A pair of opposing curved walls. The flat bottom is open at both ends.
+  [-142, 86, 44, 67, 22],
+  [136, 282, 46, 78, 20],
+  [-138, 469, 45, 75, 18],
+  [148, 638, 45, 54, 17],
+];
+// x, crest distance, half width, run-up, height, flat top, approach axis.
+// Both faces launch. Side banks give a way out at low speed.
+export const jumps = [
+  [0, 268, 25, 28, 13, 6, 0],
+  [0, 446, 14, 26, 6, 0, 0],
+  [0, 630, 31, 40, 19, 0, 0],
+  [-61, 62, 14, 18, 7, 5, 0],
+  [61, 62, 14, 18, 7, 5, 0],
+  [-118, 185, 17, 23, 11, 0, 1],
+  [116, 169, 17, 24, 10, 0, 1],
+  [-48, 369, 15, 18, 8, 2, 1],
+  [48, 369, 15, 18, 8, 2, 1],
+  [-64, 450, 14, 22, 9, 0, 0],
+  [-64, 530, 14, 22, 9, 0, 0],
+  [65, 565, 14, 22, 8, 3, 0],
+  [0, 710, 20, 15, 5, 1, 1],
+  [-214, 340, 13, 20, 9, 0, 0],
+  [213, 366, 12, 20, 10, 0, 0],
+];
+const unit = (n) => clamp(n, 0, 1);
+const smooth = (n) => {
+  const t = unit(n);
+  return t * t * (3 - 2 * t);
+};
+
+function surface(x, d) {
+  const m = moonshot;
+  const wall = Math.min(x - edge.left, edge.right - x, d - edge.near, edge.far - d);
+  let h = 18 * unit(1 - wall / 26) ** 2;
+  if (d >= m.start && d <= m.end && Math.abs(x) < m.halfWidth + m.shoulder) {
+    const u = d < m.lip ? (d - m.start) / (m.lip - m.start) : (m.end - d) / (m.end - m.lip);
+    h = m.height * u * u * (1 - smooth((Math.abs(x) - m.halfWidth) / m.shoulder));
+  }
+  for (const [cx, cd, rx, rd, depth] of bowls) {
+    if (Math.abs(x - cx) >= rx || Math.abs(d - cd) >= rd) continue;
+    const r = Math.hypot((x - cx) / rx, (d - cd) / rd);
+    if (r < 1) h -= depth * (1 - smooth((r - 0.37) / 0.63));
+  }
+  for (const [cx, cd, width, length, height] of pipes) {
+    const t = Math.abs(x - cx),
+      v = Math.abs(d - cd);
+    if (v >= length || t > width + 20) continue;
+    const bank = t < width ? unit((t / width - 0.4) / 0.6) ** 2 : 1 - smooth((t - width) / 20);
+    h = Math.max(h, bank * height * (1 - smooth((v - length + 23) / 23)));
+  }
+  for (const [cx, cd, width, run, height, top, sideways] of jumps) {
+    const u = Math.abs(sideways ? d - cd : x - cx),
+      v = Math.abs(sideways ? x - cx : d - cd);
+    if (u >= width + 14 || v >= run + top) continue;
+    h = Math.max(h, height * unit(1 - (v - top) / run) ** 2 * (1 - smooth((u - width) / 14)));
+  }
+  return h;
+}
+
+// The renderer uses exactly these triangles. Lazy construction keeps the park
+// out of the opening, the races and the editor's startup path.
+export const cell = 2;
+export const columns = 1 + (edge.right - edge.left) / cell;
+export const rows = 1 + (edge.far - edge.near) / cell;
+let heights;
+export function parkHeights() {
+  if (!heights) {
+    heights = new Float32Array(rows * columns);
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < columns; i++)
+        heights[j * columns + i] = surface(edge.left + i * cell, edge.near + j * cell);
+  }
+  return heights;
+}
+export function parkHeight(x, d) {
+  const a = parkHeights();
+  const u = clamp((x - edge.left) / cell, 0, columns - 1);
+  const v = clamp((d - edge.near) / cell, 0, rows - 1);
+  const i = Math.min(columns - 2, Math.floor(u)),
+    j = Math.min(rows - 2, Math.floor(v)),
+    k = j * columns + i;
+  const s = u - i,
+    t = v - j;
+  return (
+    a[k] * (1 - Math.max(s, t)) +
+    a[k + columns + 1] * Math.min(s, t) +
+    (s > t ? a[k + 1] * (s - t) : a[k + columns] * (t - s))
+  );
+}
+export function bankSlope(x, d, sin, cos) {
+  return (parkHeight(x + sin, d + cos) - parkHeight(x - sin, d - cos)) * 0.5;
+}
+
+export const hoops = [
+  { d: 146, y: 119, r: 13 },
+  { d: 206, y: 142, r: 14 },
+  { d: 281, y: 103, r: 14 },
+];

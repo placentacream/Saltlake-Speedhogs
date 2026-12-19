@@ -34,6 +34,24 @@
     <div class="flash" id="flash"></div>
     <div id="hud">
       <div class="shade"></div>
+      <section id="parkHud" aria-label="Free mode">
+        <div id="parkBrand">
+          <i></i>
+          <div>
+            <strong>Skyline <em>Airpark</em></strong
+            ><small>Free mode</small>
+          </div>
+        </div>
+        <div id="parkStats">
+          <div><small>Height</small><strong id="parkHeight">0 m</strong></div>
+          <div><small>Air time</small><strong id="parkAir">0.0 s</strong></div>
+          <div><small>Best jump</small><strong id="parkBest">—</strong></div>
+        </div>
+        <div id="parkCall" hidden>
+          <small id="parkLabel"></small><strong id="parkTrick"></strong><small id="parkDetails"></small>
+        </div>
+        <div id="parkTips"></div>
+      </section>
       <div id="speech"></div>
       <div class="top">
         <div>
@@ -84,6 +102,7 @@
       </div>
     </div>
     <div class="actions">
+      <button id="resetJump">Restart jump<span class="shortcut"> [R]</span></button>
       <button id="editRace">EDIT<span class="shortcut"> [E]</span></button
       ><button id="handling" title="Switch steering (H)">LEAN</button
       ><button id="resetRoad" title="Return to the road (+3 seconds)">
@@ -126,6 +145,13 @@
               />
             </svg>
             <span>Start race</span><i></i>
+          </button>
+          <button class="pick" id="freeMenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 20H17V9Q13 19 2 20Z" fill="currentColor" stroke="none" />
+              <path d="M4 15Q12 14 13 5M10 8l3-4 3 3M20 4v6m-3-3h6" stroke-width="2" />
+            </svg>
+            <span>Free mode</span><i></i>
           </button>
           <button class="pick" id="editMenu">
             <svg viewBox="0 0 24 24">
@@ -193,7 +219,8 @@
           <h2 id="controlsTitle">Controls</h2>
           <div class="tabs">
             <button data-tab="ride">Bike</button><button data-tab="walk">On foot</button
-            ><button data-tab="drive">Car</button><button data-tab="fight">Combat</button>
+            ><button data-tab="drive">Car</button><button data-tab="fight">Combat</button
+            ><button data-tab="park">Park</button>
           </div>
           <dl id="guide"></dl>
           <p id="hint"></p>

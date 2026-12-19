@@ -1,3 +1,4 @@
+import { restartJump } from '../park/mode.js';
 import { clamp } from '../math.js';
 import { hill, roadPitch } from '../world/terrain.js';
 import { graphics, race, track } from '../state.js';
@@ -10,6 +11,7 @@ import { clearInputs } from './input.js';
 
 function returnToRoad() {
   if (race.mode !== 'race') return;
+  if (race.park) return restartJump();
   if (race.driven) {
     resetCar();
     return;

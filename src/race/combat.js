@@ -189,6 +189,18 @@ function mounted(r, dt) {
       at(k * 0.25, 0.6, 0.36)
     );
   }
+  if (r.noHands) {
+    // Unfold the arms outwards around the shoulders for the no-hander.
+    for (const side of [-1, 1]) {
+      const elbow = side < 0 ? 4 : 10;
+      const reach = at(0.55 * side, 1.62, 0.025),
+        hand = at(0.82 * side, 1.82, 0.09);
+      for (let j = 0; j < 3; j++) {
+        pose[elbow][j] = lerp(pose[elbow][j], reach[j], r.noHands);
+        pose[elbow + 1][j] = lerp(pose[elbow + 1][j], hand[j], r.noHands);
+      }
+    }
+  }
   // Open the inside knee around the hip-to-peg axis, preserving both leg lengths.
   let kneeTarget = r.grounded ? clamp(-r.lean * 2.2, -1, 1) * clamp((r.speed - 23) / 14, 0, 1) : 0;
   r.kneeOut = dt ? lerp(r.kneeOut || 0, kneeTarget, 1 - Math.exp(-dt * 8)) : 0;
@@ -257,6 +269,16 @@ function mounted(r, dt) {
     return;
   }
   if (!dt) return;
+  if (race.park && r === race.p) {
+    // In the park stunts drive the existing rig around the bike pivot.
+    // Only the race mode uses breakable grips and collision impulses.
+    q.anchor = pose[0];
+    q.doll.points.forEach((n, i) => {
+      for (let k = 0; k < 3; k++) n.vel[k] = (pose[i][k] - n.pos[k]) / dt;
+      n.pos = pose[i];
+    });
+    return;
+  }
   let nodes = q.doll.points,
     velocity = pose[0].map((v, i) => (v - q.anchor[i]) / dt);
   q.anchor = pose[0];

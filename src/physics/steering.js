@@ -1,3 +1,4 @@
+import { airYawRate } from './rotation.js';
 import { $ } from '../render/context.js';
 import { clamp, lerp } from '../math.js';
 import { race, track } from '../state.js';
@@ -219,7 +220,7 @@ function steerBike(p, dt, input, grip, brake, player) {
     v = Math.max(0, v + ax * dt);
   }
   // Same yaw momentum receives rider torque as tyre load decreases.
-  w += dt * (1 - contact) * clamp(raw * 34 - 5.2 * w, -34, 34);
+  w = airYawRate(w, raw, contact, dt);
   if (p.grounded) {
     // Steering damper and rider balance assistance.
     w *= Math.exp(

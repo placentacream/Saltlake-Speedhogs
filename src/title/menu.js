@@ -73,8 +73,8 @@ function switchPanel(id) {
   $('speaker').hidden = !!id;
   $('instructions').hidden = !!id;
   for (const el of document.querySelectorAll('.sheet')) el.hidden = el.id !== id;
-  if (id === 'controls') showGuide('ride');
-  if (id) $(id).querySelector('button').focus();
+  if (id === 'controls') showGuide(fromPause && race.park ? 'park' : 'ride');
+  if (id) ($(id).querySelector('[data-tab][aria-pressed=true]') || $(id).querySelector('button')).focus();
 }
 function back() {
   switchPanel('');
@@ -122,7 +122,7 @@ for (const [i, btn] of picks.entries()) {
   btn.onclick = () => {
     highlight(i);
     if (btn.dataset.go) switchPanel(btn.dataset.go);
-    else launch('editor');
+    else launch(btn.id === 'freeMenu' ? 'free' : 'editor');
   };
 }
 for (const btn of document.querySelectorAll('[data-route]')) btn.onclick = () => launch(btn.dataset.route);
@@ -208,6 +208,7 @@ window.addEventListener(
 
 export function startTitle() {
   sync();
-  title.start();
+  if (new URLSearchParams(location.search).get('mode') === 'free') launch('free');
+  else title.start();
 }
 if (__TEST__) window.menuTest = { title, engine, launch, switchPanel, options };

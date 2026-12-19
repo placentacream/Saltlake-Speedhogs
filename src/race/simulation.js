@@ -1,3 +1,4 @@
+import { stepPark } from '../park/mode.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { clamp, lerp } from '../math.js';
@@ -23,6 +24,7 @@ import { updateExplosions } from './explosions.js';
 
 function update(dt) {
   race.elapsed += dt;
+  if (race.park) return stepPark(dt, keys);
   race.notice -= dt;
   if (race.notice <= 0) $('prompt').classList.remove('show');
   race.hitCooldown -= dt;
