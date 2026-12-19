@@ -2,11 +2,17 @@
 
 [Play the published version of Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
 
-Open the included `index.html` in a WebGL browser to play this build locally. The file contains the game, fonts, artwork and sound generator. It works offline.
+Open the included `index.html` in a WebGL browser to play this build locally. The file contains the game, fonts, artwork, sound effects and four original MP3s. It works offline.
 
 The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Use the arrow keys and **Enter**, the mouse or touch to browse the menu. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
 
 Choose **Start Race** and select **Copper Pass**, **City Circuit** or **Hill Country**. Press **P** or **Escape** during a race to pause, browse the controls or return to the main menu. Press **E** to open the course editor.
+
+## Soundtrack
+
+**Saltlake Speedhogs** plays over the intro and main menu. If the browser blocks autoplay, tap **Play music** or use the menu to start the song. **Replay intro** restarts it.
+
+Races and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing, muting or switching tabs preserves the current position. The speaker and **Sound** controls cover both music and effects.
 
 ## Free Mode
 
@@ -71,6 +77,7 @@ The server listens on port 3000 by default. Set `PORT` to change it. Edit the so
 
 - `src/title/` contains the opening models, logo, shaders, menus and live camera sequence. Three.js supplies the opening geometry and camera math. The background demo uses the game's WebGL renderer and rider simulation. Run `npm run frames` before building when the still artwork or course thumbnails need regenerating.
 - `src/race/`, `src/physics/`, `src/render/` and `src/world/` contain racing, simulation, rendering and courses. `src/state.js` holds the shared session state. The title discards its rolling starts before a real race.
+- `src/music/` holds the four tracks, playback and shuffle logic. The build also writes a streaming copy to `.artifacts/web/`. The preview server uses this copy when available and supports byte ranges for seeking.
 - `src/park/` contains the terrain, camera, controls and trick counter for Skyline Airpark. The park and the races share pitch and yaw dynamics in `src/physics/rotation.js`. The counter reads the resulting angles after each step.
 - `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
 - `npm test` runs the browser and simulation checks, including the stripe direction, title sequence, camera cuts, touch and keyboard navigation, editor transitions, both original race traces, measured aerial tricks, two-finger park controls and the offline build. It also fails when the checked-in game is out of date.

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
-import { documentFor } from '../tools/build.mjs';
+import { webBuild } from '../tools/build.mjs';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 
@@ -55,10 +55,13 @@ export async function gamePage(
       let seed = 33;
       Math.random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     });
-  const body = html ?? (await documentFor({ test: true }));
-  await page.route('**/*', (r) =>
-    r.request().isNavigationRequest() ? r.fulfill({ contentType: 'text/html', body }) : r.abort()
-  );
+  const web = html ? null : await webBuild({ test: true });
+  await page.route('**/*', (r) => {
+    if (r.request().isNavigationRequest())
+      return r.fulfill({ contentType: 'text/html', body: html ?? web.page });
+    const song = web?.songs.get(new URL(r.request().url()).pathname.slice(1));
+    return song ? r.fulfill({ contentType: 'audio/mpeg', body: song }) : r.abort();
+  });
   await page.goto('http://localhost:3209/' + search);
   return { page, assertClean: () => assert.deepEqual(errors, []) };
 }

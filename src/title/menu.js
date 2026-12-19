@@ -2,6 +2,7 @@ import { edition } from '../edition.js';
 import { addCourse } from './edition.js';
 import './edition.css';
 import { race } from '../state.js';
+import { titleMusic, syncMusic } from '../music/player.js';
 import { cue } from './cues.js';
 import { showGuide } from './guide.js';
 import { titleLoop } from './intro.js';
@@ -48,6 +49,7 @@ function save() {
 function toggle(option) {
   options[option] = !options[option];
   sync();
+  if (option === 'sound') syncMusic();
   save();
   if (option === 'motion') title.start(false);
 }
@@ -134,6 +136,7 @@ $('replay').onclick = () => {
     options.motion = true;
     sync();
   }
+  titleMusic();
   title.start();
 };
 $('pauseControls').onclick = () => {
@@ -151,6 +154,7 @@ window.addEventListener('titlemenu', () => {
   switchPanel('');
   highlight(0);
   arcade.hidden = false;
+  titleMusic();
   title.start(false);
 });
 arcade.addEventListener('click', (e) => {
@@ -163,6 +167,7 @@ window.addEventListener(
     if (arcade.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     e.stopImmediatePropagation();
     const key = e.key;
+    if (e.target === $('musicStart') && (key === 'Enter' || key === ' ')) return;
     if (busy || (e.repeat && ['Enter', ' ', 'Escape'].includes(key))) {
       e.preventDefault();
       return;
@@ -209,6 +214,9 @@ window.addEventListener(
 export function startTitle() {
   sync();
   if (new URLSearchParams(location.search).get('mode') === 'free') launch('free');
-  else title.start();
+  else {
+    titleMusic();
+    title.start();
+  }
 }
 if (__TEST__) window.menuTest = { title, engine, launch, switchPanel, options };

@@ -1,3 +1,4 @@
+import { syncMusic } from '../music/player.js';
 import { $, gl } from '../render/context.js';
 import { graphics, race } from '../state.js';
 import { noticeText, updateHud } from '../ui/hud.js';
@@ -68,6 +69,7 @@ function loop(t) {
       return;
     }
     race.mode = 'fault';
+    syncMusic();
     clearInputs();
     $('eyebrow').textContent = 'RACE INTERRUPTED';
     $('title').textContent = 'RESTART';

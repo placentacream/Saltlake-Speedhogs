@@ -1,3 +1,4 @@
+import { gameMusic, syncMusic } from '../music/player.js';
 import { City } from '../world/city.js';
 import { $, canvas, gl } from '../render/context.js';
 import { graphics, race, track } from '../state.js';
@@ -129,6 +130,7 @@ function startRace() {
   $('prompt').classList.remove('show');
   if (!race.park) noticeText('GO!');
   if (race.sound) audioInit();
+  gameMusic();
   if (race.park) $('mountBike').hidden = true;
   else updateMountButton();
   canvas.focus();
@@ -136,6 +138,7 @@ function startRace() {
 function togglePause() {
   if (race.mode === 'race') {
     race.mode = 'paused';
+    syncMusic();
     clearInputs();
     updateAudio();
     $('eyebrow').textContent = track.course.name;
@@ -149,6 +152,7 @@ function togglePause() {
     $('start').focus();
   } else if (race.mode === 'paused') {
     race.mode = 'race';
+    syncMusic();
     race.lastTime = performance.now();
     $('overlay').classList.add('hidden');
     $('pause').textContent = 'PAUSE';
@@ -163,6 +167,7 @@ $('pause').addEventListener('click', togglePause);
 $('sound').addEventListener('click', () => {
   race.sound = !race.sound;
   if (race.sound) audioInit();
+  syncMusic();
   $('sound').textContent = race.sound ? 'SOUND ON' : 'SOUND OFF';
 });
 

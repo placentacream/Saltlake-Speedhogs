@@ -1,3 +1,4 @@
+import { syncMusic } from '../music/player.js';
 import { City } from '../world/city.js';
 import { $, an, bikeAO, canvas, gl, program, uAO, ue, ul, useShadow, uvp } from '../render/context.js';
 import { I, PI, clamp, dot, model, mul, norm, perspective, view } from '../math.js';
@@ -35,6 +36,7 @@ function openEditor() {
   if (race.mode === 'editor') return;
   priorMode = race.mode;
   race.mode = 'editor';
+  syncMusic();
   clearInputs();
   updateAudio();
   draft = copyEd(track.course?.city ? City.base : track.course || originalCourse);
@@ -54,6 +56,7 @@ function closeEditor() {
   drag = null;
   $('studio').hidden = true;
   race.mode = priorMode;
+  syncMusic();
   clearInputs();
   race.lastTime = performance.now();
   if (race.mode === 'race') canvas.focus();

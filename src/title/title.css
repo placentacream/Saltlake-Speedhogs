@@ -539,3 +539,40 @@ body:not([data-view='play']) :is(#hud, .actions, #gameVersion, .touch, #mountBik
     transform: translateX(calc(146vw + 62vh)) skew(-22deg);
   }
 }
+
+/* Only visible when the browser needs a gesture for the opening song. */
+#arcade #musicStart {
+  z-index: 4;
+  position: absolute;
+  left: 4vw;
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  min-height: 44px;
+  padding: 0.5em 1em;
+  background: #101021cf;
+  border: 1px solid #fff7;
+  font-size: clamp(14px, 1.7vh, 18px);
+  letter-spacing: 0.08em;
+  transform: skew(-9deg);
+}
+#musicStart svg {
+  color: var(--amber);
+}
+#arcade:not([data-phase='intro'], [data-phase='title']) #musicStart {
+  left: auto;
+  right: calc(max(3.2vw, env(safe-area-inset-right)) + clamp(44px, 6.3vh, 75px) + 10px);
+  top: max(4vh, env(safe-area-inset-top));
+  bottom: auto;
+}
+#arcade:has(#home[hidden]) #musicStart {
+  display: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  #arcade:not([data-phase='intro'], [data-phase='title']) #musicStart {
+    inset: auto auto max(0.7vh, env(safe-area-inset-bottom)) 5vw;
+    min-height: min(5.5vh, 44px);
+    padding: 0.25em 0.8em;
+  }
+}

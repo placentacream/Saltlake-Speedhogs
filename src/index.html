@@ -11,6 +11,7 @@
     <!--styles-->
   </head>
   <body data-view="menu">
+    <audio id="music" preload="none" hidden></audio>
     <canvas id="game" tabindex="-1"></canvas>
     <div
       id="gameVersion"
@@ -131,6 +132,14 @@
     <main id="arcade" aria-label="Saltlake Speedhogs">
       <canvas aria-hidden="true" id="chase"></canvas>
       <div id="rush" aria-hidden="true"></div>
+      <button id="musicStart" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 17V5l13-3v13M8 9l13-3" />
+          <circle cx="5" cy="17" r="3" />
+          <circle cx="18" cy="15" r="3" />
+        </svg>
+        Play music
+      </button>
       <button id="skip" aria-label="Skip intro" hidden>Skip <span>»</span></button>
       <div class="wash"></div>
       <div id="home">

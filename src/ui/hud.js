@@ -1,3 +1,4 @@
+import { syncMusic } from '../music/player.js';
 import { updateParkHud } from '../park/mode.js';
 import { $ } from '../render/context.js';
 import { clamp } from '../math.js';
@@ -69,6 +70,7 @@ function finish() {
   $('speech').style.display = 'none';
   if (race.mode !== 'race') return;
   race.mode = 'finished';
+  syncMusic();
   $('eyebrow').textContent = 'RACE COMPLETE';
   $('title').innerHTML =
     'FINISH<br><span>' + ['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH'][rank()] + '</span>';
