@@ -8,12 +8,16 @@ City Circuit runs for 4 km. Watch for cross traffic, oncoming cars and pedestria
 
 For the rooftop route, line up with the blue ramp on the right at 1,400 m. Approach straight at around 150 km/h. Follow the turquoise roof markings, then steer left to return to the avenue.
 
+Yellow buses cross at road junctions. Silver and teal three-car trains use the rail crossings. A bike can nudge a bus, while a car crash or blast can knock it out of its lane.
+
 Police cars pull alongside before swerving towards you. Dodge them in traffic or disable them with gunfire or melee attacks. Police riders do not count towards your race position.
 
 Expect two to six helicopter encounters per race, one at a time. The last chase starts around 3,200 m. Move clear of the red targeting marks. Each direct hit costs 50% of a full bike’s condition.
 
-Press G to draw your pistol, aim with the mouse and click to shoot. On a phone, tap **PISTOL** and then tap the target. One hit to the red rotor hub, two to the tail rotor or four to the body will bring it down. Steer clear of the falling wreck.
+Press G to draw your pistol, aim with the mouse and click to shoot. On a phone, tap **PISTOL** and then tap the target. One hit to the red rotor hub, two to the tail rotor or four to the body will bring it down. Steer clear of the wreck. It explodes on impact and burns for 16 seconds.
 
 Change lanes when a helicopter dives. The final dive starts around 3,820 m. You can also knock it down with a bat or machete as it passes.
+
+Cars and police cruisers explode after a severe crash or enough accumulated damage. A nearby blast can launch you off your bike and set off other damaged vehicles. The flames mark the wreck and do no further damage.
 
 Keep `index.html` and `city.js` together. Open `index.html` to play locally. GitHub Pages publishes updates from `main` at the same link.

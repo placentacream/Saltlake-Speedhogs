@@ -254,6 +254,7 @@ const City = (() => {
    q.spin+=j*arm/inertia;
    if(car){
     q.X=q.x;q.VX+=j*h.nx/q.mass;q.v+=j*h.nd/q.mass;stunCar(q,j);
+    if(j>900)dent(q,x-h.nx,d-h.nd,.8,h.nx,h.nd,0,j);
    }else{
     q.vx+=j*h.nx/q.mass;q.vd+=j*h.nd/q.mass;
    }
@@ -349,10 +350,15 @@ const City = (() => {
  }
 
  function moveVehicle(q,dt){
-  if(!q.loose){
-   if(!q.b.rail){
+  if(!q.loose&&q.coast>0){
+   q.coast-=dt;
+  }else if(!q.loose){
+   if(q.b.rail){
+    // Keep the carriages coupled until a derailment.
+    q.vx=q.dir*19;
+   }else{
     const goal=speed(q.b,q.dir,q.x,q.half);
-    q.vx=q.dir*Math.min(goal,q.dir*q.vx+dt*4);
+    q.vx+=q.dir*clamp(goal-q.dir*q.vx,-7*dt,4*dt);
    }
    q.vd+=((q.lane-q.d)*12-6*q.vd)*dt;
    q.spin-=dt*(12*q.yaw+5*q.spin);
@@ -376,6 +382,59 @@ const City = (() => {
   return {nx:sign*(a<b?c:-s),nd:sign*(a<b?s:c),depth:Math.min(a,b),arm:sign*(a<b?-v:u)};
  }
 
+ function unmoor(q){
+  q.loose=true;
+  if(q.b.rail){
+   for(const car of heavy)if(car.b===q.b)car.loose=true;
+   if(Math.abs(q.d-p.d)<55)noticeText('TRAIN DERAILED');
+  }
+ }
+
+ function blast(wave,source){
+  for(const q of heavy){
+   // Apply the strongest pressure along the vehicle, including at either end.
+   const c=Math.cos(q.yaw),s=Math.sin(q.yaw);
+   let a,arm;
+   for(const u of [-.85,0,.85]){
+    const offset=q.half*u;
+    const sample=wave(q.x+offset*c,1.4,-q.d-offset*s,q.width);
+    if(sample&&(!a||sample.power>a.power)){a=sample;arm=offset}
+   }
+   if(!a)continue;
+   const j=a.power*57000,dv=j/q.mass;
+   if(!q.loose&&j>(q.b.rail?36000:4200))unmoor(q);
+   q.vx+=a.x*dv;q.vd-=a.z*dv;
+   const across=-a.z*c-a.x*s;
+   q.spin+=3*arm*across*dv/(q.half*q.half+q.width*q.width);
+   q.rollV+=across*dv*.65;
+   q.damage=Math.min(1,q.damage+.55*a.power);
+  }
+  for(const h of wrecks){
+   if(h===source)continue;
+   const a=wave(h.x,h.y,-h.d);
+   if(!a)continue;
+   h.vx+=a.x*a.power*14;h.vd-=a.z*a.power*14;
+   h.vy+=a.power*8;h.rollV+=a.power*3;
+  }
+  for(const w of walkers){
+   const a=wave(w.x,(w.alt||0)+1,-w.d);
+   if(!a)continue;
+   const kick=28*a.power;
+   if(!w.points)knock(w,w.vx+a.x*kick,w.vd-a.z*kick,BIKE_MASS);
+   else if(kick>2){
+    w.rising=null;w.rest=w.fall=0;
+    for(const n of w.points){n.vx+=a.x*kick;n.vd-=a.z*kick;n.vy+=kick*.55}
+   }
+  }
+  for(const list of lights.values())for(const f of list){
+   if(broken.has(f))continue;
+   const a=wave(...f.mid);
+   if(!a)continue;
+   const j=a.power*3400;
+   if(j>f.strength)releaseFixture(f,[f.mid[0],1,f.mid[2]],[a.x*j,.32*j,a.z*j]);
+  }
+ }
+
  function impulse(q,h,vx,vd,mass){
   const {nx,nd,arm}=h;
   const closing=(q.vx-vx)*nx+(q.vd-vd)*nd+q.spin*arm;
@@ -384,14 +443,9 @@ const City = (() => {
   const j=1.12*closing/(1/mass+1/q.mass+arm*arm/inertia);
   q.vx-=j*nx/q.mass;q.vd-=j*nd/q.mass;q.spin-=j*arm/inertia;
   q.rollV+=j*nd/q.mass;q.damage=Math.min(1,q.damage+j/32000);
-  if(!q.loose&&j>(q.b.rail?7400:3800)){
-   q.loose=true;
-   // Release the whole train so the following cars brake with the struck carriage.
-   if(q.b.rail){
-    for(const car of heavy)if(car.b===q.b)car.loose=true;
-    if(Math.abs(q.d-p.d)<55)noticeText('TRAIN DERAILED');
-   }
-  }
+  // A rider can nudge a bus without disabling its driver.
+  if(!q.loose&&mass>BIKE_MASS&&j>(q.b.rail?16000:4200))unmoor(q);
+  if(!q.loose&&!q.b.rail&&j>500)q.coast=.45;
   return j/mass;
  }
 
@@ -425,6 +479,7 @@ const City = (() => {
    t.VX+=dv*h.nx;t.v+=dv*h.nd;t.spin+=dv*(d*h.nx-x*h.nd)*t.mass/t.inertia;
    t.X+=h.nx*h.depth;t.d+=h.nd*h.depth;t.x=t.X;
    stunCar(t,dv*t.mass);
+   if(dv>1.2)dent(t,x-h.nx,d-h.nd,.86,h.nx,h.nd,0,dv*t.mass);
   }
  }
 
@@ -718,10 +773,13 @@ const City = (() => {
    const speed=Math.min(0,h.vx*nx+h.vd*nd);
    h.vx-=1.35*nx*speed;h.vd-=1.35*nd*speed;
    h.spin+=speed*.09*nx;
+   detonate(h);
   }
+  // Detect the roof of a bus or train before falling through to the road.
+  if(!h.exploded&&h.y<=4.8&&heavy.some(q=>contact(q,h.x,h.d,1.3)))detonate(h);
   const floor=height(h.x,h.d,h.y-1.4)+1.4;
   if(h.y<=floor){
-   if(h.vy<-5)crashAudio(1);
+   detonate(h);
    h.y=floor;h.vy=h.vy<-2?-h.vy*.28:0;
    const drag=Math.exp(-1.55*dt);
    h.vx*=drag;h.vd*=drag;h.spin*=drag;h.rollV*=drag;
@@ -765,7 +823,9 @@ const City = (() => {
   h.roll=.09*Math.sin(elapsed*2)+h.rollV*.18;
   h.rollV*=damp;
   h.pitch=h.phase==='dive'?.22:-.06;
-  if(wall(h.x,h.d,h.y,1.4)||h.y<=height(h.x,h.d,h.y)+1.4)downHelicopter(h);
+  if(wall(h.x,h.d,h.y,1.4)||h.y<=height(h.x,h.d,h.y)+1.4){
+   downHelicopter(h);detonate(h);return;
+  }
   if(h.phase==='dive'){
    for(const r of rivals)if(r.body&&!r.dead&&Math.abs(h.y-r.alt-1)<2&&contact(h,r.x,r.d,1)){
     downHelicopter(h);collide(h,r);return;
@@ -827,10 +887,10 @@ const City = (() => {
 
  function drawHelicopter(h){
   if(!h||h.y>60||Math.abs(p.d-h.d)>180)return;
-  const navy='16283d',white='e4e9ef',steel='425265';
+  const navy=h.exploded?'241f20':'16283d',white=h.exploded?'55453a':'e4e9ef',steel='425265';
   const m=aircraftFrame(h);
   ball(m,navy,0,0,0,1.4,1.28,2.65);
-  ball(m,'416f88',0,.25,-1.16,1.27,.93,1.72);
+  ball(m,h.exploded?'312d2a':'416f88',0,.25,-1.16,1.27,.93,1.72);
   box(m,white,0,-.2,.38,2.76,.5,2.86);
   if(h.phase!=='down'){
    box(m,steel,0,.47,3.91,.45,.52,5.2,0,0,-.12);
@@ -840,7 +900,7 @@ const City = (() => {
   }
   for(const s of [-1,1]){
    box(m,navy,s*1.36,.38,.28,.08,.58,1.46);
-   box(m,Math.sin(elapsed*22)*s>0?(s>0?'ff212b':'37cfff'):steel,s*.68,1.2,0,.47,.25,.52);
+   box(m,!h.exploded&&Math.sin(elapsed*22)*s>0?(s>0?'ff212b':'37cfff'):steel,s*.68,1.2,0,.47,.25,.52);
    rod(m,steel,[s*.85,-.65,.45],[s*1.27,-1.52,.45],.085);
    rod(m,steel,[s*1.27,-1.52,-1.83],[s*1.27,-1.52,1.97],.085);
   }
@@ -879,7 +939,7 @@ const City = (() => {
    if(w.d<behind&&(w.points?w.points.every(n=>n.d<behind):w.b.d<behind))walkers.splice(i,1);
   }
   for(const t of traffic){
-   if(t.cross)driveCar(t);
+   if(t.cross&&!t.exploded)driveCar(t);
    if(t.cruiser)pursue(t);
    vehicleWall(t,true);
   }
@@ -944,24 +1004,103 @@ const City = (() => {
   }
  }
 
+ // Local X follows the vehicle. The bogies and bus wheels sit on the same
+ // ground plane, but the train's steel wheels run on the two rails.
  function drawVehicle(q){
-  const rail=q.b.rail,l=q.half,w=q.width;
   const m=model(q.x,1.65,-q.d,1,1,1,q.yaw,0,q.roll);
-  const paint=rail?'bdd2dc':'eea332';
-  box(m,paint,0,.14,0,l*2,2.78,w*2);
-  box(m,'203548',0,.57,0,l*2+.04,1.13,w*2+.04);
-  box(m,rail?'c74737':'f9edc0',0,-.32,0,l*2+.05,.32,w*2+.06);
-  box(m,'f2f0de',0,1.58,0,l*2,.14,w*2);
-  for(const s of [-1,1]){
-   for(let x=-l+.2;x<=l;x+=1.4)box(m,paint,x,.56,s*(w+.03),.10,1.19,.07);
-   box(m,'fff7c7',q.dir*l,-.7,s*.85,.08,.26,.47);
-   for(const x of [1.5-l,l-1.5]){
-    part(cyl,m,'171e29',x,-1.2,s*(w-.14),.46,.33,.46,0,0,PI/2);
-    part(cyl,m,'919da3',x,-1.2,s*(w+.035),.23,.05,.23,0,0,PI/2);
+  const close=!shadowPass&&Math.abs(q.d-p.d)<85&&Math.abs(q.x)<35;
+  if(q.b.rail)drawTrain(m,q,close);
+  else drawBus(m,q,close);
+  if(q.damage>.15)box(m,'474856',0,-.55,Math.sign(q.vd||1)*-q.width,q.half*q.damage,.55,.19);
+ }
+
+ function drawTrain(m,q,close){
+  const shell='d5e0e6',teal='009aa8',glass='17354a',trim='243347';
+  const cab=q.car===0?q.dir:q.car===2?-q.dir:0;
+  box(m,shell,0,.25,0,11.76,2.69,3.04);
+  box(m,'9baebf',0,1.63,0,11.64,.21,2.68);
+  box(m,trim,0,-1.11,0,11.55,.45,2.48);
+  box(m,glass,0,.52,0,11.8,1.14,3.08);
+  box(m,teal,0,-.32,0,11.8,.34,3.09);
+  for(const end of [-1,1]){
+   box(m,'677c90',3.5*end,1.85,0,2.2,.32,1.86);
+   box(m,'162331',3.85*end,-1.22,0,2.36,.47,2.48);
+   if(end!==cab){
+    box(m,'172331',5.84*end,.18,0,.32,2.89,3.13);
+    if(close)for(const u of [5.74,5.86,5.98])box(m,'45505d',u*end,.18,0,.046,2.92,3.17);
    }
-   if(!rail)box(m,'324654',q.dir*(l-2),0,s*(w+.06),1.05,2.48,.07);
+   for(const side of [-1,1]){
+    const z=side*1.56;
+    box(m,teal,2.68*end,.15,z,1.52,2.55,.055);
+    box(m,trim,2.68*end,.15,z+side*.04,.056,2.55,.035);
+    for(const u of [2.33,3.03])box(m,glass,u*end,.53,z+side*.038,.49,1.08,.035);
+    if(!close)continue;
+    for(const u of [1.72,3.62,5.27]){
+     box(m,shell,u*end,.52,z,.15,1.23,.06);
+    }
+    for(const u of [3.18,4.52]){
+     part(cyl,m,'465665',u*end,-1.17,.93*side,.36,.23,.36,0,0,PI/2);
+     box(m,'788592',u*end,-1.21,side*1.26,.43,.24,.12);
+    }
+    for(const u of [1.65,3.13])box(m,'9cabb7',u*end,-.76,z,2.95,.04,.04);
+   }
   }
-  if(q.damage>.15)box(m,'474856',0,-.55,Math.sign(q.vd||1)*-w,l*q.damage,.55,.19);
+  for(const side of [-1,1]){
+   box(m,shell,0,.52,side*1.55,.14,1.15,.05);
+   if(close)box(m,'7caabb',0,.96,side*1.56,3.24,.065,.04);
+  }
+  if(cab){
+   box(m,teal,cab*5.62,.1,0,.59,2.72,3.14);
+   box(m,trim,cab*5.9,.59,0,.12,1.63,2.82);
+   box(m,'40657c',cab*5.99,.48,0,.07,1.04,2.54,0,.1*cab);
+   box(m,'ffc448',cab*5.97,1.22,0,.04,.12,1.06);
+   box(m,trim,cab*5.98,-.98,0,.36,.25,1);
+   for(const side of [-1,1]){
+    box(m,q.car===0?'fffacf':'fe392e',cab*5.94,-.56,side*1.02,.09,.19,.53);
+    box(m,'ffbd31',cab*5.53,.14,side*1.585,.15,2.47,.04);
+   }
+  }else{
+   // Pantograph and contact shoe above the middle carriage.
+   for(const side of [-.49,.49]){
+    rod(m,trim,[-.95,1.77,side],[.6,2.5,side],.068);
+    rod(m,trim,[.6,2.5,side],[-.44,3.18,side],.06);
+   }
+   box(m,trim,-.44,3.19,0,.27,.1,2.04);
+  }
+ }
+
+ function drawBus(m,q,close){
+  const l=q.half,dir=q.dir,paint='f4a523',glass='1b3345';
+  box(m,paint,0,.04,0,2*l,2.78,2.48);
+  box(m,glass,0,.49,0,2*l+.03,1.42,2.51);
+  box(m,'ffda68',0,-.29,0,2*l+.04,.13,2.53);
+  box(m,'ece9d9',0,1.49,0,2*l,.15,2.46);
+  box(m,'929fab',-dir*1.6,1.7,0,3.1,.32,1.84);
+  box(m,'313e47',0,-1.28,0,2*l+.09,.19,2.49);
+  for(const s of [-1,1]){
+   const z=s*1.27;
+   for(let i=-4;i<=4;i++)box(m,'26313d',i*1.06,.47,z,.095,1.41,.06);
+   for(const u of [3.35,-3.21]){
+    part(cyl,m,'141d25',u*dir,-1.12,z,.53,.29,.53,0,0,PI/2);
+    part(cyl,m,'a9b5c0',u*dir,-1.12,z+s*.15,.27,.045,.27,0,0,PI/2);
+    if(close)part(cyl,m,'364550',u*dir,-1.12,z+s*.18,.13,.046,.13,0,0,PI/2);
+   }
+   for(const u of [4.3,-1.28]){
+    box(m,'202d37',dir*u,.01,z+s*.04,1.11,2.53,.08);
+    for(const k of [-1,1])box(m,'476379',dir*u+k*.25,.12,z+s*.09,.4,2.06,.04);
+   }
+   box(m,'ffedb5',dir*(l+.04),-.91,s*.92,.09,.24,.45);
+   box(m,'fc372a',-dir*(l+.04),-.86,s*.99,.09,.41,.23);
+   if(!close)continue;
+   box(m,'212833',dir*4.86,.65,s*1.48,.19,.48,.16);
+   box(m,'162433',dir*4.86,.87,s*1.36,.09,.06,.33);
+   box(m,'f6edd4',dir*1.35,-.61,z,2.72,.22,.06);
+   box(m,'0e181e',dir*2,.93,z+s*.062,1.55,.39,.05);
+   for(let i=0;i<7;i++)box(m,'ffb931',dir*(1.46+.18*i),.94,z+s*.097,.11,i%3?.19:.1,.025);
+  }
+  box(m,'101d27',dir*(l+.032),1,0,.04,.36,2.15);
+  box(m,'ffd13b',dir*(l+.06),1,0,.04,.12,1.46);
+  box(m,'233342',dir*(l+.04),-.83,0,.05,.35,1.15);
  }
 
  // The same assembly supplies the visible parts, impact points and released debris.
@@ -1085,5 +1224,5 @@ const City = (() => {
   for(const body of wrecks)drawHelicopter(body);
  }
 
- return {base,install,reset,height,platform,deck,wall,roadside,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
+ return {base,install,reset,blast,height,platform,deck,wall,roadside,bikeSurface,rivalJump,rivalLane,cruiserJump,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
 })();
