@@ -4,6 +4,8 @@
 
 Choose **City Circuit** or **Hill Country** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
 
+On either course, brake to a stop and press **F** or tap **Get Off**. Walk with WASD, the arrow keys or the phone controls. Hold Shift to run. On a phone, hold **Run** to run forward and use the arrows to steer. The race continues and your position is measured at the parked bike. Follow the arrow and distance back to it, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
+
 City Circuit runs for 4 km. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 
 For the rooftop route, line up with the blue ramp on the right at 1,400 m. Approach straight at around 150 km/h. Follow the turquoise roof markings, then steer left to return to the avenue.
@@ -20,4 +22,4 @@ Change lanes when a helicopter dives. The final dive starts around 3,820 m. You 
 
 Cars and police cruisers explode after a severe crash or enough accumulated damage. A nearby blast can launch you off your bike and set off other damaged vehicles. The flames mark the wreck and do no further damage.
 
-Keep `index.html` and `city.js` together. Open `index.html` to play locally. GitHub Pages publishes updates from `main` at the same link.
+Open `index.html` to play locally. The current build includes City Circuit directly in that file. GitHub Pages publishes updates from `main` at the same link.
