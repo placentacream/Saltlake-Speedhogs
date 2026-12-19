@@ -1,13 +1,103 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"><title>Saltlake Speedhogs — 3D Moto Racer</title><style>
-*{box-sizing:border-box}html,body{margin:0;overflow:hidden;width:100%;height:100%;background:#111c23;color:#f5f2df;font:16px system-ui,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}#hud{position:absolute;inset:0;pointer-events:none;user-select:none}.shade{position:absolute;inset:0;box-shadow:inset 0 0 90px #1118;background:linear-gradient(180deg,#07132399 0%,transparent 20%,transparent 65%,#0b171b9c 100%)}.top{position:absolute;top:24px;left:26px;right:26px;display:flex;align-items:flex-start;justify-content:space-between;gap:24px}.wordmark{font-weight:950;letter-spacing:-1px;font-size:21px;line-height:1;text-transform:uppercase;font-style:italic;text-shadow:0 2px 8px #000}.wordmark b{color:#f6b331}.meta{font:700 12px system-ui;color:#e1e7e6;letter-spacing:2px;margin-top:7px}.position{text-align:center;min-width:124px}.position .big{font-weight:1000;font-size:46px;font-style:italic;line-height:.9}.position small{font-size:15px;color:#adbab9;font-weight:800;letter-spacing:1px}.route{width:min(300px,35vw);padding:9px 0 0}.route-data{display:flex;justify-content:space-between;font-size:13px;font-weight:750}.bar{height:7px;background:#ffffff31;border-radius:2px;overflow:hidden;margin-top:7px;box-shadow:0 1px 4px #0006}.bar i{display:block;width:0;height:100%;background:#f4b031;transition:width 80ms}.timer{margin-top:8px;font-size:12px;text-align:right;color:#f4e9d7;font-variant-numeric:tabular-nums}.bottom{position:absolute;bottom:24px;left:26px;right:26px;display:flex;align-items:end;justify-content:space-between;gap:18px}.speed{font-size:clamp(43px,7vw,80px);font-weight:1000;letter-spacing:-6px;line-height:.75;font-style:italic;text-shadow:0 2px 12px #0008;font-variant-numeric:tabular-nums}.speed span{display:block;font-size:13px;letter-spacing:3px;margin:13px 0 0 4px;font-style:normal}.meters{width:min(255px,33vw);display:grid;gap:12px}.meterrow{display:flex;justify-content:space-between;font-size:12px;font-weight:850;letter-spacing:1px}.meterrow strong{font-variant-numeric:tabular-nums}.health i{background:#db664c}.boost i{background:#62e6e3}.controls{font-size:12px;color:#f2efe0ba;line-height:1.8;text-align:center;align-self:end}.controls b{color:#fff}.prompt{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-size:22px;font-weight:1000;letter-spacing:1px;font-style:italic;text-align:center;text-shadow:0 3px 9px #000c;color:#ffdb68;opacity:0;transition:opacity .15s;white-space:nowrap}.prompt.show{opacity:1}.nearby{position:absolute;top:34%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;letter-spacing:1.2px;text-shadow:0 1px 5px #000;color:#fff}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#101c26c8,#16293538);z-index:3;padding:20px}.overlay.hidden{display:none}.panel{width:min(540px,93vw);text-align:left;padding:34px 38px;background:linear-gradient(140deg,#101d28ee,#111c22d9);border:1px solid #ffffff25;box-shadow:0 16px 90px #0008;border-left:4px solid #f4b031;backdrop-filter:blur(10px)}.eyebrow{font-size:12px;font-weight:900;letter-spacing:3px;color:#e7b34c}.panel h1{margin:14px 0;font-style:italic;font-size:clamp(38px,7.7vw,76px);font-weight:1000;line-height:.83;letter-spacing:-3px;text-transform:uppercase}.panel h1 span{color:#ffb93d}.panel p{color:#d4dedc;font-size:15px;line-height:1.5;margin:20px 0}.start{cursor:pointer;border:0;background:#f4b031;color:#172022;font:900 18px system-ui;padding:15px 30px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%);min-width:180px;text-transform:uppercase;letter-spacing:.6px}.start:hover{background:#ffd479}.keygrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 15px;font-size:13px;color:#bac8c9;margin:16px 0}.keygrid b{color:#f5f2dd}.touch{position:absolute;bottom:105px;left:12px;right:12px;display:none;justify-content:space-between;pointer-events:none;z-index:2}.touch div{display:flex;gap:6px;align-items:end}.touch button{width:54px;height:54px;border:1px solid #fff5;border-radius:8px;background:#111b249c;color:white;font:900 15px system-ui;pointer-events:auto;touch-action:none}.touch button:active{background:#bc8f36}.touch .tall{height:72px}.actions{position:absolute;right:24px;top:109px;display:flex;gap:8px;z-index:2}.actions button{background:#0c1825a0;border:1px solid #ffffff40;padding:7px 12px;color:#fff;border-radius:3px;cursor:pointer;font:700 12px system-ui}.flash{position:absolute;inset:0;pointer-events:none;background:#e84b3c;opacity:0;mix-blend-mode:screen;transition:opacity .2s}
-@media(pointer:coarse),(max-width:650px){.touch{display:flex}.controls{display:none}.top{top:13px;left:13px;right:13px;gap:8px}.wordmark{font-size:15px}.meta{font-size:9px}.position{min-width:65px}.position .big{font-size:35px}.route-data{font-size:10px}.bottom{bottom:17px;left:16px;right:16px}.meters{width:44vw}.actions{right:13px;top:75px}.panel{padding:24px}.prompt{font-size:18px}.keygrid{font-size:12px}}
-.touch{pointer-events:none}@media(max-width:480px){.actions button{font-size:10px;padding:7px 6px}}#speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover"><title>Saltlake Speedhogs — 3D Moto Racer</title><style>
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;width:100%;height:100%;background:#111c23;color:#f5f2df;font:16px system-ui,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}#hud{position:absolute;inset:0;pointer-events:none;user-select:none}.shade{position:absolute;inset:0;box-shadow:inset 0 0 90px #1118;background:linear-gradient(180deg,#07132399 0%,transparent 20%,transparent 65%,#0b171b9c 100%)}.top{position:absolute;top:24px;left:26px;right:26px;display:flex;align-items:flex-start;justify-content:space-between;gap:24px}.wordmark{font-weight:950;letter-spacing:-1px;font-size:21px;line-height:1;text-transform:uppercase;font-style:italic;text-shadow:0 2px 8px #000}.wordmark b{color:#f6b331}.meta{font:700 12px system-ui;color:#e1e7e6;letter-spacing:2px;margin-top:7px}.position{text-align:center;min-width:124px}.position .big{font-weight:1000;font-size:46px;font-style:italic;line-height:.9}.position small{font-size:15px;color:#adbab9;font-weight:800;letter-spacing:1px}.route{width:min(300px,35vw);padding:9px 0 0}.route-data{display:flex;justify-content:space-between;font-size:13px;font-weight:750}.bar{height:7px;background:#ffffff31;border-radius:2px;overflow:hidden;margin-top:7px;box-shadow:0 1px 4px #0006}.bar i{display:block;width:0;height:100%;background:#f4b031;transition:width 80ms}.timer{margin-top:8px;font-size:12px;text-align:right;color:#f4e9d7;font-variant-numeric:tabular-nums}.bottom{position:absolute;bottom:24px;left:26px;right:26px;display:flex;align-items:end;justify-content:space-between;gap:18px}.speed{font-size:clamp(43px,7vw,80px);font-weight:1000;letter-spacing:-6px;line-height:.75;font-style:italic;text-shadow:0 2px 12px #0008;font-variant-numeric:tabular-nums}.speed span{display:block;font-size:13px;letter-spacing:3px;margin:13px 0 0 4px;font-style:normal}.meters{width:min(255px,33vw);display:grid;gap:12px}.meterrow{display:flex;justify-content:space-between;font-size:12px;font-weight:850;letter-spacing:1px}.meterrow strong{font-variant-numeric:tabular-nums}.health i{background:#db664c}.boost i{background:#62e6e3}.controls{font-size:12px;color:#f2efe0ba;line-height:1.8;text-align:center;align-self:end}.controls b{color:#fff}.prompt{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-size:22px;font-weight:1000;letter-spacing:1px;font-style:italic;text-align:center;text-shadow:0 3px 9px #000c;color:#ffdb68;opacity:0;transition:opacity .15s;white-space:nowrap}.prompt.show{opacity:1}.nearby{position:absolute;top:34%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;letter-spacing:1.2px;text-shadow:0 1px 5px #000;color:#fff}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#101c26c8,#16293538);z-index:3;padding:20px}.overlay.hidden{display:none}.panel{width:min(540px,93vw);text-align:left;padding:34px 38px;background:linear-gradient(140deg,#101d28ee,#111c22d9);border:1px solid #ffffff25;box-shadow:0 16px 90px #0008;border-left:4px solid #f4b031;backdrop-filter:blur(10px)}.eyebrow{font-size:12px;font-weight:900;letter-spacing:3px;color:#e7b34c}.panel h1{margin:14px 0;font-style:italic;font-size:clamp(38px,7.7vw,76px);font-weight:1000;line-height:.83;letter-spacing:-3px;text-transform:uppercase}.panel h1 span{color:#ffb93d}.panel p{color:#d4dedc;font-size:15px;line-height:1.5;margin:20px 0}.start{cursor:pointer;border:0;background:#f4b031;color:#172022;font:900 18px system-ui;padding:15px 30px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%);min-width:180px;text-transform:uppercase;letter-spacing:.6px}.start:hover{background:#ffd479}.keygrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 15px;font-size:13px;color:#bac8c9;margin:16px 0}.keygrid b{color:#f5f2dd}.touch,.phoneHelp{display:none}.actions{position:absolute;right:24px;top:109px;display:flex;gap:8px;z-index:2}.actions button{background:#0c1825a0;border:1px solid #ffffff40;padding:7px 12px;color:#fff;border-radius:3px;cursor:pointer;font:700 12px system-ui}.flash{position:absolute;inset:0;pointer-events:none;background:#e84b3c;opacity:0;mix-blend-mode:screen;transition:opacity .2s}
+button{
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;
+}
+@media (pointer:coarse),(max-width:650px){
+ :root{
+  --left:max(10px,env(safe-area-inset-left));
+  --right:max(10px,env(safe-area-inset-right));
+  --top:max(8px,env(safe-area-inset-top));
+  --base:max(16px,env(safe-area-inset-bottom));
+  --row:clamp(46px,7.4vh,66px);
+  --gap:6px;
+ }
+ .controls,.keygrid,.panel>b{display:none}
+ .overlay{grid-template-rows:minmax(0,1fr);padding:var(--top) var(--right) var(--base) var(--left)}
+ .panel{width:min(100%,540px);max-height:100%;overflow-y:auto;touch-action:pan-y;padding:18px}
+ .panel p{font-size:13px;margin:12px 0}
+ .phoneHelp{display:block;border-top:1px solid #ffffff38;padding-top:10px}
+ .panel .start{min-width:0;padding:12px 18px;font-size:14px}
+ .top,.actions,.bottom,.touch{left:var(--left);right:var(--right)}
+ .top{top:var(--top);gap:5px}
+ .wordmark{font-size:clamp(12px,3.6vw,16px)}
+ .meta{font-size:9px;letter-spacing:.5px;margin-top:4px}
+ .position{min-width:0}
+ .position .big{font-size:28px}
+ .position small{font-size:9px;letter-spacing:0;white-space:nowrap}
+ .route{width:min(30vw,250px);padding:0}
+ .route-data,.timer{font-size:10px}
+ .timer,.bar{margin-top:4px}
+ .actions{pointer-events:none;top:calc(var(--top) + 51px);justify-content:flex-end;gap:4px}
+ .actions button,.actions #editRace{pointer-events:auto;font:800 clamp(10px,2.8vw,12px) system-ui;padding:4px 6px;min-height:36px;border-radius:6px;white-space:nowrap}
+ .shortcut{display:none}
+ .prompt{font-size:clamp(14px,4vw,18px);white-space:normal;width:94%}
+ .nearby{font-size:10px;text-align:center}
+ .touch{position:absolute;bottom:var(--base);display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+ .touch div{
+  display:grid;width:min(47%,174px);gap:var(--gap);
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:var(--row);
+ }
+ .touch button{
+  pointer-events:auto;touch-action:none;min-width:0;padding:0;
+  border:1px solid #fff6;border-radius:10px;background:#101c29bb;
+  color:white;font:850 clamp(10px,2.85vw,13px) system-ui;
+ }
+ .touch .steer::before{content:"";display:block;margin:auto;width:19px;height:22px;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
+ .touch [data-k="d"]::before{transform:rotate(180deg)}
+ .touch .gas{grid-column:2;grid-row:2/4;background:#f4b031e6;color:#172022;border-color:#ffe2a6;font-size:16px}
+ .touch .brake{background:#762f25c9;border-color:#ff947c}
+ .touch .nitro{color:#72dfdc;font-size:15px}
+ .touch button:active,.touch button.held,.touch [aria-pressed=true]{background:#ffcd69;color:#172022;border-color:white}
+ .bottom{bottom:calc(var(--base) + 3 * var(--row) + 2 * var(--gap) + 10px)}
+ .speed{font-size:36px;letter-spacing:-2px}
+ .speed span{font-size:10px;letter-spacing:1px;margin:7px 0 0}
+ .meters{width:min(42vw,190px);gap:5px}
+ .meterrow{font-size:10px;letter-spacing:0}
+ .meters .bar{height:5px;margin-top:2px}
+}
+@media (pointer:coarse) and (orientation:landscape),(max-width:650px) and (orientation:landscape){
+ :root{--row:clamp(44px,14vh,64px)}
+ .panel{padding:12px 18px}
+ .panel h1{font-size:32px;margin:8px 0}
+ .panel h1 br{display:none}
+ .panel h1 span{margin-left:.23em}
+ .panel .phoneHelp{font-size:12px;margin:6px 0;padding-top:6px}
+ .panel p{margin:6px 0}
+ .panel #editMenu{margin-top:4px}
+ .touch div{width:min(33%,246px);grid-template-columns:repeat(3,minmax(0,1fr))}
+ .touch .weapon{grid-column:3;grid-row:1}
+ .touch .pistol{grid-column:3;grid-row:2}
+ .touch .gas{grid-column:3;grid-row:1/3}
+ .touch button{font-size:clamp(10px,1.55vw,13px)}
+ .bottom{bottom:var(--base);flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+ .speed{font-size:28px}
+ .speed span{display:inline-block;margin-left:5px}
+ .meters{width:min(29%,190px)}
+ .prompt{top:calc(var(--top) + 88px);font-size:14px}
+ .nearby{top:calc(var(--top) + 106px)}
+}
+#speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
 <div id="gameVersion" aria-label="Game version 0.3.33" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.33 · LAB 04</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer" id="timer">00:00.0</div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
-<div class="actions"><button id="editRace">EDIT [E]</button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET TO ROAD [R]</button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
-<div class="touch"><div><button data-k="a">◀</button><button data-k="d">▶</button><button data-k="j">L HIT</button><button data-k="k">R HIT</button></div><div><button data-k="n">N₂O</button><button data-k="w">NOSE ↓</button><button data-k="s">BRAKE / ↑</button><button class="tall" data-k="shift">GAS</button></div></div>
-<div class="overlay" id="overlay"><main class="panel"><div class="eyebrow" id="eyebrow">ARCADE MOTO COMBAT</div><h1 id="title">SALTLAKE<br><span>SPEEDHOGS</span></h1><p id="desc">Six riders. Steer through each bend. Press R to return to the road (+3s). Fight your way past rivals, dodge traffic and finish first.</p><b>H switches Lean / Classic steering. Hold Space to vault either end of a car. M cycles fists / machete / spiked bat. G equips / holsters pistol; aim with mouse and left click to fire. Hold W for a front flip or S for a backflip. Release to coast through the rotation. Tap the opposite key to slow it down. A / D spins left or right. Keep holding Shift through jumps. Hanging by one hand? Lean back toward the bike with A/D.</b><div class="keygrid" id="keygrid"><div><b>SHIFT</b> Accelerate</div><div><b>S / ↓</b> Brake</div><div><b>A D / ← →</b> Steer</div><div><b>Tap N</b> Nitro until empty</div><div><b>Left click / J</b> Attack left</div><div><b>Right click / K</b> Attack right</div></div><button class="start" id="start">START RACE</button> <button id="editMenu">LEVEL EDITOR</button></main></div>
+<div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
+<div class="touch">
+ <div>
+  <button class="weapon" data-k="m" aria-label="Cycle melee weapon">WEAPON</button>
+  <button class="pistol" data-k="g" aria-pressed="false">PISTOL</button>
+  <button data-k="j">L HIT</button><button data-k="k">R HIT</button>
+  <button class="steer" data-k="a" aria-label="Steer left"></button>
+  <button class="steer" data-k="d" aria-label="Steer right"></button>
+ </div>
+ <div>
+  <button class="nitro" data-k="n">N₂O</button><button data-k=" ">VAULT</button>
+  <button data-k="w">NOSE ↓</button><button class="brake" data-k="s">BRAKE ↑</button>
+  <button class="gas" data-k="shift">GAS</button>
+ </div>
+</div>
+<div class="overlay" id="overlay"><main class="panel"><div class="eyebrow" id="eyebrow">ARCADE MOTO COMBAT</div><h1 id="title">SALTLAKE<br><span>SPEEDHOGS</span></h1><p id="desc">Six riders. Steer through each bend. Press R to return to the road (+3s). Fight your way past rivals, dodge traffic and finish first.</p><p class="phoneHelp">Hold <b>GAS</b> and steer with the arrows. Tap <b>WEAPON</b> to cycle fists, machete and bat. Hold a hit button to charge, then release. Tap <b>PISTOL</b> and touch a target to shoot. In the air, use <b>NOSE ↓</b> or <b>BRAKE ↑</b> to pitch.</p><b>H switches Lean / Classic steering. Hold Space to vault either end of a car. M cycles fists / machete / spiked bat. G equips / holsters pistol; aim with mouse and left click to fire. Hold W for a front flip or S for a backflip. Release to coast through the rotation. Tap the opposite key to slow it down. A / D spins left or right. Keep holding Shift through jumps. Hanging by one hand? Lean back toward the bike with A/D.</b><div class="keygrid" id="keygrid"><div><b>SHIFT</b> Accelerate</div><div><b>S / ↓</b> Brake</div><div><b>A D / ← →</b> Steer</div><div><b>Tap N</b> Nitro until empty</div><div><b>Left click / J</b> Attack left</div><div><b>Right click / K</b> Attack right</div></div><button class="start" id="start">START RACE</button> <button id="editMenu">LEVEL EDITOR</button></main></div>
 <style>
 .overlay{overflow:auto}.panel{max-height:95vh;overflow:auto}
 #studio{position:fixed;inset:0;z-index:999;background:#101b21;color:#edead7;overflow:auto;padding:10px 18px;font:15px system-ui;touch-action:pan-y}
@@ -15175,7 +15265,7 @@ function fresh(){stones.clear();sceneryBodies.clear();resetProps();broken.clear(
  for(let r of [p,...rivals]){r.alt=hill(r.d);r.pitch=roadPitch(r.d);r.vy=0;r.vx=0;r.grounded=true;r.airtime=0;r.susp=0;r.suspV=0;r.leanV=0;r.wipeout=0;r.fallSide=1;r.fallAngle=0;r.fallV=0;r.steer=0;r.frontOmega=0;r.rearOmega=0;r.frontSpin=0;r.rearSpin=0;r.frontTravel=0;r.rearTravel=0;r.frontTravelV=0;r.rearTravelV=0;r.normalAccel=0;r.load=1}
  if(course?.city)City.reset();
  for(let t of traffic){t.targetV=t.v;t.vx=0;t.odometer=0}
- resetHeading();particles=[];elapsed=0;knockouts=0;camX=center(0);camY=hill(-8)+3.5;lookY=hill(13)+1.1;crash=hitCooldown=attackCooldown=notice=0;boosting=false;keys.clear();updateHud()}
+ resetHeading();particles=[];elapsed=0;knockouts=0;camX=center(0);camY=hill(-8)+3.5;lookY=hill(13)+1.1;crash=hitCooldown=attackCooldown=notice=0;boosting=false;clearInputs();syncPistol();updateHud()}
 function noticeText(t){$('prompt').textContent=t;$('prompt').classList.add('show');notice=1.25}
 
 function hit(dmg,t,slow=1,impulse=0){if(wreck||hitCooldown>0||mode!=='race')return;p.health=Math.max(0,p.health-dmg);p.speed*=slow;p.vx+=impulse;p.side+=impulse;p.spinRate+=impulse*.06;hitCooldown=.65;crash=.22;p.susp=.07;
@@ -15198,7 +15288,7 @@ function updateHud(){let label=$('spring');label.style.display=mode==='race'&&!w
  if(mode==='race'&&!wreck&&p.body?.hanging){
  label.style.display='block';label.textContent=p.body.hangSide>0?'A / ←  PULL LEFT':'D / →  PULL RIGHT'
  }$('speed').innerHTML=Math.round(Math.hypot(p.speed,p.side)*3.6)+'<span>KM/H</span>';$('rank').textContent=rank();$('distance').textContent=Math.min(length,Math.floor(p.d)).toLocaleString()+' m';$('track').style.width=clamp(p.d/length*100,0,100)+'%';$('hp').style.width=p.health+'%';$('hptext').textContent=Math.ceil(p.health)+'%';$('nitro').style.width=p.nitro+'%';$('nitrotext').textContent=Math.ceil(p.nitro)+'%';$('timer').textContent=Math.floor(elapsed/60).toString().padStart(2,'0')+':'+(elapsed%60).toFixed(1).padStart(4,'0');let rival=rivals.find(r=>!r.dead&&Math.abs(r.d-p.d)<.75&&Math.abs(r.x-p.x)<1.45&&Math.abs(r.x-p.x)>.25);$('nearby').textContent=rival&&mode==='race'?rival.name+'  •  STRIKE '+(rival.x<p.x?'LEFT [J]':'RIGHT [K]'):''}
-function finish(){$('speech').style.display='none';if(mode!=='race')return;mode='finished';$('eyebrow').textContent='RACE COMPLETE';$('title').innerHTML='FINISH<br><span>'+['','1ST','2ND','3RD','4TH','5TH','6TH'][rank()]+'</span>';$('desc').textContent='Race time '+elapsed.toFixed(1)+' seconds  ·  '+knockouts+' KO'+(knockouts===1?'':'s')+'  ·  '+Math.round(p.health)+'% condition.';$('start').textContent='RACE AGAIN';$('overlay').classList.remove('hidden');$('pause').textContent='PAUSE';boosting=false;keys.clear()}
+function finish(){$('speech').style.display='none';if(mode!=='race')return;mode='finished';$('eyebrow').textContent='RACE COMPLETE';$('title').innerHTML='FINISH<br><span>'+['','1ST','2ND','3RD','4TH','5TH','6TH'][rank()]+'</span>';$('desc').textContent='Race time '+elapsed.toFixed(1)+' seconds  ·  '+knockouts+' KO'+(knockouts===1?'':'s')+'  ·  '+Math.round(p.health)+'% condition.';$('start').textContent='RACE AGAIN';$('overlay').classList.remove('hidden');$('pause').textContent='PAUSE';boosting=false;clearInputs()}
 
 function emitParticles(r,count,sparks){for(let i=0;i<count;i++){if(particles.length>110)particles.shift();let life=sparks?.20+Math.random()*.32:.32+Math.random()*.45;particles.push({x:center(r.d)+r.x+(Math.random()-.5)*.42,y:hill(r.d)+.18,z:-r.d+.9,dx:(Math.random()-.5)*(sparks?10:4)+(r.vx||0)*.5,dy:(sparks?2.5:1.0)+Math.random()*2.8,dz:2+Math.random()*(sparks?13:5)-r.speed*.22,life,max:life,sparks,size:sparks?.045+Math.random()*.035:.10+Math.random()*.11})}}
 const BIKE_MASS=245,WHEEL_RADIUS=.43,WHEEL_INERTIA=1.8,WHEELBASE=1.60;
@@ -16369,7 +16459,7 @@ function updateAudio(){
 window.addEventListener('pointerdown',()=>{if(sound&&(!audio||audio.state!=='running'))audioInit()});
 window.addEventListener('keydown',()=>{if(sound&&(!audio||audio.state!=='running'))audioInit()});
 function startRace(){fresh();mode='race';$('start').hidden=false;$('overlay').classList.add('hidden');$('pause').textContent='PAUSE';$('prompt').classList.remove('show');noticeText('GO!');if(sound)audioInit();canvas.focus()}
-function togglePause(){if(mode==='race'){mode='paused';keys.clear();$('eyebrow').textContent='BREAK TIME';$('title').innerHTML='RACE<br><span>PAUSED</span>';$('desc').textContent='Take a breather. Your position and bike are safe.';$('start').textContent='RESUME';$('overlay').classList.remove('hidden');$('pause').textContent='RESUME'}else if(mode==='paused'){mode='race';$('overlay').classList.add('hidden');$('pause').textContent='PAUSE';canvas.focus()}}
+function togglePause(){if(mode==='race'){mode='paused';clearInputs();$('eyebrow').textContent='BREAK TIME';$('title').innerHTML='RACE<br><span>PAUSED</span>';$('desc').textContent='Take a breather. Your position and bike are safe.';$('start').textContent='RESUME';$('overlay').classList.remove('hidden');$('pause').textContent='RESUME'}else if(mode==='paused'){mode='race';$('overlay').classList.add('hidden');$('pause').textContent='PAUSE';canvas.focus()}}
 $('start').addEventListener('click',()=>{if(mode==='paused')togglePause();else startRace()});
 $('pause').addEventListener('click',togglePause);$('sound').addEventListener('click',()=>{sound=!sound;if(sound)audioInit();$('sound').textContent=sound?'SOUND ON':'SOUND OFF'});
 let gunMatrix=null,gunEye=null,mouseAim=[.5,.5],shotLine=null;
@@ -16487,15 +16577,55 @@ function fireGun(e){
 const accepted=['n','g','m','h','shift','r','w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','j','k','escape','p'];
 function keyDown(k){if(!keys.has(k)){
  if(k==='n'&&mode==='race'&&!wreck&&p.nitro>0)boosting=true;
- if(k==='g'){p.gun=!p.gun;noticeText(p.gun?'PISTOL — AIM WITH MOUSE':'PISTOL HOLSTERED')}if(k==='m'){p.gun=false;let w=p.bat?0:p.machete?2:1;p.machete=w===1;p.bat=w===2;noticeText(p.bat?'SPIKED BAT':p.machete?'MACHETE':'FISTS')}if(k==='h')switchHandling();if(k==='r')returnToRoad();if(k==='j')beginStrike(-1);if(k==='k')beginStrike(1);if((k==='escape'||k==='p')&&(mode==='race'||mode==='paused'))togglePause()}keys.add(k)}
+ if(k==='g'){
+  p.gun=!p.gun;
+  syncPistol();
+  noticeText(p.gun?(matchMedia('(pointer:coarse)').matches?'TAP TARGET TO FIRE':'PISTOL — AIM WITH MOUSE'):'PISTOL HOLSTERED')
+ }
+ if(k==='m'){p.gun=false;syncPistol();let w=p.bat?0:p.machete?2:1;p.machete=w===1;p.bat=w===2;noticeText(p.bat?'SPIKED BAT':p.machete?'MACHETE':'FISTS')}if(k==='h')switchHandling();if(k==='r')returnToRoad();if(k==='j')beginStrike(-1);if(k==='k')beginStrike(1);if((k==='escape'||k==='p')&&(mode==='race'||mode==='paused'))togglePause()}keys.add(k)}
 $('resetRoad').addEventListener('click',e=>{returnToRoad();e.currentTarget.blur()});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
+// A second finger can fire while the first holds Gas. Suppress the synthetic mouse shot.
+canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&mode==='race'&&p.gun){
+  e.preventDefault();
+  fireGun(e);
+ }
+});
 canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else beginStrike(e.button===0?-1:1)}});
 window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.button===0?-1:1)});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
-window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();p.chargeSide=0;});
-document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyDown(k)});for(let evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,()=>releaseKey(k))});
+window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);
+const touchPad=document.querySelector('.touch');
+const pistolButton=touchPad.querySelector('[data-k="g"]');
+function syncPistol(){pistolButton.setAttribute('aria-pressed',String(!!p.gun))}
+for(const area of [touchPad,document.querySelector('.actions')]){
+ for(const type of ['contextmenu','selectstart'])area.addEventListener(type,e=>e.preventDefault());
+}
+const heldPointers=new Map();
+for(const button of touchPad.querySelectorAll('[data-k]')){
+ const key=button.dataset.k;
+ button.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  button.setPointerCapture(e.pointerId);
+  heldPointers.set(e.pointerId,button);
+  button.classList.add('held');
+  keyDown(key);
+ });
+ function release(e){
+  if(!heldPointers.delete(e.pointerId)||[...heldPointers.values()].includes(button))return;
+  button.classList.remove('held');
+  releaseKey(key);
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,release);
+}
+function clearInputs(){
+ keys.clear();
+ p.chargeSide=0;
+ for(const button of heldPointers.values())button.classList.remove('held');
+ heldPointers.clear();
+}
 let recovering=false;
 function loop(t){
  requestAnimationFrame(loop);
@@ -16516,7 +16646,7 @@ function loop(t){
  noticeText('RECOVERED · NO PENALTY');notice=2;
  return
  }
- mode='fault';keys.clear();
+ mode='fault';clearInputs();
  $('eyebrow').textContent='RACE INTERRUPTED';
  $('title').textContent='RESTART';
  $('desc').textContent=String(err.message||err);
@@ -16541,12 +16671,12 @@ function validateEd(o){
 }
 function openEditor(){
  if(mode==='editor')return;
- priorMode=mode;mode='editor';keys.clear();updateAudio();
+ priorMode=mode;mode='editor';clearInputs();updateAudio();
  draft=copyEd(course?.city?City.base:course||originalCourse);cursor=clamp(lastMarker??Math.round(p.d),0,draft.distance);
   historyEd=[];futureEd=[];selected=draft.items.find(a=>a.d===cursor)||null;drag=null;offset=cursor-100;
  $('studio').hidden=false;enter3();setTool('move');syncEd()
 }
-function closeEditor(){leave3();drag=null;$('studio').hidden=true;mode=priorMode;keys.clear();lastTime=performance.now();if(mode==='race')canvas.focus()}
+function closeEditor(){leave3();drag=null;$('studio').hidden=true;mode=priorMode;clearInputs();lastTime=performance.now();if(mode==='race')canvas.focus()}
 $('editMenu').onclick=$('editRace').onclick=openEditor;$('cancelEdit').onclick=closeEditor;
 function rememberEd(){historyEd.push(copyEd(draft));if(historyEd.length>80)historyEd.shift();futureEd=[]}
 function restoreEd(stack,other){if(!stack.length)return;other.push(draft);draft=stack.pop();selected=null;syncEd()}
