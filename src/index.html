@@ -7,10 +7,11 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover"
     />
     <title>Saltlake Speedhogs — 3D Moto Racer</title>
+    <link rel="icon" href="data:," />
     <!--styles-->
   </head>
-  <body>
-    <canvas id="game"></canvas>
+  <body data-view="menu">
+    <canvas id="game" tabindex="-1"></canvas>
     <div
       id="gameVersion"
       aria-label="Game version 0.3.68"
@@ -28,7 +29,7 @@
         text-shadow: 0 1px 3px #000;
       "
     >
-      v0.3.68 · CITY TEST
+      v0.3.68
     </div>
     <div class="flash" id="flash"></div>
     <div id="hud">
@@ -108,41 +109,112 @@
         <button class="gas" data-k="shift">GAS</button>
       </div>
     </div>
-    <div class="overlay" id="overlay">
-      <main class="panel">
-        <div class="eyebrow" id="eyebrow">ARCADE MOTO COMBAT</div>
-        <h1 id="title">SALTLAKE<br /><span>SPEEDHOGS</span></h1>
-        <p id="desc">
-          Six riders. Steer through each bend. Press R to return to the road (+3s). Fight your way past
-          rivals, dodge traffic and finish first.
-        </p>
-        <p class="phoneHelp">
-          Hold <b>GAS</b> and steer with the arrows. Stop and tap <b>GET OFF</b>. Use the arrows to turn and
-          look around. Hold <b>FORWARD</b> or <b>RUN</b> to move. Tap <b>GET IN</b> by a stopped car or
-          <b>GET ON</b> by your bike. Tap <b>WEAPON</b> to cycle fists, machete and bat. Hold a hit button to
-          charge, then release. Tap <b>PISTOL</b> and touch a target to shoot. In the air, use
-          <b>NOSE ↓</b> or <b>BRAKE ↑</b> to pitch.
-        </p>
-        <b
-          >Stop and press F to get off. Turn with A/D or ←/→ and walk with W/S or ↑/↓. Press F beside the bike
-          or a stopped car to ride or drive. H switches Lean / Classic steering. Hold Space to vault either
-          end of a car. M cycles fists / machete / spiked bat. G equips / holsters pistol; aim with mouse and
-          left click to fire. Hold W for a front flip or S for a backflip. Release to coast through the
-          rotation. Tap the opposite key to slow it down. A / D spins left or right. Keep holding Shift
-          through jumps. Hanging by one hand? Lean back toward the bike with A/D.</b
-        >
-        <div class="keygrid" id="keygrid">
-          <div><b>SHIFT</b> Accelerate</div>
-          <div><b>S / ↓</b> Brake</div>
-          <div><b>A D / ← →</b> Steer</div>
-          <div><b>Tap N</b> Nitro until empty</div>
-          <div><b>Left click / J</b> Attack left</div>
-          <div><b>Right click / K</b> Attack right</div>
-        </div>
-        <button class="start" id="start">START RACE</button> <button id="editMenu">LEVEL EDITOR</button>
-      </main>
+    <main id="arcade" aria-label="Saltlake Speedhogs">
+      <canvas aria-hidden="true" id="chase"></canvas>
+      <div id="rush" aria-hidden="true"></div>
+      <button id="skip" aria-label="Skip intro" hidden>Skip <span>»</span></button>
+      <div class="wash"></div>
+      <div id="home">
+        <h1 id="logo" aria-label="Saltlake Speedhogs"></h1>
+        <nav id="choices" aria-label="Main menu">
+          <button class="pick active" data-go="courses">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 2h2v20H3zM6 3h16v13H6z" fill="currentColor" />
+              <path
+                d="M6 3h4v4H6zm8 0h4v4h-4zm-4 4h4v5h-4zm8 0h4v5h-4zM6 12h4v4H6zm8 0h4v4h-4z"
+                fill="var(--paper)"
+              />
+            </svg>
+            <span>Start race</span><i></i>
+          </button>
+          <button class="pick" id="editMenu">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 5h5M4 12h5M4 19h5M2 5h.2M2 12h.2M2 19h.2" stroke-width="2.5" />
+              <path fill="currentColor" stroke="none" d="M9 19l1-5L19 3l4 3-9 12zM20 2l1-1 4 3-1 1z" />
+            </svg>
+            <span>Course editor</span><i></i>
+          </button>
+          <button class="pick" data-go="controls">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M7 5c-2.9 0-4 3-5 8s-.6 7 1.6 7c1.6 0 4.5-4 4.5-4h7.8s3 4 4.6 4c2.1 0 2.5-2 1.5-7s-2.1-8-5-8zM5.5 10.5h5M8 8v5m7-2h.3m2.5-2h.3"
+              />
+            </svg>
+            <span>Controls</span><i></i>
+          </button>
+          <button class="pick" data-go="options">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M9.5 2h5l.5 2.7 2 .9 2.35-1.3 2.4 4.1-2.1 1.9v3.4l2.1 1.9-2.4 4.1-2.35-1.3-2 .9-.5 2.7h-5L9 19.3l-2-.9-2.35 1.3-2.4-4.1 2.1-1.9v-3.4l-2.1-1.9 2.4-4.1L7 5.6l2-.9z"
+              />
+              <circle cx="12" cy="12" r="3.5" />
+            </svg>
+            <span>Options</span><i></i>
+          </button>
+        </nav>
+      </div>
+      <div id="instructions" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+        <span><kbd>Enter</kbd> Select</span>
+      </div>
+      <div class="edition" aria-label="Version 0.3.68"><i></i> V0.3.68</div>
+      <button id="speaker" aria-label="Mute sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" stroke="none" d="M2 9H6L12 4V20L6 15H2Z" />
+          <path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14" />
+          <path class="off" d="M16 9l6 6m-6 0 6-6" />
+        </svg>
+      </button>
+      <div id="subscreen" hidden>
+        <section id="courses" class="sheet" aria-labelledby="courseTitleMenu" hidden>
+          <h2 id="courseTitleMenu">Select <em>course</em></h2>
+          <div class="tracks">
+            <button class="course-card" data-route="city">
+              <span class="poster" id="cityArt"></span><strong>City Circuit</strong><span>4 km</span>
+              <p>Cross traffic, rooftop jumps and police chases.</p>
+            </button>
+            <button class="course-card" data-route="hills">
+              <span class="poster" id="hillArt"></span><strong>Hill Country</strong><span>3 km</span>
+              <p>Cliffside bends, open roads and long jumps.</p>
+            </button>
+          </div>
+          <div class="race-tips">
+            <b>Shift</b> Accelerate &nbsp; <b>A / D</b> Steer &nbsp; <b>S</b> Brake &nbsp; <b>N</b> Nitro
+          </div>
+        </section>
+        <section id="options" class="sheet" aria-labelledby="optionTitle" hidden>
+          <h2 id="optionTitle">Options</h2>
+          <button data-setting="sound">Sound <b>On</b></button>
+          <button data-setting="leanMode">Steering <b>Lean</b></button>
+          <button data-setting="motion">Title motion <b>On</b></button>
+          <button id="replay">Replay intro <b>»</b></button>
+        </section>
+        <section class="sheet" id="controls" aria-labelledby="controlsTitle" hidden>
+          <h2 id="controlsTitle">Controls</h2>
+          <div class="tabs">
+            <button data-tab="ride">Bike</button><button data-tab="walk">On foot</button
+            ><button data-tab="drive">Car</button><button data-tab="fight">Combat</button>
+          </div>
+          <dl id="guide"></dl>
+          <p id="hint"></p>
+        </section>
+        <button id="backHome">
+          <svg viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4 12h16" /></svg> Back
+        </button>
+      </div>
+      <div id="loading" role="status" hidden>Starting engines…</div>
+      <div id="loadError" role="alert" hidden></div>
+    </main>
+    <div class="overlay hidden" id="overlay">
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="title">
+        <div class="eyebrow" id="eyebrow">Saltlake Speedhogs</div>
+        <h1 id="title">Race paused</h1>
+        <p id="desc"></p>
+        <button class="start" id="start">Resume</button>
+        <button id="pauseControls">Controls</button>
+        <button id="toTitle">Main menu</button>
+      </section>
     </div>
-
     <div id="studio" hidden>
       <article>
         <header>

@@ -196,80 +196,7 @@ canvas {
   text-shadow: 0 1px 5px #000;
   color: #fff;
 }
-.overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(90deg, #101c26c8, #16293538);
-  z-index: 3;
-  padding: 20px;
-}
-.overlay.hidden {
-  display: none;
-}
-.panel {
-  width: min(540px, 93vw);
-  text-align: left;
-  padding: 34px 38px;
-  background: linear-gradient(140deg, #101d28ee, #111c22d9);
-  border: 1px solid #ffffff25;
-  box-shadow: 0 16px 90px #0008;
-  border-left: 4px solid #f4b031;
-  backdrop-filter: blur(10px);
-}
-.eyebrow {
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 3px;
-  color: #e7b34c;
-}
-.panel h1 {
-  margin: 14px 0;
-  font-style: italic;
-  font-size: clamp(38px, 7.7vw, 76px);
-  font-weight: 1000;
-  line-height: 0.83;
-  letter-spacing: -3px;
-  text-transform: uppercase;
-}
-.panel h1 span {
-  color: #ffb93d;
-}
-.panel p {
-  color: #d4dedc;
-  font-size: 15px;
-  line-height: 1.5;
-  margin: 20px 0;
-}
-.start {
-  cursor: pointer;
-  border: 0;
-  background: #f4b031;
-  color: #172022;
-  font: 900 18px system-ui;
-  padding: 15px 30px;
-  clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
-  min-width: 180px;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-}
-.start:hover {
-  background: #ffd479;
-}
-.keygrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 15px;
-  font-size: 13px;
-  color: #bac8c9;
-  margin: 16px 0;
-}
-.keygrid b {
-  color: #f5f2dd;
-}
-.touch,
-.phoneHelp {
+.touch {
   display: none;
 }
 .actions {
@@ -313,35 +240,8 @@ button {
     --row: clamp(46px, 7.4vh, 66px);
     --gap: 6px;
   }
-  .controls,
-  .keygrid,
-  .panel > b {
+  .controls {
     display: none;
-  }
-  .overlay {
-    grid-template-rows: minmax(0, 1fr);
-    padding: var(--top) var(--right) var(--base) var(--left);
-  }
-  .panel {
-    width: min(100%, 540px);
-    max-height: 100%;
-    overflow-y: auto;
-    touch-action: pan-y;
-    padding: 18px;
-  }
-  .panel p {
-    font-size: 13px;
-    margin: 12px 0;
-  }
-  .phoneHelp {
-    display: block;
-    border-top: 1px solid #ffffff38;
-    padding-top: 10px;
-  }
-  .panel .start {
-    min-width: 0;
-    padding: 12px 18px;
-    font-size: 14px;
   }
   .top,
   .actions,
@@ -501,30 +401,6 @@ button {
 @media (pointer: coarse) and (orientation: landscape), (max-width: 650px) and (orientation: landscape) {
   :root {
     --row: clamp(44px, 14vh, 64px);
-  }
-  .panel {
-    padding: 12px 18px;
-  }
-  .panel h1 {
-    font-size: 32px;
-    margin: 8px 0;
-  }
-  .panel h1 br {
-    display: none;
-  }
-  .panel h1 span {
-    margin-left: 0.23em;
-  }
-  .panel .phoneHelp {
-    font-size: 12px;
-    margin: 6px 0;
-    padding-top: 6px;
-  }
-  .panel p {
-    margin: 6px 0;
-  }
-  .panel #editMenu {
-    margin-top: 4px;
   }
   .touch div {
     width: min(33%, 246px);
@@ -706,13 +582,6 @@ button {
   color: #fff;
 }
 
-.overlay {
-  overflow: auto;
-}
-.panel {
-  max-height: 95vh;
-  overflow: auto;
-}
 #studio {
   position: fixed;
   inset: 0;
@@ -752,7 +621,6 @@ button {
 }
 #studio button,
 #editRace,
-#editMenu,
 #studio select,
 #studio input {
   font: 700 14px system-ui;
@@ -782,7 +650,6 @@ button {
 }
 #studio .active,
 #studio button:hover,
-#editMenu:hover,
 #studio .go {
   background: #ffb443;
   color: #162029;
@@ -811,9 +678,6 @@ button {
 #studio small {
   color: #b8ccce;
   font-size: 13px;
-}
-#editMenu {
-  margin-top: 10px;
 }
 #studio footer {
   justify-content: space-between;

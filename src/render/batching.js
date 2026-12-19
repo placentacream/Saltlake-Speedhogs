@@ -1,24 +1,19 @@
-import { an, ap, gl, program, uc, umat } from './context.js';
+import { an, ap, gl, program, riderUV, uc, umat } from './context.js';
 import { graphics, track } from '../state.js';
-import { cube, cyl, draw, outside, rgb, sphere } from './mesh.js';
+import { cube, cyl, materialFor, rgb, rock, sphere } from './mesh.js';
 
 const instanceExt = gl.getExtension('ANGLE_instanced_arrays');
 const instanceSlot = gl.getAttribLocation(program, 'partMatrix'),
   instanceFlag = gl.getUniformLocation(program, 'useParts');
 const instanceBuffer = gl.createBuffer(),
   partGroups = new Map();
-function queuePart(g, m, col) {
-  if (
-    !instanceExt ||
-    graphics.shadowPass ||
-    track.path3 ||
-    graphics.capture ||
-    !(g === cube || g === sphere || g === cyl) ||
-    ['818b98', '9babae', 'fff0a2', 'ffc262', 'ff8c24', '383e45', '8d8068', 'a79771'].includes(col)
-  )
-    return draw(g, m, col);
-  if (graphics.clipPlanes && outside(m)) return;
-  const key = (g === cube ? 'b' : g === sphere ? 's' : 'c') + col;
+
+// Repeated opaque primitives can share a draw call. Depth-only rendering
+// needs just one batch per shape, irrespective of its surface colour.
+function enqueue(g, m, col) {
+  const shape = g === cube ? 'box' : g === sphere ? 'ball' : g === cyl ? 'tube' : g === rock ? 'rock' : null;
+  if (!shape) return false;
+  const key = shape + (graphics.shadowPass ? 'depth' : col);
   let batch = partGroups.get(key);
   if (!batch) {
     batch = { g, col, count: 0, data: new Float32Array(128) };
@@ -30,16 +25,19 @@ function queuePart(g, m, col) {
     batch.data = a;
   }
   batch.data.set(m, batch.count++ * 16);
+  return true;
 }
 function flushParts() {
-  if (!instanceExt || graphics.shadowPass || !partGroups.size) return;
+  if (!instanceExt || !partGroups.size) return;
+  const depth = graphics.shadowPass;
+  const flag = depth ? graphics.shadow.instanceFlag : instanceFlag;
   let enabled = false;
   for (const batch of partGroups.values()) {
     const { count, g, data, col } = batch;
     if (!count) continue;
     if (!enabled) {
-      gl.uniform1i(instanceFlag, 1);
-      gl.uniform1f(umat, 0);
+      gl.uniform1i(flag, 1);
+      gl.disableVertexAttribArray(riderUV);
       gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
       for (let i = 0; i < 4; i++) {
         gl.enableVertexAttribArray(instanceSlot + i);
@@ -50,8 +48,11 @@ function flushParts() {
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
     gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 24, 0);
-    gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 24, 12);
-    gl.uniform3fv(uc, rgb(col));
+    if (!depth) {
+      gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 24, 12);
+      gl.uniform3fv(uc, rgb(col));
+      gl.uniform1f(umat, materialFor(g, col));
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * 16), gl.STREAM_DRAW);
     instanceExt.drawArraysInstancedANGLE(gl.TRIANGLES, 0, g.n, count);
@@ -62,9 +63,21 @@ function flushParts() {
       instanceExt.vertexAttribDivisorANGLE(instanceSlot + i, 0);
       gl.disableVertexAttribArray(instanceSlot + i);
     }
-    gl.uniform1i(instanceFlag, 0);
+    gl.uniform1i(flag, 0);
     graphics.bound = null;
   }
 }
 
-export { flushParts, queuePart };
+// Only whole, opaque passes may defer their draws. Custom paths need
+// per-instance bending and the editor can capture geometry for later.
+export function batchParts(drawParts) {
+  if (!instanceExt || track.path3 || graphics.capture || graphics.batch) return drawParts();
+  graphics.batch = enqueue;
+  try {
+    drawParts();
+    flushParts();
+  } finally {
+    graphics.batch = null;
+    for (const batch of partGroups.values()) batch.count = 0;
+  }
+}

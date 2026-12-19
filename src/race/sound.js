@@ -1,3 +1,4 @@
+import { soundContext } from '../audio.js';
 import { $ } from '../render/context.js';
 import { clamp } from '../math.js';
 import { race } from '../state.js';
@@ -37,7 +38,7 @@ let rumble,
 function audioInit() {
   try {
     if (!audio) {
-      audio = new (window.AudioContext || window.webkitAudioContext)();
+      audio = soundContext();
       mix = audio.createGain();
       mix.gain.value = 0.7;
       let limiter = audio.createDynamicsCompressor();
@@ -314,11 +315,10 @@ function updateAudio() {
   );
 }
 
-window.addEventListener('pointerdown', () => {
-  if (race.sound && (!audio || audio.state !== 'running')) audioInit();
-});
-window.addEventListener('keydown', () => {
-  if (race.sound && (!audio || audio.state !== 'running')) audioInit();
-});
+function resumeRaceSound() {
+  if (race.mode === 'race' && race.sound && (!audio || audio.state !== 'running')) audioInit();
+}
+window.addEventListener('pointerdown', resumeRaceSound);
+window.addEventListener('keydown', resumeRaceSound);
 
 export { audio, audioInit, crashAudio, impactBuffers, impactVoice, metal, noiseBuffer, thump, updateAudio };

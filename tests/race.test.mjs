@@ -26,7 +26,7 @@ test('stock races preserve acceleration, steering drift and health', async (t) =
   const { page, assertClean } = await gamePage(browser, { manual: true });
   assertClean();
   for (const [course, expected] of Object.entries(traces)) {
-    await page.getByText('Race ' + course, { exact: true }).evaluate((el) => el.click());
+    await page.evaluate((id) => window.menuTest.launch(id), course === 'City Circuit' ? 'city' : 'hills');
     await page.keyboard.down('Shift');
     const actual = await page.evaluate(() => {
       const { race, update } = window.playtest;

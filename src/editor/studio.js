@@ -57,8 +57,9 @@ function closeEditor() {
   clearInputs();
   race.lastTime = performance.now();
   if (race.mode === 'race') canvas.focus();
+  if (race.mode === 'menu') window.dispatchEvent(new Event('titlemenu'));
 }
-$('editMenu').onclick = $('editRace').onclick = openEditor;
+$('editRace').onclick = openEditor;
 $('cancelEdit').onclick = closeEditor;
 function rememberEd() {
   historyEd.push(copyEd(draft));
@@ -495,7 +496,11 @@ function rayEd(e) {
 function hitEd(e) {
   if (!edView) return null;
   let dir = rayEd(e),
-    at = (t) => unbend(edEye.map((v, i) => v + t * dir[i]));
+    at = (t) =>
+      unbend(
+        edEye.map((v, i) => v + t * dir[i]),
+        studioState.edFocus
+      );
   function gap(t) {
     let [x, y, z] = at(t);
     return y - contactHeight(x, -z);

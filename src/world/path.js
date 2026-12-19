@@ -95,10 +95,10 @@ function localPoint(v, d) {
     z = v[2] - a.z;
   return [x * Math.cos(a.h) + z * Math.sin(a.h), v[1], -d + z * Math.cos(a.h) - x * Math.sin(a.h)];
 }
-function unbend(v) {
+function unbend(v, focus) {
   if (!track.path3) return v;
-  let a = pathAt(studioState.edFocus),
-    z = v[2] + studioState.edFocus;
+  let a = pathAt(focus),
+    z = v[2] + focus;
   let x = a.x + v[0] * Math.cos(a.h) - z * Math.sin(a.h),
     w = a.z + v[0] * Math.sin(a.h) + z * Math.cos(a.h),
     d = -v[2];

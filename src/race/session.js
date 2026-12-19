@@ -1,7 +1,7 @@
 import { City } from '../world/city.js';
 import { $, canvas, gl } from '../render/context.js';
 import { graphics, race, track } from '../state.js';
-import { center, hill, originalCourse, rand } from '../world/terrain.js';
+import { hill, originalCourse, rand } from '../world/terrain.js';
 import { bloodSkids, broken, groundShots, scorchMarks, stones, tracks } from '../world/scenery.js';
 import { entries, initSuspension, palette } from './rivals.js';
 import { pools } from '../render/marks.js';
@@ -11,13 +11,12 @@ import { resetHeading } from '../physics/suspension.js';
 import { sceneryBodies } from '../physics/contact.js';
 import { parkedCar } from './driving.js';
 import { updateMountButton, walkingUI } from './walking.js';
-import { audioInit } from './sound.js';
+import { audioInit, updateAudio } from './sound.js';
 import { fires } from './explosions.js';
 import { clearInputs, syncPistol } from './input.js';
 import { resetProps } from '../editor/studio.js';
 
 const keys = new Set();
-let camX = 0;
 function fresh() {
   race.driven = race.parkedBike = race.foot = null;
   fires.length = 0;
@@ -106,7 +105,6 @@ function fresh() {
   race.particles = [];
   race.elapsed = 0;
   race.knockouts = 0;
-  camX = center(0);
   graphics.camY = hill(-8) + 3.5;
   graphics.lookY = hill(13) + 1.1;
   race.crash = race.hitCooldown = race.attackCooldown = race.notice = 0;
@@ -120,6 +118,7 @@ function fresh() {
 function startRace() {
   fresh();
   race.mode = 'race';
+  race.lastTime = performance.now();
   $('start').hidden = false;
   $('overlay').classList.add('hidden');
   $('pause').textContent = 'PAUSE';
@@ -133,14 +132,17 @@ function togglePause() {
   if (race.mode === 'race') {
     race.mode = 'paused';
     clearInputs();
-    $('eyebrow').textContent = 'BREAK TIME';
-    $('title').innerHTML = 'RACE<br><span>PAUSED</span>';
-    $('desc').textContent = 'Take a breather. Your position and bike are safe.';
+    updateAudio();
+    $('eyebrow').textContent = track.course.name;
+    $('title').innerHTML = 'RACE <span>PAUSED</span>';
+    $('desc').textContent = Math.floor(race.p.d) + ' m / ' + track.length.toLocaleString('en-US') + ' m';
     $('start').textContent = 'RESUME';
     $('overlay').classList.remove('hidden');
     $('pause').textContent = 'RESUME';
+    $('start').focus();
   } else if (race.mode === 'paused') {
     race.mode = 'race';
+    race.lastTime = performance.now();
     $('overlay').classList.add('hidden');
     $('pause').textContent = 'PAUSE';
     canvas.focus();

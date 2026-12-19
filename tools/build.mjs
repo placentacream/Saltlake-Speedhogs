@@ -20,9 +20,11 @@ export async function documentFor({ test = false } = {}) {
   });
   const asset = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text;
   const licenses = await Promise.all(
-    ['node_modules/three/LICENSE', 'node_modules/@fontsource/barlow/LICENSE'].map((file) =>
-      readFile(file, 'utf8')
-    )
+    [
+      'node_modules/three/LICENSE',
+      'node_modules/@fontsource/barlow/LICENSE',
+      'node_modules/@fontsource/barlow-condensed/LICENSE',
+    ].map((file) => readFile(file, 'utf8'))
   );
   licenses.push((await readFile('src/vendor/cannon.js', 'utf8')).match(/\/\*[\s\S]+?\*\//)[0]);
   const html = await readFile('src/index.html', 'utf8');
@@ -34,7 +36,7 @@ export async function documentFor({ test = false } = {}) {
     );
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const html = await documentFor();
   await writeFile('index.html', html);
   console.log('Built index.html (' + Buffer.byteLength(html) + ' bytes)');

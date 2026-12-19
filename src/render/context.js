@@ -48,7 +48,7 @@ try {
     sp,
     shader(
       gl.VERTEX_SHADER,
-      'attribute vec3 aPosition;uniform mat4 uModel,uLightVP;void main(){gl_Position=uLightVP*uModel*vec4(aPosition,1.0);}'
+      'attribute vec3 aPosition;attribute mat4 partMatrix;uniform bool useParts;uniform mat4 uModel,uLightVP;void main(){mat4 m=useParts?partMatrix:uModel;gl_Position=uLightVP*m*vec4(aPosition,1.0);}'
     )
   );
   gl.attachShader(
@@ -59,6 +59,7 @@ try {
     )
   );
   gl.bindAttribLocation(sp, ap, 'aPosition');
+  gl.bindAttribLocation(sp, gl.getAttribLocation(program, 'partMatrix'), 'partMatrix');
   gl.linkProgram(sp);
   if (!gl.getProgramParameter(sp, gl.LINK_STATUS)) throw Error('Shadow shader link failed');
   let tex = gl.createTexture(),
@@ -84,6 +85,7 @@ try {
       size,
       sm: gl.getUniformLocation(sp, 'uModel'),
       sl: gl.getUniformLocation(sp, 'uLightVP'),
+      instanceFlag: gl.getUniformLocation(sp, 'useParts'),
     };
   else console.warn('Shadow framebuffer unavailable');
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);

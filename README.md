@@ -1,8 +1,16 @@
 # Saltlake Speedhogs
 
-[Play Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
+[Play the published version of Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
 
-Choose **City Circuit** or **Hill Country** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
+Open the included `index.html` in a WebGL browser to play this build locally. The file contains the game, fonts, artwork and sound generator. It works offline.
+
+The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Use the arrow keys and **Enter**, the mouse or touch to browse the menu. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
+
+Choose **Start Race** and select **City Circuit** or **Hill Country**. Press **P** or **Escape** during a race to pause, browse the controls or return to the main menu. Press **E** to open the course editor.
+
+## Riding and driving
+
+Hold Shift to accelerate, steer with A and D, and press S to brake.
 
 On either course, brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to run.
 
@@ -40,4 +48,20 @@ A machete can sever a limb in one hit. Pedestrians with fatal body or limb injur
 
 On foot, hold **J** or **K** for at least 0.35 seconds and release to swing high. Face a fallen pedestrian’s head at close range to swing down automatically.
 
-Open `index.html` to play locally. The current build includes City Circuit directly in that file. GitHub Pages publishes updates from `main` at the same link.
+## Build and verify
+
+Use Node.js 20 or newer and Chromium with WebGL. Set `CHROMIUM` to the browser executable if it is outside the standard Linux paths. Development dependencies are pinned in the lockfile.
+
+```sh
+npm ci
+npm run build
+npm test
+npm start
+```
+
+The server listens on port 3000 by default. Set `PORT` to change it. Edit the source under `src/`, then rebuild and commit the generated `index.html` with the source. GitHub Pages can still serve the file directly.
+
+- `src/title/` contains the opening models, logo, shaders, menus and live camera sequence. Three.js supplies the opening geometry and camera math. The background demo uses the game's WebGL renderer and rider simulation. Run `npm run frames` before building when the still artwork or course thumbnails need regenerating.
+- `src/race/`, `src/physics/`, `src/render/` and `src/world/` contain racing, simulation, rendering and courses. `src/state.js` holds the shared session state. The title discards its rolling starts before a real race.
+- `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
+- `npm test` runs the browser and simulation checks, including the stripe direction, title sequence, camera cuts, touch and keyboard navigation, editor transitions, both original race traces and the offline build. It also fails when the checked-in game is out of date.

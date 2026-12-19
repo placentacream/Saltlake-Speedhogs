@@ -166,6 +166,17 @@ function outside(m) {
     if (m[12] * a[0] + m[13] * a[1] + m[14] * a[2] + a[3] < -radius) return true;
   return false;
 }
+// Surface identifiers consumed by the regular and instanced draw paths.
+function materialFor(g, col) {
+  if (g.gear) return 7;
+  if (col === '818b98') return 6;
+  if (col === '9babae') return 5;
+  if (g === flame || col === 'fff0a2' || col === 'ffc262' || col === 'ff8c24') return -1;
+  if (col === '383e45') return 1;
+  if (g === rock && col !== 'b8a17c') return 3;
+  if (col === '8d8068' || col === 'a79771') return 2;
+  return 0;
+}
 function draw(g, m, col) {
   if (graphics.capture) {
     if (col !== '4b493e' && col !== '22252a') (graphics.capture[graphics.group] ??= []).push({ g, m, col });
@@ -187,6 +198,7 @@ function draw(g, m, col) {
     return;
   if (track.path3 && m !== I) m = pathMatrix(m);
   if (graphics.clipPlanes && (g === cube || g === sphere || g === cyl) && outside(m)) return;
+  if (graphics.batch?.(g, m, col)) return;
   if (graphics.bound !== g.b) {
     gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
     const stride = g.gear ? 32 : 24;
@@ -204,24 +216,7 @@ function draw(g, m, col) {
   else {
     gl.uniformMatrix4fv(um, false, m);
     gl.uniform3fv(uc, rgb(col));
-    gl.uniform1f(
-      umat,
-      g.gear
-        ? 7
-        : col === '818b98'
-          ? 6
-          : col === '9babae'
-            ? 5
-            : g === flame || col === 'fff0a2' || col === 'ffc262' || col === 'ff8c24'
-              ? -1
-              : col === '383e45'
-                ? 1
-                : g === rock && col !== 'b8a17c'
-                  ? 3
-                  : col === '8d8068' || col === 'a79771'
-                    ? 2
-                    : 0
-    );
+    gl.uniform1f(umat, materialFor(g, col));
   }
   gl.drawArrays(gl.TRIANGLES, 0, g.n);
 }
@@ -297,6 +292,7 @@ export {
   cyl,
   draw,
   flame,
+  materialFor,
   mesh,
   outside,
   part,

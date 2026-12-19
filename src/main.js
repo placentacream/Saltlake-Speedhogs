@@ -1,2 +1,6 @@
 import './ui/game.css';
-import './game.js';
+import './title/title.css';
+import './title/sheets.css';
+import { startTitle } from './title/menu.js';
+
+startTitle();

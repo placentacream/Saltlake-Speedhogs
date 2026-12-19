@@ -7,6 +7,7 @@ const graphics = {
   clipPlanes: null,
   bound: null,
   capture: null,
+  batch: null,
   group: '',
   camY: 0,
   lookY: 0,

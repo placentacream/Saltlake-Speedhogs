@@ -1,11 +1,38 @@
-import { City } from './world/city.js';
-import { fresh } from './race/session.js';
-import { loop } from './race/loop.js';
-
-City.install();
-fresh();
-requestAnimationFrame(loop);
+import { fresh, startRace } from './race/session.js';
+import { selectCourse } from './race/courses.js';
+import { scheduleGame } from './race/loop.js';
 import { race, track } from './state.js';
 import { update } from './race/simulation.js';
 import { render } from './render/scene.js';
-if (__TEST__) window.playtest = { race, track, update, render };
+import { openEditor } from './editor/studio.js';
+import { clearInputs } from './race/input.js';
+import { updateAudio } from './race/sound.js';
+import { aimMark } from './race/weapons.js';
+import { demoTest } from './title/director.js';
+import { $ } from './render/context.js';
+export { playDemo } from './title/director.js';
+
+export function launch(place) {
+  $('sound').textContent = race.sound ? 'SOUND ON' : 'SOUND OFF';
+  $('handling').textContent = race.leanMode ? 'LEAN' : 'CLASSIC';
+  if (place === 'editor') {
+    race.mode = 'menu';
+    selectCourse('city');
+    fresh();
+    openEditor();
+  } else {
+    selectCourse(place);
+    startRace();
+  }
+  scheduleGame();
+}
+
+$('toTitle').onclick = () => {
+  race.mode = 'menu';
+  clearInputs();
+  updateAudio();
+  aimMark.style.display = 'none';
+  $('overlay').classList.add('hidden');
+  window.dispatchEvent(new Event('titlemenu'));
+};
+if (__TEST__) window.playtest = { race, track, update, render, launch, demoTest };

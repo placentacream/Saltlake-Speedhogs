@@ -11,8 +11,6 @@ function noticeText(t) {
   race.notice = 1.25;
 }
 
-// Contact cooldown prevents continuous scraping damage. Individually timed shots count separately.
-
 function raceDistance() {
   return race.driven ? race.p.d : (race.foot?.lastDistance ?? race.p.d);
 }
@@ -84,6 +82,7 @@ function finish() {
     (race.driven ? '% car condition.' : '% condition.');
   $('start').textContent = 'RACE AGAIN';
   $('overlay').classList.remove('hidden');
+  $('start').focus();
   $('pause').textContent = 'PAUSE';
   race.boosting = false;
   clearInputs();

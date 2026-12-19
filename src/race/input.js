@@ -103,12 +103,16 @@ canvas.addEventListener('mousedown', (e) => {
   }
 });
 window.addEventListener('mouseup', (e) => {
-  if (e.button === 0 || e.button === 2) endStrike(e.button === 0 ? -1 : 1);
+  if (race.mode === 'race' && (e.button === 0 || e.button === 2)) endStrike(e.button === 0 ? -1 : 1);
 });
 window.addEventListener('keydown', (e) => {
   let k = e.key.toLowerCase();
   if (race.mode === 'editor') {
     editorKeys(e, k);
+    return;
+  }
+  if (race.mode !== 'race') {
+    if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
     return;
   }
   if (k === 'o' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -134,7 +138,7 @@ window.addEventListener('keydown', (e) => {
 });
 function releaseKey(k) {
   keys.delete(k);
-  if (k === 'j' || k === 'k') endStrike(k === 'j' ? -1 : 1);
+  if (race.mode === 'race' && (k === 'j' || k === 'k')) endStrike(k === 'j' ? -1 : 1);
 }
 window.addEventListener('keyup', (e) => releaseKey(e.key.toLowerCase()));
 window.addEventListener('blur', clearInputs);

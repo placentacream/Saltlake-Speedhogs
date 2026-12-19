@@ -1,25 +1,27 @@
 import { City } from '../world/city.js';
 import { graphics } from '../state.js';
 import { I, PI, clamp, lerp, model, mul } from '../math.js';
-import { ball, box, cube, cyl, part } from './mesh.js';
+import { ball, box, cube, cyl, part, draw } from './mesh.js';
 import { center, grade, hill, roadPitch, yaw } from '../world/terrain.js';
 import { inDebrisRange } from '../physics/wrecks.js';
 import { deform, loose, panels, scatter, skin } from '../physics/bodywork.js';
-import { flushParts, queuePart } from './batching.js';
+import { batchParts } from './batching.js';
 import { playerDistance } from '../ui/hud.js';
 import { carShotMark } from '../race/weapons.js';
 
 function drawLoose() {
-  for (let q of loose.debris) {
-    if (!inDebrisRange(q) || (graphics.shadowPass && Math.abs(q.z + playerDistance()) > 120)) continue;
-    if (q.frozenMatrices) {
-      for (let i = 0; i < q.parts.length; i++) queuePart(q.parts[i].g, q.frozenMatrices[i], q.parts[i].col);
-    } else {
-      let m = q.rot ? mul(model(q.x, q.y, q.z), q.rot) : model(q.x, q.y, q.z);
-      for (let a of q.parts) queuePart(a.g, mul(m, a.m), a.col);
+  if (!loose.debris.length) return;
+  batchParts(() => {
+    for (let q of loose.debris) {
+      if (!inDebrisRange(q) || (graphics.shadowPass && Math.abs(q.z + playerDistance()) > 120)) continue;
+      if (q.frozenMatrices) {
+        for (let i = 0; i < q.parts.length; i++) draw(q.parts[i].g, q.frozenMatrices[i], q.parts[i].col);
+      } else {
+        let m = q.rot ? mul(model(q.x, q.y, q.z), q.rot) : model(q.x, q.y, q.z);
+        for (let a of q.parts) draw(a.g, mul(m, a.m), a.col);
+      }
     }
-  }
-  flushParts();
+  });
 }
 function carHeight(t) {
   return t.alt ?? hill(t.d);

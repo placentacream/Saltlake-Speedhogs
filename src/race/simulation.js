@@ -186,33 +186,7 @@ function update(dt) {
     if (track.course?.city && !r.police && !fighting) lane = City.rivalLane(r, lane);
     r.stun = Math.max(0, (r.stun || 0) - dt);
     if (r.stun > 0) target = Math.min(target, r.speed - 3.5);
-    // AI requests a turn. Both riders use the same tyre forces and yaw integrator.
-    r.heading ??= -yaw(r.d);
-    r.bar ??= 0;
-    r.spinRate ??= 0;
-    r.side ??= 0;
-    r.steer ??= 0;
-    r.worldX = center(r.d) + r.x;
-    const shove = r.vx - (r.lastVx ?? r.vx);
-    r.side += shove * Math.cos(r.heading);
-    r.speed += shove * Math.sin(r.heading);
-    const lateral = clamp((lane - r.x) * 1.65, -6.8, 6.8);
-    const courseHeading = -yaw(r.d + Math.max(2, r.speed * 0.28));
-    const desired = courseHeading + Math.atan2(lateral, Math.max(9, r.speed));
-    const angle = Math.atan2(Math.sin(desired - r.heading), Math.cos(desired - r.heading));
-    const control = barAuthority(r, angle) * (r.stun > 0 ? 0.55 : 1);
-    const command = r.grounded ? clamp((angle * 4.2 - 0.19 * r.spinRate) * control, -1, 1) : 0;
-    if (track.course?.city) target = City.safePace(r, target);
-    const aiDrive = clamp(
-      (target - r.speed) * 1.1 + 0.72 + 0.00205 * r.speed * r.speed + grade(r.d) * 9.81,
-      0,
-      13.2
-    );
-    const aiBrake = clamp((r.speed - target - 0.5) * 0.22, 0, 0.95);
-    const grip = Math.abs(r.x) > 5.9 ? 0.68 : 1;
-    tireDrive(r, dt, aiDrive, aiBrake, r.grounded ? grip : 0.08, 0.62 + 0.00205 * r.speed * r.speed);
-    steerBike(r, dt, command, grip, aiBrake > 0.05, false);
-    r.lastVx = r.vx;
+    followLane(r, lane, target, dt);
     if (r.dead) continue;
     dynamics(r, dt, rD, rSpeed);
     r.pitch += (r.pitchRate || 0) * dt;
@@ -279,6 +253,33 @@ function update(dt) {
     );
 }
 
-// Delay only yaw. Position and jump elevation still follow the current bike.
-
-export { update };
+function followLane(r, lane, target, dt) {
+  // AI requests a turn. Both riders use the same tyre forces and yaw integrator.
+  r.heading ??= -yaw(r.d);
+  r.bar ??= 0;
+  r.spinRate ??= 0;
+  r.side ??= 0;
+  r.steer ??= 0;
+  r.worldX = center(r.d) + r.x;
+  const shove = r.vx - (r.lastVx ?? r.vx);
+  r.side += shove * Math.cos(r.heading);
+  r.speed += shove * Math.sin(r.heading);
+  const lateral = clamp((lane - r.x) * 1.65, -6.8, 6.8);
+  const courseHeading = -yaw(r.d + Math.max(2, r.speed * 0.28));
+  const desired = courseHeading + Math.atan2(lateral, Math.max(9, r.speed));
+  const angle = Math.atan2(Math.sin(desired - r.heading), Math.cos(desired - r.heading));
+  const control = barAuthority(r, angle) * (r.stun > 0 ? 0.55 : 1);
+  const command = r.grounded ? clamp((angle * 4.2 - 0.19 * r.spinRate) * control, -1, 1) : 0;
+  if (track.course?.city && race.mode !== 'demo') target = City.safePace(r, target);
+  const aiDrive = clamp(
+    (target - r.speed) * 1.1 + 0.72 + 0.00205 * r.speed * r.speed + grade(r.d) * 9.81,
+    0,
+    13.2
+  );
+  const aiBrake = clamp((r.speed - target - 0.5) * 0.22, 0, 0.95);
+  const grip = Math.abs(r.x) > 5.9 ? 0.68 : 1;
+  tireDrive(r, dt, aiDrive, aiBrake, r.grounded ? grip : 0.08, 0.62 + 0.00205 * r.speed * r.speed);
+  steerBike(r, dt, command, grip, aiBrake > 0.05, false);
+  r.lastVx = r.vx;
+}
+export { update, followLane };

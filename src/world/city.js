@@ -1,8 +1,8 @@
-import { $, gl } from '../render/context.js';
-import { graphics, race, studioState, track } from '../state.js';
+import { gl } from '../render/context.js';
+import { graphics, race, track } from '../state.js';
 import { I, PI, clamp, cross, dot, lerp, model, mul, norm } from '../math.js';
 import { ball, box, cube, cubeMesh, cyl, draw, mesh, outside, part, rod, sphere } from '../render/mesh.js';
-import { center, jumpCrests, originalCourse, rand } from './terrain.js';
+import { center, rand } from './terrain.js';
 import { bloodSkids, broken, releaseFixture } from './scenery.js';
 import { eject } from '../physics/ejection.js';
 import { hit, speak } from '../race/combat.js';
@@ -18,9 +18,7 @@ import { rotateBy } from '../physics/fragments.js';
 import { carStopped } from '../race/driving.js';
 import { changingSeat, stopped, walkClear } from '../race/walking.js';
 import { crashAudio, impactVoice, thump } from '../race/sound.js';
-import { startRace } from '../race/session.js';
 import { detonate } from '../race/explosions.js';
-import { clearGeometry } from '../editor/studio.js';
 
 // Distances use the race coordinates: x across the road, d towards the finish.
 const City = (() => {
@@ -60,41 +58,6 @@ const City = (() => {
     }
     passes.sort((a, b) => a.start - b.start);
     passes.push({ start: track.length - 800, dive: track.length - 180 });
-  }
-
-  function install() {
-    const menu = document.createElement('div');
-    menu.style.cssText = 'display:flex;gap:8px;margin:20px 0 8px;flex-wrap:wrap';
-    function select(route) {
-      track.course = route;
-      track.length = route.distance;
-      track.path3 = null;
-      track.curveScale = route.curves;
-      track.hillScale = route.hills;
-      jumpCrests.splice(0, jumpCrests.length, ...route.items.map((a) => [a.d, a.height, a.width]));
-      clearGeometry();
-      track.fixtures.clear();
-      studioState.lastMarker = null;
-      $('courseMeta').textContent = route.name + ' · ' + (track.length / 1000).toFixed(1) + ' KM';
-      $('finishDist').textContent = track.length.toLocaleString('en-US') + ' m';
-    }
-    const city = { ...base, city: true };
-    select(city);
-    for (const route of [city, originalCourse]) {
-      const button = document.createElement('button');
-      button.textContent = 'Race ' + route.name;
-      button.style.cssText =
-        'flex:1;padding:12px;border:1px solid #72dfdc;color:#fff;background:#16434d;font-weight:800;cursor:pointer';
-      button.onclick = () => {
-        select(route);
-        startRace();
-      };
-      menu.append(button);
-    }
-    $('desc').before(menu);
-    $('desc').textContent =
-      'City Circuit: take the blue ramp on the right at 1,400 m to reach the rooftops. Helicopters can appear throughout the race. Dodge the red markers. Two hits wreck a healthy bike.';
-    $('start').hidden = true;
   }
 
   function reset() {
@@ -2221,7 +2184,6 @@ const City = (() => {
     pushWalker,
     walkBlocked,
     base,
-    install,
     reset,
     blast,
     shootBus,
