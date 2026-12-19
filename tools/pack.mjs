@@ -24,7 +24,6 @@ try {
     html: await documentFor({ test: true, edition }),
   });
   const { page } = preview;
-  await page.evaluate(() => document.getElementById('speaker').click());
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await page.evaluate(() => window.menuTest.engine());

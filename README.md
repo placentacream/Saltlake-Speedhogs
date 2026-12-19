@@ -10,9 +10,9 @@ Choose **Start Race** and select **Copper Pass**, **City Circuit** or **Hill Cou
 
 ## Soundtrack
 
-**Saltlake Speedhogs** plays over the intro and main menu. If the browser blocks autoplay, tap **Play music** or use the menu to start the song. **Replay intro** restarts it.
+**Saltlake Speedhogs** plays over the intro and main menu. If the browser blocks autoplay, the first tap, click or keypress starts the song. **Replay intro** restarts it.
 
-Races and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing, muting or switching tabs preserves the current position. The speaker and **Sound** controls cover both music and effects.
+Races and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing or switching tabs preserves the current position.
 
 ## Free Mode
 

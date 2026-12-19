@@ -108,7 +108,6 @@
       ><button id="handling" title="Switch steering (H)">LEAN</button
       ><button id="resetRoad" title="Return to the road (+3 seconds)">
         RESET<span class="shortcut"> TO ROAD [R]</span></button
-      ><button id="sound" aria-label="Toggle engine sound">SOUND ON</button
       ><button id="pause" aria-label="Pause race">PAUSE</button>
     </div>
     <button id="mountBike" hidden>
@@ -132,14 +131,6 @@
     <main id="arcade" aria-label="Saltlake Speedhogs">
       <canvas aria-hidden="true" id="chase"></canvas>
       <div id="rush" aria-hidden="true"></div>
-      <button id="musicStart" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8 17V5l13-3v13M8 9l13-3" />
-          <circle cx="5" cy="17" r="3" />
-          <circle cx="18" cy="15" r="3" />
-        </svg>
-        Play music
-      </button>
       <button id="skip" aria-label="Skip intro" hidden>Skip <span>»</span></button>
       <div class="wash"></div>
       <div id="home">
@@ -193,13 +184,6 @@
         <span><kbd>Enter</kbd> Select</span>
       </div>
       <div class="edition" aria-label="Version 0.3.68"><i></i> V0.3.68</div>
-      <button id="speaker" aria-label="Mute sound" aria-pressed="true">
-        <svg viewBox="0 0 24 24">
-          <path fill="currentColor" stroke="none" d="M2 9H6L12 4V20L6 15H2Z" />
-          <path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14" />
-          <path class="off" d="M16 9l6 6m-6 0 6-6" />
-        </svg>
-      </button>
       <div id="subscreen" hidden>
         <section id="courses" class="sheet" aria-labelledby="courseTitleMenu" hidden>
           <h2 id="courseTitleMenu">Select <em>course</em></h2>
@@ -219,7 +203,6 @@
         </section>
         <section id="options" class="sheet" aria-labelledby="optionTitle" hidden>
           <h2 id="optionTitle">Options</h2>
-          <button data-setting="sound">Sound <b>On</b></button>
           <button data-setting="leanMode">Steering <b>Lean</b></button>
           <button data-setting="motion">Title motion <b>On</b></button>
           <button id="replay">Replay intro <b>»</b></button>

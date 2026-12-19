@@ -58,15 +58,13 @@ test('the standalone game plays real MP3s through the intro, race, pause, shuffl
     );
     return state();
   };
+  const controls = page.locator('#speaker, #musicStart, #sound, [data-setting=sound], audio[controls]');
+  assert.equal(await controls.count(), 0);
   assert.equal((await state()).track, theme);
   await press('Enter'); // skip intro, unlocking sound under the browser autoplay policy
   const opening = await playing();
   assert.equal(opening.track, theme);
   assert.ok(opening.loop);
-  await click('speaker');
-  assert.ok((await state()).paused);
-  await click('speaker');
-  assert.equal((await playing()).track, theme);
   await press('Enter');
   await press('Enter');
   const first = await playing(theme);
@@ -78,10 +76,6 @@ test('the standalone game plays real MP3s through the intro, race, pause, shuffl
   const resume = await playing();
   assert.equal(resume.track, pause.track);
   assert.ok(resume.time >= pause.time);
-  await click('sound');
-  assert.ok((await state()).paused);
-  await click('sound');
-  assert.equal((await playing()).track, first.track);
 
   const order = [first.track];
   for (let i = 0; i < 4; i++) {

@@ -216,7 +216,6 @@ test('keyboard play from the title through a compound stunt, pause, restart and 
   });
   const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
   const press = (key) => page.keyboard.press(key);
-  await click('speaker');
   await press('ArrowDown');
   await press('Enter');
   await page.evaluate(() => menuTest.engine());
@@ -288,7 +287,6 @@ test('the Free Mode link accepts two-finger input and restores the ground contro
     search: '?mode=free',
   });
   await page.waitForFunction(() => document.body.hasAttribute('data-park'), null, { polling: 100 });
-  await page.evaluate(() => document.getElementById('sound').click());
   const button = (k) => page.locator('.touch [data-k="' + k + '"]');
   const cdp = await page.context().newCDPSession(page);
   async function touch(...keys) {

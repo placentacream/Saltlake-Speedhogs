@@ -17,7 +17,6 @@ import { $ } from './render/context.js';
 export { playDemo } from './title/director.js';
 
 export function launch(place) {
-  $('sound').textContent = race.sound ? 'SOUND ON' : 'SOUND OFF';
   $('handling').textContent = race.leanMode ? 'LEAN' : 'CLASSIC';
   if (place === 'editor') {
     race.mode = 'menu';

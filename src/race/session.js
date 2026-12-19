@@ -164,11 +164,5 @@ $('start').addEventListener('click', () => {
   else startRace();
 });
 $('pause').addEventListener('click', togglePause);
-$('sound').addEventListener('click', () => {
-  race.sound = !race.sound;
-  if (race.sound) audioInit();
-  syncMusic();
-  $('sound').textContent = race.sound ? 'SOUND ON' : 'SOUND OFF';
-});
 
 export { fresh, keys, startRace, togglePause };

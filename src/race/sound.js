@@ -1,5 +1,4 @@
 import { soundContext } from '../audio.js';
-import { $ } from '../render/context.js';
 import { clamp } from '../math.js';
 import { race } from '../state.js';
 let audio, osc, gain;
@@ -123,7 +122,6 @@ function audioInit() {
     audio.resume().catch((e) => console.warn('Audio resume', e));
   } catch (e) {
     race.sound = false;
-    $('sound').textContent = 'SOUND OFF';
   }
 }
 // Separate procedural impact voices, with their own headroom and cooldowns.

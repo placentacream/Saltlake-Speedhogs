@@ -13,7 +13,6 @@ test('the five moving rider meshes stay on Copper Pass from the live menu to the
     height: 360,
   });
   await page.evaluate(async () => {
-    document.getElementById('speaker').click();
     menuTest.title.start(false);
     stepFrame(0);
     await menuTest.engine();

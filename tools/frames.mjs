@@ -45,7 +45,6 @@ try {
     assertClean();
   }
   await page.evaluate(async () => {
-    document.getElementById('speaker').click();
     await window.menuTest.launch('custom');
   });
   await page.keyboard.down('Shift');

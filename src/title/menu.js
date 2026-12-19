@@ -2,7 +2,7 @@ import { edition } from '../edition.js';
 import { addCourse } from './edition.js';
 import './edition.css';
 import { race } from '../state.js';
-import { titleMusic, syncMusic } from '../music/player.js';
+import { titleMusic } from '../music/player.js';
 import { cue } from './cues.js';
 import { showGuide } from './guide.js';
 import { titleLoop } from './intro.js';
@@ -14,7 +14,7 @@ const arcade = $('arcade'),
 const picks = Array.from(document.querySelectorAll('.pick'));
 const slot = 'speedhogs.options.1';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const options = { sound: true, leanMode: true, motion: !reduce.matches };
+const options = { leanMode: true, motion: !reduce.matches };
 try {
   const prefs = JSON.parse(localStorage.getItem(slot));
   for (const key of Object.keys(options)) if (typeof prefs?.[key] === 'boolean') options[key] = prefs[key];
@@ -30,10 +30,7 @@ const title = titleLoop({ options, engine });
 $('logo').innerHTML = mark;
 if (edition) addCourse(edition);
 function sync() {
-  race.sound = options.sound;
   race.leanMode = options.leanMode;
-  $('speaker').setAttribute('aria-pressed', options.sound);
-  $('speaker').setAttribute('aria-label', options.sound ? 'Mute sound' : 'Enable sound');
   for (const btn of document.querySelectorAll('[data-setting]')) {
     const key = btn.dataset.setting;
     const value = key === 'leanMode' ? (options[key] ? 'Lean' : 'Classic') : options[key] ? 'On' : 'Off';
@@ -49,13 +46,11 @@ function save() {
 function toggle(option) {
   options[option] = !options[option];
   sync();
-  if (option === 'sound') syncMusic();
   save();
   if (option === 'motion') title.start(false);
 }
 for (const btn of document.querySelectorAll('[data-setting]'))
   btn.onclick = () => toggle(btn.dataset.setting);
-$('speaker').onclick = () => toggle('sound');
 reduce.addEventListener('change', () => {
   if (reduce.matches) {
     options.motion = false;
@@ -72,7 +67,6 @@ function switchPanel(id) {
   panel = id;
   sub.hidden = !id;
   home.hidden = !!id;
-  $('speaker').hidden = !!id;
   $('instructions').hidden = !!id;
   for (const el of document.querySelectorAll('.sheet')) el.hidden = el.id !== id;
   if (id === 'controls') showGuide(fromPause && race.park ? 'park' : 'ride');
@@ -147,7 +141,6 @@ $('pauseControls').onclick = () => {
   switchPanel('controls');
 };
 window.addEventListener('titlemenu', () => {
-  options.sound = race.sound;
   options.leanMode = race.leanMode;
   sync();
   save();
@@ -167,7 +160,6 @@ window.addEventListener(
     if (arcade.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     e.stopImmediatePropagation();
     const key = e.key;
-    if (e.target === $('musicStart') && (key === 'Enter' || key === ' ')) return;
     if (busy || (e.repeat && ['Enter', ' ', 'Escape'].includes(key))) {
       e.preventDefault();
       return;
@@ -197,7 +189,7 @@ window.addEventListener(
     const buttons = panel ? [...$(panel).querySelectorAll('button'), $('backHome')] : picks;
     if (key === 'Enter' || key === ' ') {
       const focused = document.activeElement;
-      if (focused === $('speaker') || (panel && buttons.includes(focused))) focused.click();
+      if (panel && buttons.includes(focused)) focused.click();
       else buttons[panel ? 0 : selection].click();
       return;
     }

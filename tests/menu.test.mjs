@@ -27,15 +27,18 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   await press('Escape');
   await press('ArrowDown');
   await press('Enter');
-  await press('Enter'); // sound
-  await press('ArrowDown');
   await press('Enter'); // steering
   await press('ArrowDown');
   await press('Enter'); // motion
   assert.equal(await phase(page), 'static');
+  // Simulate returning from a build that saved a mute preference.
+  await page.evaluate(() => {
+    const key = 'speedhogs.options.1';
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), sound: false }));
+  });
   await page.reload();
   assert.equal(await phase(page), 'static');
-  assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('[data-setting=sound], #speaker, #musicStart').count(), 0);
   await press('Enter');
   assert.equal(await page.locator('#courses').isVisible(), true);
   await press('ArrowRight');
@@ -56,7 +59,7 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
         race.leanMode,
       ];
     });
-  assert.deepEqual(await initial(), ['Hill Country', 0, 0, 0, 5, false, false]);
+  assert.deepEqual(await initial(), ['Hill Country', 0, 0, 0, 5, true, false]);
   await press('Escape');
   assert.equal(await mode(page), 'paused');
   assert.equal(await focused(page), 'start');
@@ -78,7 +81,7 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   await press('Enter');
   await press('ArrowRight');
   await press('Enter');
-  assert.deepEqual(await initial(), ['City Circuit', 0, 0, 0, 5, false, false]);
+  assert.deepEqual(await initial(), ['City Circuit', 0, 0, 0, 5, true, false]);
   assertClean();
 });
 
@@ -159,11 +162,11 @@ test('the shipped single file works offline by touch with reduced motion', async
   await tap('[data-go=controls]');
   assert.ok((await page.locator('#guide').textContent()).includes('Gas'));
   await tap('#backHome');
-  await tap('#speaker');
+  await page.waitForFunction(() => document.getElementById('music').currentTime > 0);
   await tap('[data-go=courses]');
   await tap('[data-route=city]');
   await page.waitForSelector('body[data-view=play]');
-  assert.equal(await page.locator('#sound').textContent(), 'SOUND OFF');
+  assert.equal(await page.locator('#sound').count(), 0);
   assert.equal(await page.locator('.touch .gas').isVisible(), true);
   await tap('#pause');
   await tap('#toTitle');

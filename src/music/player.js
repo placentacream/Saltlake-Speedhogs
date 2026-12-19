@@ -15,15 +15,11 @@ const tracks = [
 
 // Reuse one media element so a gesture also unlocks later songs on mobile.
 const player = document.getElementById('music');
-const enable = document.getElementById('musicStart');
-let current,
-  mode,
-  pending = 0;
+let current, mode;
 let queue = [];
 const failed = new Set();
 
 function select(track) {
-  pending++;
   player.pause();
   current = track;
   player.title = track.title;
@@ -39,7 +35,6 @@ function next() {
 
 function wanted() {
   return (
-    race.sound &&
     !document.hidden &&
     current &&
     !failed.has(current) &&
@@ -48,18 +43,13 @@ function wanted() {
 }
 
 export function syncMusic() {
-  enable.hidden = true;
   if (!wanted()) {
-    pending++;
     player.pause();
     return;
   }
   if (!player.paused) return;
-  const request = ++pending;
-  player.play().catch((error) => {
-    if (request !== pending || !wanted()) return;
-    if (error.name === 'NotAllowedError') enable.hidden = mode !== 'title';
-  });
+  // Blocked autoplay is retried on input. Media errors are handled below.
+  player.play().catch(() => {});
 }
 
 export function titleMusic() {
@@ -101,5 +91,5 @@ function unlock() {
 document.addEventListener('visibilitychange', syncMusic);
 window.addEventListener('keydown', unlock, true);
 window.addEventListener('pointerdown', unlock, true);
+window.addEventListener('pointerup', unlock, true);
 window.addEventListener('touchend', unlock, true);
-enable.onclick = unlock;
