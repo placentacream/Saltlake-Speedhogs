@@ -1,3 +1,4 @@
+import { edition } from './edition.js';
 import { fresh, startRace } from './race/session.js';
 import { selectCourse } from './race/courses.js';
 import { scheduleGame } from './race/loop.js';
@@ -9,6 +10,8 @@ import { clearInputs } from './race/input.js';
 import { updateAudio } from './race/sound.js';
 import { aimMark } from './race/weapons.js';
 import { demoTest } from './title/director.js';
+import { riderBuffers } from './render/rider.js';
+import { pathPoint } from './world/path.js';
 import { $ } from './render/context.js';
 export { playDemo } from './title/director.js';
 
@@ -17,7 +20,7 @@ export function launch(place) {
   $('handling').textContent = race.leanMode ? 'LEAN' : 'CLASSIC';
   if (place === 'editor') {
     race.mode = 'menu';
-    selectCourse('city');
+    selectCourse(edition ? 'custom' : 'city');
     fresh();
     openEditor();
   } else {
@@ -35,4 +38,4 @@ $('toTitle').onclick = () => {
   $('overlay').classList.add('hidden');
   window.dispatchEvent(new Event('titlemenu'));
 };
-if (__TEST__) window.playtest = { race, track, update, render, launch, demoTest };
+if (__TEST__) window.playtest = { race, track, update, render, launch, demoTest, riderBuffers, pathPoint };

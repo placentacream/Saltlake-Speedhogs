@@ -14,7 +14,15 @@ const graphics = {
   gunMatrix: null,
   gunEye: null,
 };
-const track = { path3: null, curveScale: 1, hillScale: 1, course: null, fixtures: new Map(), length: 3000 };
+const track = {
+  path3: null,
+  curveScale: 1,
+  hillScale: 1,
+  course: null,
+  edition: null,
+  fixtures: new Map(),
+  length: 3000,
+};
 const studioState = {
   routeDrag: null,
   lastMarker: null,

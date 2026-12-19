@@ -1,4 +1,6 @@
+import { fabric, shade } from '../edition.js';
 import { City } from '../world/city.js';
+import { pathVertex } from '../world/path.js';
 import { gl, program } from './context.js';
 import { graphics } from '../state.js';
 import { I, PI, cross, dot, lerp, norm } from '../math.js';
@@ -7,6 +9,19 @@ import { inks } from './marks.js';
 import { drawLabBoot } from '../physics/ragdoll.js';
 import { contactHeight } from '../physics/suspension.js';
 import { rotateBy } from '../physics/fragments.js';
+
+let look, bandanaShade;
+const gearMaps = new Map();
+export function setRiderStyle(style) {
+  look = style;
+  bandanaShade = look?.bandana ? shade(look.bandana, 0.68) : '0e535c';
+  gl.useProgram(program);
+  gl.activeTexture(gl.TEXTURE3);
+  if (!gearMaps.has(look)) gearMaps.set(look, createGearMap());
+  gl.bindTexture(gl.TEXTURE_2D, gearMaps.get(look));
+  gl.uniform1i(gl.getUniformLocation(program, 'gear'), 3);
+  gl.activeTexture(gl.TEXTURE0);
+}
 
 function headAxes(q) {
   let pts = q.doll.points;
@@ -87,7 +102,7 @@ function hairStep(q, dt) {
 }
 // A single mipmapped clothing atlas. UVs are fixed to the rider's local mesh.
 
-const gearMap = (() => {
+function createGearMap() {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const g = c.getContext('2d');
@@ -119,8 +134,8 @@ const gearMap = (() => {
     g.translate(0, i * 256);
     const grad = g.createLinearGradient(0, 0, 0, 256);
     const colors = [
-      ['#504842', '#2e2a2b', '#191923'],
-      ['#435e79', '#304860', '#1d2b3c'],
+      fabric(look?.jacket, ['#504842', '#2e2a2b', '#191923']),
+      fabric(look?.jeans, ['#435e79', '#304860', '#1d2b3c']),
       ['#d99360', '#c67b4d', '#ab603b'],
       ['#413e40', '#23232c', '#14151c'],
     ][i];
@@ -197,15 +212,12 @@ const gearMap = (() => {
   }
   g.putImageData(pixels, 0, 0);
   const t = gl.createTexture();
-  gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.uniform1i(gl.getUniformLocation(program, 'gear'), 3);
-  gl.activeTexture(gl.TEXTURE0);
   return t;
-})();
+}
 function tailor(profile, strip, N = 14) {
   const data = [],
     rows = profile.map(([y, w, d, z = 0], i) =>
@@ -365,7 +377,7 @@ function drawLocks(q, head) {
           co = Math.cos(ang),
           si = Math.sin(ang);
         const n = x.map((v, t) => co * v + si * z[t]);
-        ring.push([...pos.map((v, t) => v + width * (co * x[t] + 0.71 * si * z[t])), ...n]);
+        ring.push(pathVertex([...pos.map((v, t) => v + width * (co * x[t] + 0.71 * si * z[t])), ...n]));
       }
       if (last)
         for (let k = 0; k < 8; k++) {
@@ -382,7 +394,7 @@ function drawLocks(q, head) {
   graphics.bound = null;
   gl.bufferData(gl.ARRAY_BUFFER, lockData.subarray(0, cursor), gl.DYNAMIC_DRAW);
   locks57.n = cursor / 6;
-  draw(locks57, I, 'edb64c');
+  draw(locks57, I, look?.hair ?? 'edb64c');
 }
 // Continuous articulated skin: rings share vertices across the elbow/knee.
 const skin58 = Array.from({ length: 4 }, () => {
@@ -390,6 +402,7 @@ const skin58 = Array.from({ length: 4 }, () => {
   g.gear = true;
   return g;
 });
+export const riderBuffers = __TEST__ ? [...skin58.map((g) => g.b), locks57.b] : null;
 function sweep58(g, a, b, c, ref, leg) {
   const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
   const u = norm(b.map((v, k) => v - a[k])),
@@ -422,12 +435,12 @@ function sweep58(g, a, b, c, ref, leg) {
       Array.from({ length: N + 1 }, (_, j) => {
         let angle = 2 * PI * (j / N - 0.5),
           n = x.map((w, k) => w * Math.sin(angle) + z[k] * Math.cos(angle));
-        return [
+        return pathVertex([
           ...p.map((w, k) => w + r * n[k]),
           ...n,
           j / N,
           (strip + 0.04 + 0.92 * (leg ? i / 9 : (i / 9) * 0.38)) / 4,
-        ];
+        ]);
       })
     );
   }
@@ -446,9 +459,7 @@ function sweep58(g, a, b, c, ref, leg) {
 function drawBiker(q, P) {
   let head = headAxes(q),
     skin = 'c57a49',
-    gold = 'efb946',
-    leather = '24202a',
-    cloth = '116e78';
+    cloth = look?.bandana ?? '116e78';
   let body = new Float32Array(head);
   body.set(P[1], 12);
   fit57(vest57, P[0], P[1], head);
@@ -463,7 +474,7 @@ function drawBiker(q, P) {
   ball(head, skin, 0, -0.012, 0, 0.184, 0.221, 0.18);
   ball(head, skin, 0, -0.113, -0.068, 0.143, 0.113, 0.123);
   ball(head, cloth, 0, 0.111, 0, 0.205, 0.14, 0.201);
-  part(cyl, head, '0e535c', 0, 0.061, 0, 0.21, 0.066, 0.206);
+  part(cyl, head, bandanaShade, 0, 0.061, 0, 0.21, 0.066, 0.206);
   ball(head, cloth, 0.105, 0.074, 0.174, 0.067, 0.055, 0.063);
   rod(head, cloth, [0.11, 0.074, 0.18], [0.22, 0.015, 0.307], 0.029);
   rod(head, cloth, [0.11, 0.074, 0.18], [0.15, -0.056, 0.257], 0.023);
@@ -471,9 +482,34 @@ function drawBiker(q, P) {
   ball(head, skin, 0, -0.04, -0.185, 0.039, 0.045, 0.041);
   for (let s of [-1, 1]) {
     ball(head, skin, s * 0.174, -0.02, 0.012, 0.039, 0.053, 0.033);
-    rod(head, 'e2ab48', [s * 0.158, 0.056, 0.01], [s * 0.154, -0.083, 0.03], 0.033);
-    part(sphere, head, 'f6d274', s * 0.058, -0.08, -0.188, 0.078, 0.033, 0.036, -s * 0.19, -s * 0.12);
-    part(sphere, head, 'e9ba56', s * 0.108, -0.141, -0.171, 0.031, 0.085, 0.035, 0, s * 0.12, -0.16);
+    rod(head, look?.hair ?? 'e2ab48', [s * 0.158, 0.056, 0.01], [s * 0.154, -0.083, 0.03], 0.033);
+    part(
+      sphere,
+      head,
+      look?.hair ?? 'f6d274',
+      s * 0.058,
+      -0.08,
+      -0.188,
+      0.078,
+      0.033,
+      0.036,
+      -s * 0.19,
+      -s * 0.12
+    );
+    part(
+      sphere,
+      head,
+      look?.hair ?? 'e9ba56',
+      s * 0.108,
+      -0.141,
+      -0.171,
+      0.031,
+      0.085,
+      0.035,
+      0,
+      s * 0.12,
+      -0.16
+    );
     ball(head, '657989', s * 0.07, 0.014, -0.204, 0.041, 0.005, 0.004);
   }
   for (let i of [3, 9]) {

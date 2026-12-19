@@ -258,7 +258,8 @@ function releaseFixture(f, at, momentum) {
 // Each strip stores its contact corners once. Batch by finish for rendering.
 const markBuffers = new Map();
 function addMark(points, n, col) {
-  tracks.push({ points, n, col, z: points[0][2] });
+  // Keep distance for culling, but upload the tyre marks in road coordinates.
+  tracks.push({ points: track.path3 ? points.map(pathPoint) : points, n, col, z: points[0][2] });
   if (tracks.length > 640) tracks.shift();
 }
 function rubber(a, b, width, col) {

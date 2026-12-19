@@ -6,7 +6,7 @@ Open the included `index.html` in a WebGL browser to play this build locally. Th
 
 The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Use the arrow keys and **Enter**, the mouse or touch to browse the menu. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
 
-Choose **Start Race** and select **City Circuit** or **Hill Country**. Press **P** or **Escape** during a race to pause, browse the controls or return to the main menu. Press **E** to open the course editor.
+Choose **Start Race** and select **Copper Pass**, **City Circuit** or **Hill Country**. Press **P** or **Escape** during a race to pause, browse the controls or return to the main menu. Press **E** to open the course editor.
 
 ## Riding and driving
 
@@ -65,3 +65,11 @@ The server listens on port 3000 by default. Set `PORT` to change it. Edit the so
 - `src/race/`, `src/physics/`, `src/render/` and `src/world/` contain racing, simulation, rendering and courses. `src/state.js` holds the shared session state. The title discards its rolling starts before a real race.
 - `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
 - `npm test` runs the browser and simulation checks, including the stripe direction, title sequence, camera cuts, touch and keyboard navigation, editor transitions, both original race traces and the offline build. It also fails when the checked-in game is out of date.
+
+## Custom builds
+
+Run `npm run pack -- examples/copper-pass.json` to build a playable edition with its own course, rider colours, bike paint and traffic palette. The command accepts an ordinary editor export too. It validates the file, starts a race in Chromium, tests the throttle, checks the rendered limbs and hair against the moving rider, captures a course thumbnail and launches the final build. The standalone game and an editable course export land in `.artifacts/copper-pass/`. The directory name comes from the input filename.
+
+Use [Copper Pass](examples/copper-pass.json) as a template. A version 1 edition wraps one editor export in `course`. Its optional fields are `rider` (name, jacket, jeans, bandana, hair), `bike` (name, paint, trim) and `traffic` (six colours). Use six hexadecimal digits per colour. These settings customise the existing models. City Circuit and Hill Country retain their original appearance and handling.
+
+The road path uses points on the editor's 640 by 400 grid. The game resamples the path to the specified distance in metres. Put jumps, cars, crates, barriers and boulders in `course.items`. The exact ranges live in [the editor validator](src/editor/validate.js). The game build includes Copper Pass in the first slot and each pack replaces that slot with its own course.

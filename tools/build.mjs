@@ -1,10 +1,20 @@
 import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { editionFor } from './edition.mjs';
+
+// The playable branch includes Copper Pass. A custom pack replaces that
+// slot, leaving both original races available in the same menu.
+export async function defaultEdition() {
+  const data = JSON.parse(await readFile('examples/copper-pass.json', 'utf8'));
+  const poster = await readFile('src/title/copper.webp', 'base64');
+  return { ...editionFor(data), poster: 'data:image/webp;base64,' + poster };
+}
 
 // Bundle even the lazy imports into the document. Opening index.html from disk
 // and hosting it under a GitHub Pages subdirectory must work equally well.
-export async function documentFor({ test = false } = {}) {
+export async function documentFor({ test = false, edition } = {}) {
+  if (edition === undefined) edition = await defaultEdition();
   const { outputFiles } = await build({
     entryPoints: ['src/main.js'],
     bundle: true,
@@ -15,7 +25,7 @@ export async function documentFor({ test = false } = {}) {
     target: 'es2021',
     minify: !test,
     legalComments: 'none',
-    define: { __TEST__: String(test) },
+    define: { __TEST__: String(test), __EDITION__: JSON.stringify(edition) },
     loader: { '.woff2': 'dataurl', '.webp': 'dataurl', '.svg': 'text' },
   });
   const asset = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text;

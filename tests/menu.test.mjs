@@ -38,6 +38,7 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   await press('Enter');
   assert.equal(await page.locator('#courses').isVisible(), true);
   await press('ArrowRight');
+  await press('ArrowRight');
   await press('Enter');
   await page.evaluate(() => window.menuTest.engine());
   assert.equal(await mode(page), 'race');
@@ -74,6 +75,7 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   assert.equal(await phase(page), 'static');
   assert.equal(await mode(page), 'menu');
   await press('Enter');
+  await press('ArrowRight');
   await press('Enter');
   assert.deepEqual(await initial(), ['City Circuit', 0, 0, 0, 5, false, false]);
   assertClean();

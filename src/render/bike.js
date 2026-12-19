@@ -2,7 +2,7 @@ import { City } from '../world/city.js';
 import { I, PI, clamp, cross, dot, lerp, model, mul, norm } from '../math.js';
 import { ball, box, cyl, draw, part, rod } from './mesh.js';
 import { center, roadPitch, terrain, yaw } from '../world/terrain.js';
-import { graphics, race } from '../state.js';
+import { graphics, race, track } from '../state.js';
 import { bladeDraw, mounted } from '../race/combat.js';
 import { dollDraw } from './rider.js';
 import { flipPivot } from '../physics/suspension.js';
@@ -77,7 +77,7 @@ function bike(r, isPlayer = false) {
   if (r.police) City.drawOfficer(base, r);
   // Artificial ground shadow meshes removed; real shadow map retained.
   let color = r.color,
-    steel = 'a7b6b8',
+    steel = (isPlayer && track.edition?.bike.trim) || 'a7b6b8',
     dark = '222a30',
     black = '20282c';
   const fd = r.crush?.fork || 0,

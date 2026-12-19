@@ -6,12 +6,12 @@ import { graphics, race, studioState, track } from '../state.js';
 import { localPoint, makePath, pathAt, pathPoint, routeView, unbend } from '../world/path.js';
 import { drawingRoad, paintRoute } from './road.js';
 import { center, hill, jumpCrests, originalCourse, roadPitch } from '../world/terrain.js';
-import { markingGeometry, road, scenery, stones, surfaceCache } from '../world/scenery.js';
+import { road, scenery, stones } from '../world/scenery.js';
 import { carColors } from '../physics/bodywork.js';
 import { car } from '../render/car.js';
 import { noticeText, updateHud } from '../ui/hud.js';
-import { contactHeight, contactRows, resetHeading } from '../physics/suspension.js';
-import { sceneryBodies } from '../physics/contact.js';
+import { contactHeight, resetHeading } from '../physics/suspension.js';
+import { clearGeometry, installCourse } from '../race/courses.js';
 import { updateAudio } from '../race/sound.js';
 import { startRace } from '../race/session.js';
 import { aimMark } from '../race/weapons.js';
@@ -308,13 +308,6 @@ function resetProps() {
     .filter((a) => ['crate', 'barrier', 'boulder'].includes(a.kind))
     .map(prop3);
 }
-function clearGeometry() {
-  for (let g of surfaceCache.values()) gl.deleteBuffer(g.b);
-  surfaceCache.clear();
-  contactRows.fill(undefined);
-  if (markingGeometry) markingGeometry.start = null;
-  graphics.bound = null;
-}
 function enter3() {
   oldWorld = {
     path3: track.path3,
@@ -449,10 +442,10 @@ function render3(t) {
   gl.uniform3fv(ue, pathPoint(edEye));
   road(studioState.edFocus);
   scenery(studioState.edFocus);
+  const colors = track.edition?.traffic ?? carColors;
   for (let a of draft.items) {
     if (Math.abs(a.d - studioState.edFocus) > 160) continue;
-    if (a.kind === 'car')
-      car({ ...a, v: a.speed, targetV: a.speed, color: carColors[a.style % carColors.length] });
+    if (a.kind === 'car') car({ ...a, v: a.speed, targetV: a.speed, color: colors[a.style % colors.length] });
     let [u, v, z] = edPos(a),
       color = a === studioState.selected ? 'ffba26' : '2cddec';
     ball(I, color, u, v, z, 0.24, 0.24, 0.24);
@@ -697,26 +690,7 @@ $('fileEd').onchange = async (e) => {
 };
 function raceEd(section) {
   leave3();
-  studioState.lastMarker = section ? studioState.cursor : null;
-  track.course = validateEd(copyEd(draft));
-  track.length = track.course.distance;
-  track.path3 = makePath(track.course.path, track.length);
-  track.curveScale = track.course.curves;
-  track.hillScale = track.course.hills;
-  jumpCrests.splice(
-    0,
-    jumpCrests.length,
-    ...track.course.items.filter((a) => a.kind === 'jump').map((a) => [a.d, a.height, a.width])
-  );
-  for (let g of surfaceCache.values()) gl.deleteBuffer(g.b);
-  surfaceCache.clear();
-  contactRows.fill(undefined);
-  track.fixtures.clear();
-  sceneryBodies.clear();
-  if (markingGeometry) markingGeometry.start = null;
-  graphics.bound = null;
-  $('finishDist').textContent = track.length.toLocaleString() + ' m';
-  $('courseMeta').textContent = track.course.name + ' · ' + track.length / 1000 + ' KM';
+  installCourse(validateEd(copyEd(draft)), section ? studioState.cursor : null);
   $('studio').hidden = true;
   drag = null;
   startRace();
@@ -737,16 +711,4 @@ function raceEd(section) {
 $('trySection').onclick = () => raceEd(true);
 $('playCourse').onclick = () => raceEd(false);
 
-export {
-  clearGeometry,
-  draft,
-  drawEd,
-  editorKeys,
-  openEditor,
-  props3,
-  rememberEd,
-  render3,
-  resetProps,
-  sayEd,
-  syncEd,
-};
+export { draft, drawEd, editorKeys, openEditor, props3, rememberEd, render3, resetProps, sayEd, syncEd };

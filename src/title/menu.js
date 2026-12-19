@@ -1,3 +1,6 @@
+import { edition } from '../edition.js';
+import { addCourse } from './edition.js';
+import './edition.css';
 import { race } from '../state.js';
 import { cue } from './cues.js';
 import { showGuide } from './guide.js';
@@ -24,6 +27,7 @@ let panel = '',
 const engine = () => (enginePromise ??= import('../game.js'));
 const title = titleLoop({ options, engine });
 $('logo').innerHTML = mark;
+if (edition) addCourse(edition);
 function sync() {
   race.sound = options.sound;
   race.leanMode = options.leanMode;

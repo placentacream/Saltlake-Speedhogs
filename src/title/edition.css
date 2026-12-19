@@ -1,0 +1,92 @@
+/* Third-course layouts only apply to standalone custom editions. */
+#courses.expanded {
+  width: min(92vw, 1020px);
+}
+.expanded .tracks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.6vw, 20px);
+}
+.expanded .course-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.expanded .course-card strong {
+  display: block;
+  font-size: clamp(19px, 2.8vw, 30px);
+  margin: 0 12px;
+}
+.expanded .course-card span:not(.poster) {
+  margin: 7px 12px 0;
+}
+.expanded .course-card p {
+  margin: 7px 12px 0;
+  font-size: clamp(12px, 1.45vw, 14px);
+}
+@media (orientation: landscape) and (min-width: 851px) and (min-height: 520px) {
+  #arcade .expanded .course-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+  }
+  .expanded .course-card .poster,
+  .expanded .course-card p {
+    grid-column: 1/-1;
+  }
+  .expanded .course-card span:not(.poster) {
+    margin-left: 0;
+  }
+}
+@media (orientation: portrait), (max-width: 850px) and (min-height: 520px) {
+  #courses.expanded {
+    width: min(92vw, 610px);
+  }
+  .expanded .tracks {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  #arcade .expanded .course-card {
+    display: grid;
+    grid-template-columns: 29% 1fr auto;
+    grid-template-rows: auto auto;
+    padding: 0;
+    align-items: center;
+  }
+  .expanded .poster {
+    grid-column: 1;
+    grid-row: 1/3;
+    aspect-ratio: auto;
+    min-height: 12vh;
+    height: 100%;
+    margin: 0;
+    border: 0;
+  }
+  .expanded .course-card strong {
+    font-size: clamp(18px, 4.9vw, 30px);
+    margin: 12px 0 0 10px;
+    align-self: end;
+  }
+  .expanded .course-card span:not(.poster) {
+    margin: 12px 8px 0;
+    font-size: 12px;
+    align-self: end;
+  }
+  .expanded .course-card p {
+    grid-column: 2/4;
+    margin: 4px 10px 12px;
+    align-self: start;
+  }
+}
+@media (orientation: landscape) and (max-height: 519px) {
+  .expanded .course-card span:not(.poster) {
+    float: none;
+    display: block;
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .expanded .course-card p {
+    display: none;
+  }
+  .expanded .course-card strong {
+    font-size: clamp(16px, 2.85vw, 24px);
+  }
+}

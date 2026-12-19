@@ -7,6 +7,7 @@
     "build": "node tools/build.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "frames": "node tools/frames.mjs",
+    "pack": "node tools/pack.mjs",
     "start": "node tools/serve.mjs"
   },
   "engines": {

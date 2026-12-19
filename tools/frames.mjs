@@ -1,7 +1,7 @@
 // Re-render the fallback artwork and course thumbnails using the real game.
 // Run after changing the opening models, title lighting or stock courses.
 import { writeFile } from 'node:fs/promises';
-import { browserFor, gamePage, openingPage } from '../tests/harness.mjs';
+import { browserFor, gamePage, openingPage, inspectRider } from '../tests/harness.mjs';
 
 const browser = await browserFor();
 async function saveFrame(name, url) {
@@ -44,6 +44,17 @@ try {
     await saveFrame(name, frame);
     assertClean();
   }
+  await page.evaluate(async () => {
+    document.getElementById('speaker').click();
+    await window.menuTest.launch('custom');
+  });
+  await page.keyboard.down('Shift');
+  await page.evaluate(() => {
+    for (let i = 0; i < 120; i++) window.playtest.update(1 / 120);
+  });
+  await page.keyboard.up('Shift');
+  await saveFrame('copper', (await page.evaluate(inspectRider, true)).poster);
+  assertClean();
 } finally {
   await browser.close();
 }

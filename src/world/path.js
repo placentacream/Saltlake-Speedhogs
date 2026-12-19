@@ -70,6 +70,22 @@ function pathPoint(v) {
   let a = pathAt(-v[2]);
   return [a.x + v[0] * Math.cos(a.h), v[1], a.z + v[0] * Math.sin(a.h)];
 }
+// Swept meshes draw with an identity matrix. Project each new render vertex
+// (position, normal, optional UVs) without changing the simulated joints.
+function pathVertex(vertex) {
+  if (!track.path3) return vertex;
+  const { x, z, h } = pathAt(-vertex[2]);
+  const c = Math.cos(h),
+    s = Math.sin(h);
+  const lateral = vertex[0],
+    nx = vertex[3],
+    nz = vertex[5];
+  vertex[0] = x + lateral * c;
+  vertex[2] = z + lateral * s;
+  vertex[3] = c * nx - s * nz;
+  vertex[5] = s * nx + c * nz;
+  return vertex;
+}
 function pathMatrix(m) {
   let a = pathAt(-m[14]),
     c = Math.cos(a.h),
@@ -110,4 +126,4 @@ function unbend(v, focus) {
   return [(x - b.x) * Math.cos(b.h) + (w - b.z) * Math.sin(b.h), v[1], -d];
 }
 
-export { localPoint, makePath, pathAt, pathMatrix, pathPoint, routeView, unbend };
+export { localPoint, makePath, pathAt, pathMatrix, pathPoint, pathVertex, routeView, unbend };

@@ -18,6 +18,7 @@ import { resetProps } from '../editor/studio.js';
 
 const keys = new Set();
 function fresh() {
+  const colors = track.edition?.traffic ?? carColors;
   race.driven = race.parkedBike = race.foot = null;
   fires.length = 0;
   stones.clear();
@@ -42,7 +43,7 @@ function fresh() {
     speed: 0,
     health: 100,
     nitro: 100,
-    color: palette[0],
+    color: track.edition?.bike.paint ?? palette[0],
     lean: 0,
     attackTimer: 0,
     attackSide: 0,
@@ -69,7 +70,7 @@ function fresh() {
       d: 100 + i * 84 + rand(i + 1) * 48,
       x: on ? -3.7 : i % 3 === 0 ? 0 : 3.65,
       v: on ? -16 : 12 + rand(i + 3) * 10,
-      color: carColors[i % carColors.length],
+      color: colors[i % colors.length],
     };
   });
   if (track.course) {
@@ -83,7 +84,7 @@ function fresh() {
           d: a.d,
           x: a.x,
           v: a.speed,
-          color: carColors[a.style % carColors.length],
+          color: colors[a.style % colors.length],
         });
       }
   }

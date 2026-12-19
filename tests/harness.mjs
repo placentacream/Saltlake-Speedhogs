@@ -55,6 +55,53 @@ export async function gamePage(
   return { page, assertClean: () => assert.deepEqual(errors, []) };
 }
 
+// Run inside the browser with page.evaluate. The simulation can have a
+// perfectly intact rider while an independently drawn mesh travels away.
+// Check the actual WebGL uploads against each joint in world coordinates.
+export function inspectRider(poster = false) {
+  const { race, render, riderBuffers, pathPoint } = window.playtest;
+  const canvas = document.getElementById('game');
+  const gl = canvas.getContext('webgl');
+  const upload = gl.bufferData;
+  const meshes = new Map();
+  gl.bufferData = function (target, data, usage) {
+    if (target === gl.ARRAY_BUFFER && usage === gl.DYNAMIC_DRAW) {
+      const index = riderBuffers.indexOf(gl.getParameter(gl.ARRAY_BUFFER_BINDING));
+      if (index >= 0) meshes.set(index, data.slice());
+    }
+    return upload.apply(this, arguments);
+  };
+  try {
+    render(1 / 60);
+  } finally {
+    gl.bufferData = upload;
+  }
+  const { doll, hair } = race.p.body;
+  const names = ['left arm', 'right arm', 'left leg', 'right leg', 'hair'];
+  const gaps = names.map((name, index) => {
+    const data = meshes.get(index);
+    if (!data?.length) throw Error('Missing rider mesh for ' + name);
+    const start = [3, 9, 6, 12][index];
+    const nodes = index === 4 ? hair.flat() : doll.points.slice(start, start + 3);
+    const stride = index === 4 ? 6 : 8;
+    let gap = 0;
+    for (const node of nodes) {
+      const [x, y, z] = pathPoint(node.pos);
+      let nearest = Infinity;
+      for (let i = 0; i < data.length; i += stride) {
+        nearest = Math.min(nearest, Math.hypot(data[i] - x, data[i + 1] - y, data[i + 2] - z));
+      }
+      gap = Math.max(gap, nearest);
+    }
+    // Each joint lies inside its own ring of skin or hair.
+    if (!(gap < (index === 4 ? 0.09 : 0.19))) {
+      throw Error(name + ' detached at ' + race.p.d.toFixed(1) + ' m, gap ' + gap + ' m');
+    }
+    return gap;
+  });
+  return { gaps, glError: gl.getError(), poster: poster ? canvas.toDataURL('image/webp', 0.9) : null };
+}
+
 // Sample the opening independently so tests can check motion without racing
 // the wall clock. The still artwork is generated with the same renderer.
 export async function openingPage(browser) {
