@@ -4,7 +4,9 @@
 
 Choose **City Circuit** or **Hill Country** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
 
-On either course, brake to a stop and press **F** or tap **Get Off**. Walk with WASD, the arrow keys or the phone controls. Hold Shift to run. On a phone, hold **Run** to run forward and use the arrows to steer. Follow the arrow and distance back to it, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
+On either course, brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to run.
+
+On a phone, hold **Forward** or **Run** and use the arrows to turn. Tap **Back** to step backwards. You can also turn while standing still. Follow the bike arrow and distance back to your bike, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
 
 To try a car, walk forward from the start to the teal car on the left. Press **F** or tap **Get In** near any stopped car, including police cruisers and cars crossing at junctions. Traffic will try to brake for you if there’s room. Wrecks and cars missing two or more wheels cannot be driven. Buses and trains are off limits.
 
