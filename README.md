@@ -2,7 +2,7 @@
 
 [Play Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
 
-Select **Motorbike** or **Supercar**, then pick **Speedhog**, **Bunny** or **Skye** as your rider. Skye wears a teal bikini and has long blonde hair. Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
+Select **Motorbike** or **Supercar**, then pick **Speedhog**, **Bunny** or **Skye** as your rider. Skye wears a pink string bikini and a matching full-face motorcycle helmet. Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
 
 Brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to sprint at 13 m/s.
 
