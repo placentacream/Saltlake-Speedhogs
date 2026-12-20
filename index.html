@@ -126,7 +126,7 @@ button{
 .timer{display:flex;justify-content:space-between;align-items:center}
 #fps{font-size:clamp(9px,2.6vw,11px);letter-spacing:0;color:#a7ead7;white-space:nowrap}
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.125" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.131 · EMERALD PASS</div>
+<div id="gameVersion" aria-label="Game version 0.3.133" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.133 · EMERALD PASS</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer"><span id="fps">– FPS</span><span id="timer">00:00.0</span></div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <button id="mountBike" hidden><span id="bikeArrow" aria-hidden="true" hidden></span><span id="mountText">GET OFF</span><span class="shortcut" id="mountKey"> [F]</span></button>
@@ -2906,14 +2906,14 @@ function contacts(){
 function strikeLoad(r,index,J,normal,side){
  let joints=r.body.joints,near=side>0?5:11,leg=near+3;
  let head=index===2,low=[0,6,7,8,12,13,14].includes(index);
- let moment=Math.abs(normal[0])+.42*Math.abs(normal[2]);
+ let moment=Math.abs(normal[0]*Math.cos(r.heading||0)+normal[2]*Math.sin(r.heading||0))+.42*Math.abs(normal[2]*Math.cos(r.heading||0)-normal[0]*Math.sin(r.heading||0));
  let lost=[];
  for(let g of joints){if(g.disabled)continue;
  let arm=g.index===5||g.index===11,seat=g.index===0;
  let transmission=seat?(low?1.2:head?.94:.69):arm?(g.index===near?.95:.32)*(low?.32:1):(g.index===leg?.61:.27)*(low?1.68:1);
  if(index===g.index)transmission=1.2;
  let load=J*transmission*(.76+.26*moment);
- g.strain+=load*(r===p?.53:1);
+ g.strain+=load;
  if(g.strain<g.limit)continue;
  g.free=Math.max(g.free,seat?.78:arm?.68:.86);
  g.strain=g.limit*.46;lost.push(g.index);
@@ -2941,6 +2941,7 @@ function bendStop(nodes,i,axis){
 }
 function mounted(r,dt){
  r.flinch=Math.max(0,(r.flinch||0)-dt);
+ r.stun=Math.max(0,(r.stun||0)-dt);
  let driving=r.swing&&!r.swing.blade&&r.swing.time<.18;
  let recoil=Math.min(1,r.flinch*4)*(driving?.34:1);
  let kick=r.kick||0,rate=r.kickRate||0;
@@ -2994,7 +2995,7 @@ function mounted(r,dt){
  let n=nodes[g.index];n.release=g.free;
  if(g.free>0)r.stun=Math.max(r.stun||0,g.free*.6)
  }
- // Player contacts have finite strength. Measure in bike coordinates.
+ // Rider contacts have finite strength. Measure in bike coordinates.
  let gap=i=>nodes[i].pos.map((v,j)=>v-pose[i][j]);
  let predictedGap=i=>gap(i).map((x,k)=>x+dt*nodes[i].vel[k]);
  function seatDistance(d=gap(0)){
@@ -3002,11 +3003,11 @@ function mounted(r,dt){
  }
  let seatGap=seatDistance(predictedGap(0));
  if(nodes[0].release||seatGap>=1)for(let i of [8,14]){nodes[i].pin=false;nodes[i].mount=null}
- let support=r===p?clamp(1-.65*seatGap**2,0,1):1;
+ let support=clamp(1-.65*seatGap**2,0,1);
  // A grip can carry the rider beyond the saddle. Pull the upper body in
  // first, then bring the knees back over the pegs and the hips to the seat.
  let saving=false,pull=0,held=[];
- if(r===p){
+ {
  for(let index of [5,11]){
  let hand=nodes[index];
  if(index===free||index===loose||hand.release||hand.island||!hand.pin)continue;
@@ -3028,16 +3029,16 @@ function mounted(r,dt){
  if(held.length&&(seatGap>=1||q.saving&&(!nodes[0].pin||seatGap>.22))){
  saving=true;
  let lateral=dot(predictedGap(0),[m[0],m[1],m[2]]);
- let leanInput=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
+ let leanInput=r!==p?-Math.sign(lateral):Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
  let inward=-leanInput*(hanging?q.hangSide:Math.sign(lateral));
  let effort=hanging?clamp(.94+.62*inward,.18,1.56):1+.25*inward;
  q.effort=lerp(q.effort||0,effort,1-Math.exp(-dt*6));
  pull=q.effort*(held.length===1?.74:1);
  // Off-centre rider weight rolls the chassis toward the hanging side.
- p.leanV-=dt*clamp(lateral*78*9.81/118,-5,5);
+ r.leanV-=dt*clamp(lateral*78*9.81/118,-5,5);
  
  }else q.effort=0;
- if(q.saving&&!saving&&seatGap<.4&&!nodes[0].release)noticeText('BACK IN THE SADDLE');
+ if(r===p&&q.saving&&!saving&&seatGap<.4&&!nodes[0].release)noticeText('BACK IN THE SADDLE');
  q.saving=saving
  }
  // Move the chest back over the seat using the remaining hand and leg supports.
@@ -3060,7 +3061,7 @@ function mounted(r,dt){
  if(n.island){n.pin=false;n.vel[1]-=9.81*dt;for(let j=0;j<3;j++)n.pos[j]+=dt*n.vel[j];continue}
  n.pin=pinned(i)&&(!(i===8||i===14)||nodes[0].pin);
  if(!n.pin)n.mount=null;
- if(r===p&&n.pin){
+ if(n.pin){
  // Predict free flight, then constrain the change of momentum per tick.
  let delta=predictedGap(i),seat=i===0,hand=i===5||i===11;
  let reach=hand?(wasPinned?.39:.18):(wasPinned?.29:.18);
@@ -3070,7 +3071,7 @@ function mounted(r,dt){
  // Rider actively drives the commanded lean. External tyre and impact
  // impulses remain on the chassis and must be transmitted by the mounts.
  let x=pose[i][0]-m[12],y=pose[i][1]-m[13],z=pose[i][2]-m[14];
- let dw=p.balanceDelta||0;
+ let dw=r.balanceDelta||0;
  n.vel[0]-=dw*y*Math.cos(turn);n.vel[1]+=dw*(x*Math.cos(turn)-z*Math.sin(turn));n.vel[2]+=dw*y*Math.sin(turn);
  let next=n.pos.map((x,k)=>x+dt*(n.vel[k]-(k===1?9.81*dt:0)));
  let last=n.mount||n.pos;
@@ -3201,7 +3202,7 @@ function mounted(r,dt){
  }
  for(let i of [1,2,3,9,6,12]){
  let n=nodes[i],err=n.pos.map((v,j)=>v-pose[i][j]),dist=Math.hypot(...err),limit=(nodes[0].release?.32:0)+(i===2?.14:i===6||i===12?.053:.098)+recoil*(i===2?.30:i>=6&&i!==9?.025:.21);
- if(r===p&&support<.95)continue;
+ if(support<.95)continue;
  if(dist>limit)n.pos=pose[i].map((v,j)=>v+err[j]*limit/dist)
  }
  keepBends();
@@ -3214,8 +3215,9 @@ function mounted(r,dt){
  for(let n of nodes)n.vel=n.pos.map((v,i)=>clamp((v-n.old[i])/dt,-95,95));
  ongoingBleed(q,dt);
  [q.x,q.y,q.z]=nodes[0].pos;
- if(r===p&&seatDistance()>=1&&!q.joints.some(g=>g.index!==0&&nodes[g.index].pin)){
+ if(seatDistance()>=1&&!q.joints.some(g=>g.index!==0&&nodes[g.index].pin)){
  let direction=Math.sign(dot(gap(0),[m[0],m[1],m[2]]))||1;
+ if(r!==p){eject(r,direction,0);r.dead=true;return}
  p.contactSpeed=p.speed;
  eject(p,direction,0);p.contactSpeed=null;
  noticeText('RIDER SEPARATED');return
@@ -3334,7 +3336,9 @@ function barAuthority(r,request){
  // Pushing through the inside grip and pulling through the opposite grip.
  return .12+.63*held(side)+.25*held(side===5?11:5)
 }
-
+function combatControl(r,request){
+ return barAuthority(r,request)*(r.body?.hanging?.60:1)*(r.stun>0?.55:1)
+}
 function fist(r,other){
  const attacker=r===p?playerBody():r.body;
  const onFoot=r===p&&foot;
@@ -3374,8 +3378,8 @@ function fist(r,other){
  for(let j=0;j<3;j++){hand.vel[j]-=normal[j]*impulse/effective;n.vel[j]+=normal[j]*impulse/Math.max(2,1/n.inv)}
  let direction=sw.side;
  if(![5,11,8,14].includes(i))bloodSpray(other.body,i,speed,normal,false,true);
- const hits=other.body.fistHits=(other.body.fistHits||0)+1;
- let result=strikeLoad(other,i,impulse*(hits<3?.32:1),normal,direction);
+ const result=strikeLoad(other,i,impulse,normal,direction);
+
  other.flinch=.25+.52*impulse/42;other.looseHand=-1;
  other.kickRate=direction*clamp(impulse*.52,5,14);
  other.kick=direction*.13;
@@ -3385,21 +3389,23 @@ function fist(r,other){
  }
  // A blow deflects the arm through its velocity. The motor keeps driving the strike.
  if(other===activeFighter&&!other.replied&&other.health>45){other.replied=true;speak(other,other.name==='VIPER'?'Alright, that one hurt.':'Lucky shot. My turn.')}
- const facing=foot?.heading??p.heading;
- let shove=dot(normal,[Math.cos(facing),0,Math.sin(facing)])*impulse;
- if(other!==p){
- shove=direction*Math.max(Math.abs(shove),impulse*.72);
- other.stun=.50;
+ const heading=other.heading??-yaw(other.d);
+ const lateral=dot(normal,[Math.cos(heading),0,Math.sin(heading)])*impulse;
+ const shove=clamp(lateral/38,-2.8,2.8);
+ other.side=(other.side||0)+shove;
+ other.spinRate=(other.spinRate||0)+clamp(lateral/95,-.95,.95);
+ other.leanV=(other.leanV||0)-clamp(lateral/13,-4.2,4.2);
+ other.stun=Math.max(other.stun||0,Math.min(.5,impulse/90));
+ if(!onFoot)r.side=(r.side||0)-dot(normal,[Math.cos(r.heading||0),0,Math.sin(r.heading||0)])*impulse/80;
+ let damage=Math.min(33,clamp((i===2?55:48)*Math.tanh(speed/19)*power,3,45*power));
+ other.health=Math.max(1,other.health-damage);
+ if(result.fall){
+  eject(other,direction);
+  if(other!==p){other.dead=true;knockouts++;noticeText(other.name+' UNSEATED!')}
+  return
  }
- let damage=clamp((i===2?55:48)*Math.tanh(speed/19)*power,3,45*power);
- if(result.fall&&other!==p){
- eject(other,direction);other.dead=true;knockouts++;noticeText(other.name+' UNSEATED!');
- return
- }
- if(other===p){hit(damage*.29,r.name+' STRIKES!',1,shove/18);r.vx-=shove/80}
- else{if(!foot)p.side-=shove/80;const heading=other.heading??-yaw(other.d),lateral=dot(normal,[Math.cos(heading),0,Math.sin(heading)])*impulse;
- other.side=(other.side||0)+clamp(lateral/65,-1.2,1.2);other.spinRate=(other.spinRate||0)+clamp(lateral/160,-.5,.5);other.leanV-=clamp(lateral/22,-2.4,2.4);other.health=Math.max(1,other.health-Math.min(damage,33));
- if(other.health<=0){eject(other,sw.side);other.dead=true;knockouts++;noticeText(other.name+' KNOCKED OUT!')}else noticeText((sw.elbow?'ELBOW':sw.finisher?'COMBO PUNCH':result.label||'HIT')+'  '+Math.round(damage));
+ if(other===p){crash=.22;noticeText(r.name+' STRIKES!')}
+ else{noticeText((result.label||(sw.elbow?'ELBOW':sw.finisher?'COMBO PUNCH':'HIT'))+'  '+Math.round(damage));
  p.nitro=Math.min(100,p.nitro+8)}
  return
  }}
@@ -20302,7 +20308,7 @@ let nose=p.pitch-Math.atan(gradient(p));drive*=clamp(1-2.4*Math.max(0,nose+.18*p
  let omega=p.frontOmega+p.rearOmega;
  tireDrive(p,dt,drive,airborne?0:leanMode?(p.brakePressure>.02?p.brakePressure:0):brake?1:0,traction,resist);
  p.rotorKick=p.grounded?0:clamp((p.frontOmega+p.rearOmega-omega)*WHEEL_INERTIA/134,-.027,.027);
-ride(dt,p.body?.hanging?steer*.60:steer,traction,brake);if(!wreck)dynamics(p,dt,oldD,oldSpeed,true);if(!wreck&&Math.abs(p.x)>165)returnToRoad();if(p.grounded&&(offroad>.06||Math.abs(p.tireSlip)>2.4||p.skid>.32)&&p.speed>9&&Math.random()<dt*27)emitParticles(p,2,false);}for(let v of particles){v.life-=dt;v.x+=v.dx*dt;v.y+=v.dy*dt;v.z+=v.dz*dt;v.dy-=(v.blast==='smoke'?-1.2:v.blast?2:v.blood?9.81:v.sparks?14:3.5)*dt;
+ride(dt,steer*combatControl(p,steer),traction,brake);if(!wreck)dynamics(p,dt,oldD,oldSpeed,true);if(!wreck&&Math.abs(p.x)>165)returnToRoad();if(p.grounded&&(offroad>.06||Math.abs(p.tireSlip)>2.4||p.skid>.32)&&p.speed>9&&Math.random()<dt*27)emitParticles(p,2,false);}for(let v of particles){v.life-=dt;v.x+=v.dx*dt;v.y+=v.dy*dt;v.z+=v.dz*dt;v.dy-=(v.blast==='smoke'?-1.2:v.blast?2:v.blood?9.81:v.sparks?14:3.5)*dt;
  if(v.blood&&v.y<=field(v.x,-v.z)+.012){
  let stretch=clamp(Math.hypot(v.dx,v.dz)*.085,0,1.8);
  stamp(bloodSkids,{x:v.x,z:v.z,a:Math.atan2(v.dx,v.dz),w:v.size*1.65,l:v.size*(2+stretch)},420);
@@ -20334,7 +20340,7 @@ if(r.name==='WASP'&&!r.fought&&p.speed>8&&diff>24&&diff<115)target=clamp(p.speed
   fighting=true;
  }
  if(course?.city&&!r.police&&!fighting)lane=City.rivalLane(r,lane);
- r.stun=Math.max(0,(r.stun||0)-dt);
+
  if(r.stun>0)target=Math.min(target,r.speed-3.5);
  // AI requests a turn. Both riders use the same tyre forces and yaw integrator.
  r.heading??=-yaw(r.d);r.bar??=0;r.spinRate??=0;r.side??=0;r.steer??=0;
@@ -20345,7 +20351,7 @@ if(r.name==='WASP'&&!r.fought&&p.speed>8&&diff>24&&diff<115)target=clamp(p.speed
  const courseHeading=-yaw(r.d+Math.max(2,r.speed*.28));
  const desired=courseHeading+Math.atan2(lateral,Math.max(9,r.speed));
  const angle=Math.atan2(Math.sin(desired-r.heading),Math.cos(desired-r.heading));
- const control=barAuthority(r,angle)*(r.stun>0?.55:1);
+ const control=combatControl(r,angle);
  const command=r.grounded?clamp((angle*4.2-.19*r.spinRate)*control,-1,1):0;
  if(course?.city)target=City.safePace(r,target);
  const aiDrive=clamp((target-r.speed)*1.1+.72+.00205*r.speed*r.speed+grade(r.d)*9.81,0,13.2);
@@ -21040,8 +21046,8 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else beginStrike(e.button===0?-1:1)}});
 window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.button===0?-1:1)});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
- if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.131 · AO '+(aoOn?'ON':'OFF');return}
- if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.131 · SHADOWS '+(shadow?'ON':'OFF');return}
+ if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.133 · AO '+(aoOn?'ON':'OFF');return}
+ if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.133 · SHADOWS '+(shadow?'ON':'OFF');return}
  if(k==='f'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return;
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
 window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);
