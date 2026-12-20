@@ -515,33 +515,13 @@ const City = (() => {
 
  // Stop a hard landing at the suspension limit before the next wheel
  // sample can switch to the street below. Test the underside separately.
- function skyKick(vy){return clamp(17/Math.max(2,2*vy/9.81),2,7)}
  function bikeSurface(r,oldD,oldY){
   if(oldD<skyRamp.d&&r.d>=skyRamp.d&&r.alt>8&&r.vy>0&&Math.abs(r.x-skyRamp.x)<skyRamp.half){
-   // The banked lip sends a straight approach towards the right roof lane.
-   r.skyLaunch=true;
-   noticeText('SKYLINE · STEER LEFT TO EXIT');
-  }
-  // Wait until both wheels leave the lip so the rear tyre cannot turn
-  // the launch impulse into a lasting change of heading.
-  if(r.skyLaunch&&(!r.grounded||r.vy<=0)){
-   r.skyLaunch=false;
-   if(r.vy>0){
-    r.skyPush=skyKick(r.vy);
-    r.side+=r.skyPush*Math.cos(r.heading);
-    r.speed+=r.skyPush*Math.sin(r.heading);
-   }
+   noticeText('SKYLINE');
   }
   const surface=platform(r.x,r.d);
-  if(!surface){if(r.grounded)r.skyPush=0;return}
+  if(!surface)return;
   const top=elevation(r.d)+surface;
-  // Remove only the bank's sideways assist as the first tyre touches.
-  // Otherwise the front wheel steers the bike towards the far roof edge.
-  if(r.skyPush&&surface!==deck&&r.alt>=top-.46&&r.alt<top+.65&&r.vy<0){
-   r.side-=r.skyPush*Math.cos(r.heading);
-   r.speed-=r.skyPush*Math.sin(r.heading);
-   r.skyPush=0;
-  }
   // Settle an upright landing before the spring bottoms out. Keep the
   // approach speed along the surface and let the suspension take the rest.
   const surfaceV=surface===deck?incline(r.d)*(r.speed*Math.cos(r.heading)-r.side*Math.sin(r.heading)):0;
@@ -1359,26 +1339,27 @@ const City = (() => {
    h.vx*=drag;h.vd*=drag;h.spin*=drag;h.rollV*=drag;
   }
   for(const r of [p,...rivals]){
-   if((r!==p||!wreck)&&Math.abs(h.y-r.alt-1)<2)collide(h,r);
+   if((r!==p||(!wreck&&!foot))&&Math.abs(h.y-r.alt-1)<2)collide(h,r);
   }
   for(const t of traffic)if(Math.abs(h.y-carHeight(t)-.8)<2)carContact(h,t);
  }
 
  function airPatrol(dt){
+  const d=playerDistance();
   // A downed helicopter can still hit traffic after a later patrol arrives.
   for(let i=wrecks.length-1;i>=0;i--){
    const body=wrecks[i];
-   if(body.d<p.d-cleanupDistance)wrecks.splice(i,1);
-   else if(Math.abs(body.d-p.d)<180||body.y>elevation(body.d)+1.5)fallingHelicopter(body,dt);
+   if(body.d<d-cleanupDistance)wrecks.splice(i,1);
+   else if(Math.abs(body.d-d)<180||body.y>elevation(body.d)+1.5)fallingHelicopter(body,dt);
   }
   if(helicopter?.phase==='leave'&&helicopter.y>elevation(helicopter.d)+45)helicopter=null;
   if(!helicopter){
-   if((foot&&!driven)||wreck||p.d>=length-100)return;
-   while(passes.length>1&&p.d>=passes[1].start)passes.shift();
-   if(!passes.length||p.d<passes[0].start)return;
+   if(wreck||d>=length-100)return;
+   while(passes.length>1&&d>=passes[1].start)passes.shift();
+   if(!passes.length||d<passes[0].start)return;
    const pass=passes.shift();
-   helicopter={x:Math.random()<.5?-4:4,y:elevation(p.d-18)+12,d:p.d-18,phase:'chase',nextShot:elapsed+2.8,hp:4,
-    diveAt:Math.max(p.d+150,pass.dive),
+   helicopter={x:Math.random()<.5?-4:4,y:elevation(d-18)+12,d:d-18,phase:'chase',nextShot:elapsed+2.8,hp:4,
+    diveAt:Math.max(d+150,pass.dive),walkTime:0,
     aircraft:true,b:{},mass:1450,half:2.55,width:1.4,loose:true,damage:0,
     vx:0,vy:0,vd:0,kx:0,ky:0,kd:0,yaw:PI/2,spin:0,roll:0,rollV:0,pitch:0};
    noticeText('POLICE HELICOPTER');
@@ -1412,14 +1393,17 @@ const City = (() => {
 
  function fly(h,dt){
   h.flash=Math.max(0,(h.flash||0)-dt);
-  if(wreck||(foot&&!driven)){
+  if(wreck){
    h.aim=null;h.y=lerp(h.y,elevation(h.d)+14,dt*2);h.nextShot=elapsed+2;
    if(h.phase==='dive')h.phase='leave';
    return;
   }
-  if(h.phase==='chase'&&p.d>=h.diveAt){
-   h.phase='dive';h.start=elapsed;h.aim=null;h.startY=h.y-elevation(h.d);h.lead=h.d-p.d;
-   h.lane=clamp(p.x,-4.5,4.5);
+  const walking=foot&&!driven,d=playerDistance(),x=walking?foot.x:p.x,y=walking?foot.y:p.alt;
+  if(walking)h.walkTime+=dt;
+  if(h.phase==='chase'&&(d>=h.diveAt||h.walkTime>=10)){
+   h.phase='dive';h.start=elapsed;h.aim=null;h.startY=h.y-elevation(h.d);h.lead=h.d-d;
+   h.lane=walking?x:clamp(x,-4.5,4.5);
+   h.diveHeight=walking?Math.max(0,y-elevation(d)):0;
    noticeText('HELICOPTER DIVING · CHANGE LANES');
   }
   if(h.phase==='leave'){
@@ -1430,38 +1414,49 @@ const City = (() => {
    // Commit to one lane. The player has time to steer clear.
    const u=clamp((elapsed-h.start)/1.85,0,1);
    h.x=lerp(h.x,h.lane,1-Math.exp(-dt*5));
-   h.d=p.d+lerp(h.lead,-3,u);
-   h.y=elevation(h.d)+lerp(h.startY,1.55,u*u);
-   if(Math.abs(h.d-p.d)<3&&Math.abs(h.x-p.x)<1.85&&Math.abs(h.y-p.alt-1)<1.9){
-    const side=Math.sign(p.x-h.x)||1;
-    hit(42,'HELICOPTER IMPACT',.42,side*6);
-    if(p.body&&p.speed>10)eject(p,side,24);
+   h.d=d+lerp(h.lead,-3,u);
+   h.y=elevation(h.d)+lerp(h.startY,h.diveHeight+1.55,u*u);
+   if(Math.abs(h.d-d)<3&&Math.abs(h.x-x)<1.85&&Math.abs(h.y-y-1)<1.9){
+    const side=Math.sign(x-h.x)||1;
+    if(walking)patrolImpact(foot,side);
+    else{
+     hit(42,'HELICOPTER IMPACT',.42,side*6);
+     if(!driven&&p.body&&p.speed>10)eject(p,side,24);
+    }
     h.vx-=side*5;
     downHelicopter(h,results.self);
    }else if(u===1){h.phase='leave';h.aim=h.target=null}
    return;
   }
-  const pace=p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
+  const pace=walking?foot.walkD||0:driven?driven.v:p.speed*Math.cos(p.heading)-p.side*Math.sin(p.heading);
   const oldBase=elevation(h.d);
-  h.d=lerp(h.d+pace*dt,p.d+27,1-Math.exp(-dt*1.6));
-  h.x=lerp(h.x,clamp(p.x*.48+3*Math.sin(elapsed*1.5),-4.5,4.5),dt*3);
-  h.y=elevation(h.d)+lerp(h.y-oldBase,9.4+Math.sin(elapsed*2),dt*2);
+  h.d=lerp(h.d+pace*dt,d+27,1-Math.exp(-dt*1.6));
+  h.x=lerp(h.x,clamp(x*.48+3*Math.sin(elapsed*1.5),-4.5,4.5),dt*3);
+  h.y=elevation(h.d)+lerp(h.y-oldBase,9.4+Math.sin(elapsed*2)+(walking?Math.max(0,y-elevation(d)):0),dt*2);
   if(!h.aim&&elapsed>=h.nextShot){
-   h.aim={x:p.x,d:p.d+pace*.65,fire:elapsed+.65};
+   const lead=walking?foot.walkX||0:0;
+   const spread=driven?(Math.random()-.5)*1.8:0;
+   h.aim={x:x+lead*.65+spread,d:d+pace*.65,fire:elapsed+.65,lift:walking?Math.max(0,y-elevation(d)):0};
   }
   if(h.aim&&elapsed>=h.aim.fire){
    const a=h.aim;
    h.aim=null;h.nextShot=elapsed+1.35;
    h.flash=.14;h.target=a;
    thump(.45,.11,720);
-   if(Math.abs(p.x-a.x)<1.15&&Math.abs(p.d-a.d)<3.2&&p.alt<elevation(p.d)+1.8&&!canopy(a.x,a.d)){
-    hit(50,'HELICOPTER FIRE',.96,Math.sign(p.x-h.x)*.7,true);
+   if(canopy(a.x,a.d)&&a.lift<1.8)return;
+   if(walking){
+    if(!foot.fall&&Math.abs(x-a.x)<1.15&&Math.abs(d-a.d)<3.2&&Math.abs(y-elevation(d)-a.lift)<1.8){
+     foot.vx+=(Math.sign(x-h.x)||1)*3;foot.vd-=5;foot.vy=2.5;
+     crash=.24;crashAudio(.5);noticeText('HELICOPTER FIRE');
+    }
+   }else if(Math.abs(d-a.d)<5){
+    patrolShot(h,a);
    }
   }
  }
 
  function drawHelicopter(h){
-  if(!h||h.y>elevation(h.d)+60||Math.abs(p.d-h.d)>180)return;
+  if(!h||h.y>elevation(h.d)+60||Math.abs(playerDistance()-h.d)>180)return;
   const navy=h.exploded?'241f20':'16283d',white=h.exploded?'55453a':'e4e9ef',steel='425265';
   const m=aircraftFrame(h);
   ball(m,navy,0,0,0,1.4,1.28,2.65);
@@ -1486,13 +1481,13 @@ const City = (() => {
   }
   if(shadowPass||wreck)return;
   if(h.phase==='dive'){
-   for(const s of [-1,1])box(I,'ff3925',h.lane+1.85*s,.08,-p.d-12,.16,.04,32);
+   for(const s of [-1,1])box(I,'ff3925',h.lane+1.85*s,elevation(playerDistance())+h.diveHeight+.08,-playerDistance()-12,.16,.04,32);
   }
   const a=h.aim||h.target;
   if(!a||(!h.aim&&!h.flash))return;
-  const muzzle=[h.x,h.y-.6,-h.d+2],target=[a.x,elevation(a.d)+.12,-a.d];
+  const muzzle=[h.x,h.y-.6,-h.d+2],target=a.impact||patrolAim(a);
   rod(I,h.aim?'ff3624':'ffdf83',muzzle,target,h.aim?.025:.095);
-  for(const s of [-1,1])box(I,'ff3624',a.x+s*1.12,elevation(a.d)+.08,-a.d,.15,.05,6,0,0,roadPitch(a.d));
+  for(const s of [-1,1])box(I,'ff3624',a.x+s*1.12,elevation(a.d)+a.lift+.08,-a.d,.15,.05,6,0,0,roadPitch(a.d));
  }
 
  function step(dt){return cityStepInner(dt)}
@@ -1990,7 +1985,7 @@ const City = (() => {
 
  return {elevation,incline,drawStreet,recruit,releaseRecruit,approach,drawWalker,
   passengers:vehicle=>walkers.filter(w=>w.ride===vehicle&&!w.dead&&!w.dying)
-    .map(({look,color,skin,hair})=>({look,color,skin,hair,sidewalk:true})),strikeWalker,lowTarget,spillPassenger,pushWalker,walkBlocked,base,install,reset,blast,shootBus,height,platform,deck,wall,roadside,bikeSurface,rivalJump,safePace,rivalLane,rampAt,skyRamp,skyKick,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
+    .map(({look,color,skin,hair})=>({look,color,skin,hair,sidewalk:true})),strikeWalker,lowTarget,spillPassenger,pushWalker,walkBlocked,base,install,reset,blast,shootBus,height,platform,deck,wall,roadside,bikeSurface,rivalJump,safePace,rivalLane,rampAt,lightBar,step,draw:drawCity,drawOfficer,targetWalkers,hitWalker,targetHelicopter,hitHelicopter,strikeHelicopter,shotBlocked};
 })();
 
 
@@ -2495,22 +2490,26 @@ function dirtBumps(d,x){let a=Math.abs(x),w=clamp((a-5.9)/1.1,0,1);w=w*w*(3-2*w)
 const jungleInland=d=>course?.emerald?passCover(d):clamp((d-220)/520,0,1);
 const cableTestCrests=[105,237,369];
 // Separate solid launch ramps; terrain remains unchanged.
-const cableRampRun=12,cableRampWidth=4.8,cableRampOffset=7.7;
-function cableRampHeight(d,x,y){
+const cableRampRun=12,cableRampWidth=4.8,cableRampOffset=7.7,cableRampRise=3.1;
+function cableRampProgress(d,x){
  if(!course?.physicsTest&&course?.name!=='Hill Country')return null;
  for(const end of course.physicsTest?[100]:cableTestCrests){const u=(d-end+cableRampRun)/cableRampRun;
  if(u<0||u>1||Math.abs(x-center(d)-(course.physicsTest?0:cableRampOffset))>cableRampWidth/2)continue;
- const top=hill(d)+.04+3.1*u*u;
- if(y!=null&&y<top-.85)return null;
- return top;
+ return u;
  }return null;
+}
+function cableRampHeight(d,x,y){
+ const u=cableRampProgress(d,x);
+ if(u===null)return null;
+ const top=hill(d)+.04+cableRampRise*u*u;
+ return y!=null&&y<top-.85?null:top;
 }
 let cableRampMeshes=new Map();
 function drawCableRamps(d){
  if(!course?.physicsTest&&course?.name!=='Hill Country')return;
  for(const end of course.physicsTest?[100]:cableTestCrests){if(Math.abs(d-end)>360)continue;
  const key=!!course.physicsTest+':'+end+':'+hillScale+':'+curveScale;let g=cableRampMeshes.get(key);
- if(!g){let top=[],sides=[];const pt=(t,k)=>[center(t)+(course.physicsTest?0:cableRampOffset)+k*cableRampWidth/2,hill(t)+.04+3.1*((t-end+cableRampRun)/cableRampRun)**2,-t];
+ if(!g){let top=[],sides=[];const pt=(t,k)=>[center(t)+(course.physicsTest?0:cableRampOffset)+k*cableRampWidth/2,hill(t)+.04+cableRampRise*((t-end+cableRampRun)/cableRampRun)**2,-t];
  const foot=(t,k)=>[center(t)+(course.physicsTest?0:cableRampOffset)+k*cableRampWidth/2,terrain(t,(course.physicsTest?0:cableRampOffset)+k*cableRampWidth/2)-.12,-t];
  for(let t=end-cableRampRun;t<end;t+=.5){let e=t+.5,a=pt(t,-1),b=pt(t,1),c=pt(e,1),f=pt(e,-1);tri(top,a,b,c);tri(top,a,c,f);for(const k of [-1,1]){let A=pt(t,k),B=pt(e,k),C=foot(e,k),D=foot(t,k);tri(sides,A,B,C);tri(sides,A,C,D);}}
  tri(sides,pt(end,-1),foot(end,-1),foot(end,1));tri(sides,pt(end,-1),foot(end,1),pt(end,1));g=[mesh(top),mesh(sides)];cableRampMeshes.set(key,g);}
@@ -3103,6 +3102,7 @@ function drawMonkeys(d){if(!course?.jungle)return;const base=Math.floor(d/53);fo
 // Utility cables are continuous static capsules, not a rideable heightfield.
 const CABLE_RADIUS=.0125, CABLE_CAPTURE=0;
 const TEST_CABLE_START=132,TEST_CABLE_END=264;
+const wireKey=(d,k)=>`wire:${d}:${k}`;
 let testForceVector=null,testForcePeak=0,testForceAt=-Infinity,testImpulse=0;
 let testCableStatus="No rail nearby",testCableGap=Infinity,testCableAngle=0;
 function cableSpan(t,k){if(course?.physicsTest)return [[0,5,-t],[0,5,-t-66]];return [[center(t)+8+k*.9,hill(t)+5,-t],[center(t+66)+8+k*.9,hill(t+66)+5,-t-66]]}
@@ -3116,6 +3116,7 @@ function cableContact(q,magnetic=false){if(course?.driftPad)return null;
  const reach=q.bound+(magnetic?CABLE_CAPTURE:0);
  for(let t=base-66;t<=base+66;t+=66)for(const k of course?.physicsTest?[0]:[-1,1]){
  if(course?.physicsTest&&(t<TEST_CABLE_START||t>=TEST_CABLE_END))continue;
+ if(!course?.physicsTest&&broken.has(wireKey(t,k)))continue;
   const [a,b]=cableSpan(t,k),axis=b.map((v,i)=>v-a[i]),len2=dot(axis,axis);
   if(!test&&(q.x<Math.min(a[0],b[0])-reach||q.x>Math.max(a[0],b[0])+reach||q.y<Math.min(a[1],b[1])-reach||q.y>Math.max(a[1],b[1])+reach))continue;
   for(const sample of q.samples){
@@ -3173,7 +3174,7 @@ function scenery(d,reverse=false){if(course?.driftPad)return;
 
  let start=Math.floor((d-(reverse&&!shadowPass?330:110))/22),end=start+(shadowPass?11:20);for(let i=start;i<end;i++){let t=i*22;for(let side of [-1,1]){let off=side*(13+rand(i*17+side)*22),td=t+rand(i+side*22)*10,x=center(td)+off,z=-td,y=terrain(td,off),r=rand(i+side*71);if(r>.48){let h=2.1+rand(i*5+side)*3.7;draw(cyl,model(x,y+h*.43,z,.20,h*.86,.2),'765844');draw(rock,model(x,y+h*.8,z,1.5,h*.43,1.3),'607e4d');draw(rock,model(x+.78,y+h*.65,z+.18,.9,.9,.88),'486747');draw(rock,model(x-.82,y+h*.66,z-.25,1.0,1.05,.85),'728b51')}else{let b=stone(i,side);if(!broken.has(b))draw(rock,b.parts[0].m,'b28d65');draw(rock,model(x+1.1,y+.22,z+1,.7,.48,.63),'92755b')}
 let t2=t+10,z2=-t2,o2=side*(48+rand(i*3+side)*33),x2=center(t2)+o2,y2=terrain(t2,o2);if(i%2===0){let h=12+rand(i*6+side)*22;draw(rock,model(x2,y2+h*.35,z2,15+rand(i)*18,h,20+rand(i+1)*18,.8*rand(i)),'997b68')}
-if(i%3===0&&side===1){let px=center(t)+8,y=hill(t);draw(cube,model(px,y+2.5,-t,.16,5,.16),'675c51');draw(cube,model(px,y+4.8,-t,2.6,.14,.16),'66594e');for(let k of [-1,1]){draw(cyl,model(px+k*.9,y+5,-t,.11,.25,.11),'d9b47b');rod(I,'504b48',[px+k*.9,y+5,-t],[center(t+66)+8+k*.9,hill(t+66)+5,-t-66],.025)}}}}
+if(i%3===0&&side===1){let px=center(t)+8,y=hill(t);draw(cube,model(px,y+2.5,-t,.16,5,.16),'675c51');draw(cube,model(px,y+4.8,-t,2.6,.14,.16),'66594e');for(let k of [-1,1]){draw(cyl,model(px+k*.9,y+5,-t,.11,.25,.11),'d9b47b');if(!broken.has(wireKey(t,k)))rod(I,'504b48',...cableSpan(t,k),.025)}}}}
 if(!shadowPass)for(let i=0;i<6;i++){let t=Math.floor(d/90)*90+(reverse?-1:1)*(170+i*35);let side=i%2?-1:1;draw(rock,model(center(t)+side*(95+i*12),hill(t)+25,-t,45,28+rand(i)*23,55,.3*i),'81878b')}
 }
 const palette=['e9b42f','ed563f','53badc','d8dedc','6ecb78','b185df'];
@@ -19113,7 +19114,7 @@ function noticeText(t){$('prompt').textContent=t;$('prompt').classList.add('show
 // Contact cooldown prevents continuous scraping damage. Individually timed shots count separately.
 function hit(dmg,t,slow=1,impulse=0,directShot=false){if(wreck||(!directShot&&hitCooldown>0)||mode!=='race')return;
  if(driven){
-  driven.damage+=dmg*9/1000;driven.v*=slow;driven.VX=driven.VX*slow+impulse;
+  driven.damage=Math.min(1,driven.damage+dmg*9/1000);driven.v*=slow;driven.VX=driven.VX*slow+impulse;
   hitCooldown=.65;crash=.22;noticeText(t);return;
  }
  p.health=Math.max(0,p.health-dmg);p.speed*=slow;p.vx+=impulse;p.side+=impulse;p.spinRate+=impulse*.06;hitCooldown=.65;crash=.22;p.susp=.07;
@@ -19589,7 +19590,7 @@ let pitchGoal=r.grounded?(player?Math.atan(gradient(r)):roadPitch(r.d)):clamp(Ma
 let fallTarget=(r.dead?1.27:Math.min(1,(r.wipeout||0)*2.4)*1.08)*(r.fallSide||1);r.fallV+=(fallTarget-r.fallAngle)*40*dt-r.fallV*8.0*dt;r.fallAngle=clamp(r.fallAngle+r.fallV*dt,-1.42,1.42);let compression=r.grounded?clamp(normalAccel*.004,-.04,.075):-.035;r.suspV+=(compression-r.susp)*65*dt-r.suspV*10*dt;r.susp=clamp(r.susp+r.suspV*dt,-.045,.19);wheelSuspension(r,dt);
 }
 
-function resetHeading(){p.lastRailContact=-Infinity;p.skyLaunch=false;p.skyPush=0;p.settle=p.rebound=0;p.cornerLoad=0;p.balanceDab=0;p.crush={};p.breakaway=p.impactLoad=p.skidTime=0;p.nextPunch=0;p.nextCharge=0;p.chargeSide=0;p.comboStep=-1;p.comboTime=-99;p.vaulted=false;p.mountWork={};p.lost={};p.body=null;p.swing=null;
+function resetHeading(){p.lastRailContact=-Infinity;p.settle=p.rebound=0;p.cornerLoad=0;p.balanceDab=0;p.crush={};p.breakaway=p.impactLoad=p.skidTime=0;p.nextPunch=0;p.nextCharge=0;p.chargeSide=0;p.comboStep=-1;p.comboTime=-99;p.vaulted=false;p.mountWork={};p.lost={};p.body=null;p.swing=null;
  p.tireSlip=0;p.prevFAxle=p.prevRAxle=null;p.throttle=p.brakePressure=0;p.lifting=false;p.weightShift=0;p.prevFRubber=p.prevRRubber=p.bar=0;p.pitchHold=p.lastPitchKey=0;p.flipActive=false;p.airPitch=0;p.airRoll=0;p.rotorKick=0;
  Object.assign(p,{frontLoad:1157,rearLoad:1246,pitchRate:0,frontForce:0,rearForce:0,prevF:null,prevR:null});
  p.heading=p.camera=-yaw(p.d);p.chase=null;p.cameraSlowView=1;p.cornerSlip=0;p.print=null;p.skid=p.slide=p.touchTime=p.side=p.spinRate=0;p.worldX=center(p.d)+p.x;p.vx=0;p.oldGround=terrain(p.d,p.x);p.verticalRoad=0
@@ -19723,8 +19724,61 @@ function solidContact(q,mountedBike=false){
  q.x+=N[0]*depth;q.y+=N[1]*depth;q.z+=N[2]*depth;
  resolveContact(q,arm,N,fixture?.28:.55,.1)
 }
+// Test the whole span against the chassis so a thin wire cannot slip
+// between panel samples. Use the same box dimensions as a rolling car.
+function carCableContact(t){
+ const test=course?.physicsTest;
+ if(!test&&course?.name!=='Hill Country')return;
+ if(test&&(t.d<TEST_CABLE_START-3||t.d>TEST_CABLE_END+3||Math.abs(t.X)>3))return;
+ const origin=test?TEST_CABLE_START:0;
+ const pole=origin+66*Math.round((t.d-origin)/66);
+ const y=carHeight(t),nearPole=Math.abs(t.d-pole)<3;
+ const span=origin+66*Math.floor((t.d-origin)/66);
+ let best,axes,mid,half;
+ function check(a,b,r,wire){
+  for(let i=0;i<3;i++){
+   const v=[t.X,y,-t.d][i];
+   if(v<Math.min(a[i],b[i])-3||v>Math.max(a[i],b[i])+3)return;
+  }
+  if(!axes){
+   const m=carFrame(t);
+   axes=[0,4,8].map(i=>[m[i],m[i+1],m[i+2]]);
+   half=[.96,styleOf(t).roof/2,2.08];
+   mid=[t.X,y,-t.d].map((v,i)=>v+axes[1][i]*half[1]);
+  }
+  const line=b.map((v,i)=>v-a[i]),offset=mid.map((v,i)=>v-a[i]);
+  let depth=Infinity,normal;
+  // Separating axes: box faces and the span crossed with each box edge.
+  for(const axis of [...axes,...axes.map(e=>cross(line,e))]){
+   const len=Math.hypot(...axis);
+   if(len<1e-8)continue;
+   const n=axis.map(v=>v/len),end=dot(line,n),dist=end/2-dot(offset,n);
+   const extent=half.reduce((sum,h,i)=>sum+h*Math.abs(dot(axes[i],n)),0);
+   const overlap=extent+r+Math.abs(end)/2-Math.abs(dist);
+   if(overlap<=0)return;
+   if(overlap<depth){depth=overlap;normal=dist<0?n.map(v=>-v):n}
+  }
+  if(best&&best.depth>=depth)return;
+  const u=clamp(dot(offset,line)/dot(line,line),0,1);
+  const [x,py,z]=a.map((v,i)=>v+u*line[i]);
+  best={depth,nx:normal[0],ny:normal[1],nz:-normal[2],dx:x-t.X,dz:-z-t.d,py,cable:true,wire};
+ }
+ if(nearPole){
+  const x=test?0:center(pole)+8,h=test?0:hill(pole);
+  check([x,h,-pole],[x,h+5,-pole],.08);
+  if(!test)check([x-1.3,h+4.8,-pole],[x+1.3,h+4.8,-pole],.08);
+ }
+ for(const d of nearPole?[pole-66,pole]:[span]){
+  if(test&&(d<TEST_CABLE_START||d>=TEST_CABLE_END))continue;
+  for(const k of test?[0]:[-1,1]){
+   const key=test?null:wireKey(d,k);
+   if(!broken.has(key))check(...cableSpan(d,k),test?CABLE_RADIUS:.025,key);
+  }
+ }
+ return best;
+}
 function solidCar(t){
- let best;
+ let best=carCableContact(t);
  const y0=carHeight(t),flat=course?.city&&!t.tumble&&!t.shell;
  const c=Math.cos(t.az),s=Math.sin(t.az);
  if(course?.emerald)passNearby(t.X,t.d,4,a=>{for(const u of [-.8,0,.8])for(const v of [-1.7,0,1.7]){const dx=u*c+v*s,dz=-u*s+v*c,py=y0+.65,h=passHit(a,t.X+dx,py,-t.d-dz,.65);if(h&&(!best||h.depth>best.depth))best={nx:-h.N[0],nz:h.N[2],ny:-h.N[1],dx,dz,depth:h.depth,py};}});
@@ -19739,15 +19793,26 @@ function solidCar(t){
  });
  if(!best)return;
  let {nx,nz,dx,dz,depth,py,ny}=best,lever=dz*nx-dx*nz;
- let inv=(nx*nx+nz*nz)/t.mass+lever*lever/t.inertia;
+ const vertical=best.cable?ny:0;
+ let inv=(nx*nx+nz*nz+vertical*vertical)/t.mass+lever*lever/t.inertia;
  if(inv<1e-8)return;
- let J=Math.max(0,1.08*(nx*t.VX+nz*t.v+lever*t.spin)/inv);
- if(best.fixture&&J>best.fixture.strength){
+ let J=Math.max(0,1.08*(nx*t.VX+nz*t.v+lever*t.spin+(vertical?vertical*carVy(t):0))/inv);
+ // A straight span can cross the curved ramp. Let the wire give way
+ // instead of forcing the car through the deck.
+ const snap=best.wire&&cableRampProgress(t.d,t.X)!==null;
+ if(snap){
+  broken.add(best.wire);
+  J=Math.min(J,1200);
+ }else if(best.fixture&&J>best.fixture.strength){
  J*=inv/(inv+1/best.fixture.mass);
  releaseFixture(best.fixture,best.at,[nx*J,ny*J,-nz*J],t===driven?results.self:null)
  }else{if(best.fixture)bendFixture(best.fixture,[-nx,-ny,nz],J);t.X-=nx*depth;t.d-=nz*depth;t.x=t.X-center(t.d)}
  t.VX-=nx*J/t.mass;t.v-=nz*J/t.mass;t.spin-=J*lever/t.inertia;
- if(J>380)dent(t,dx,dz,py-hill(t.d),-nx,-nz,-ny,J)
+ if(vertical){
+  t.vy=carVy(t)-vertical*J/t.mass;
+  if(!snap){t.alt=y0-vertical*depth;t.airborne=true}
+ }
+ if(J>380)dent(t,dx,dz,py-(best.cable?y0:hill(t.d)),-nx,-nz,-ny,J)
 }
 function solidRider(body){
  let pts=body.doll.points;
@@ -20097,7 +20162,7 @@ function carStep(t,dt){
   const drag=Math.exp(-5*dt);
   t.VX*=drag;t.v*=drag;t.spin*=drag;t.az+=t.spin*dt;
   t.X+=t.VX*dt;t.d+=t.v*dt;t.x=t.X-center(t.d);t.vx=t.VX-t.v*slope(t.d);
-  if(t.alt!=null)carFlight(t,dt);
+  if(t.alt!=null||course?.physicsTest||course?.name==='Hill Country')carFlight(t,dt);
   return;
  }
  if(t.exploded){
@@ -20105,7 +20170,7 @@ function carStep(t,dt){
   const drag=Math.exp(-dt*1.15);
   t.VX*=drag;t.v*=drag;t.spin*=drag;t.az+=t.spin*dt;
   t.X+=t.VX*dt;t.d+=t.v*dt;t.x=t.X-center(t.d);t.vx=t.VX-t.v*slope(t.d);
-  if(t.alt!=null)carFlight(t,dt);
+  if(t.alt!=null||course?.physicsTest||course?.name==='Hill Country')carFlight(t,dt);
   return;
  }
  // The driver requests steering and throttle. Axle forces change heading.
@@ -21066,7 +21131,7 @@ function exitCar(forced=false){
  }
  t.parked=!forced;t.disabled=true;
  const angle=Math.atan2(s,c);
- Object.assign(foot,spot,{view:angle,heading:angle,vx:0,vd:0,vy:0,stride:0,aimOffset:0,boom:4.85,turn:0,lastDistance:t.d});
+ Object.assign(foot,spot,{view:angle,heading:angle,vx:0,vd:0,vy:0,stride:0,run:0,aimOffset:0,boom:4.85,turn:0,lastDistance:t.d});
  t.nitro=p.nitro;boosting=false;
  p=parkedBike;parkedBike=driven=null;
  clearInputs();cancelStrike();foot.body.hair=null;poseFoot(foot,1/120);
@@ -21170,7 +21235,7 @@ function resetCar(){
  const t=driven;
  if(t.tumble){t.tumble=null;t.parked=false;t.disabled=t.exploded||t.damage>=.9;t.collisionPose=null}
  t.d=clamp(t.d,0,length-5);t.X=center(t.d);t.x=t.v=t.VX=t.vx=t.spin=t.roll=t.rollV=t.dive=t.diveV=t.wheelAngle=t.delay=0;
- t.az=p.camera=-yaw(t.d);t.skyPush=0;t.airborne=false;boosting=false;
+ t.az=p.camera=-yaw(t.d);t.airborne=false;boosting=false;
  t.alt=hill(t.d);t.pitch=roadPitch(t.d);t.vy=0;
  syncDriver();clearInputs();elapsed+=3;noticeText('RESET +3s');
 }
@@ -21247,20 +21312,17 @@ function driveCarStep(t,dt,c,s,side,along){
 // down over a crest. A ramp contributes its own tangent at the launch lip.
 function carFlight(t,dt){
  const city=course?.city,ramp=city&&City.rampAt(t.x,t.d);
- const floor=city?City.height(t.x,t.d,t.alt):Math.abs(t.x)>9?terrain(t.d,t.x):hill(t.d);
- const rise=grade(t.d)+(ramp?2*ramp.rise*(t.d-ramp.d+ramp.run)/(ramp.run*ramp.run):0);
+ const u=cableRampProgress(t.d,t.X);
+ const floor=u!==null?hill(t.d)+.04+cableRampRise*u*u:
+   city?City.height(t.x,t.d,t.alt):Math.abs(t.x)>9?terrain(t.d,t.x):hill(t.d);
+ const rise=grade(t.d)+(u!==null?2*cableRampRise*u/cableRampRun:
+   ramp?2*ramp.rise*(t.d-ramp.d+ramp.run)/(ramp.run*ramp.run):0);
  const roadV=t.v*rise,sign=t.targetV<0?-1:1;
  const freeY=t.alt==null?floor:t.alt+t.vy*dt-4.905*dt*dt;
  if(!t.airborne&&(freeY>floor+.025||(freeY>floor&&t.vy-roadV>9.81*dt)))t.airborne=true;
  if(t.airborne){
-  if(city&&t===driven&&t.d>City.skyRamp.d&&t.d-t.v*dt<=City.skyRamp.d&&
-     t.alt>8&&t.vy>0&&Math.abs(t.x-City.skyRamp.x)<City.skyRamp.half){
-   t.skyPush=City.skyKick(t.vy);
-   t.VX+=t.skyPush;
-  }
   t.alt=freeY;t.vy-=9.81*dt;
   if(t.alt<=floor){
-   if(t.skyPush){t.VX-=t.skyPush;t.skyPush=0}
    const dv=Math.max(0,roadV-t.vy);
    t.airborne=false;t.diveV+=Math.min(dv*.09,2);
    if(t===driven&&dv>14){
@@ -21356,7 +21418,7 @@ function leaveSaddle(x,d,y,side){
    prevFAxle:null,prevRAxle:null,prevF:null,prevR:null,pitchRate:0,body:null});
   cancelStrike();mounted(p,0);
   foot={x,d,y,view:p.heading,heading:p.heading,side,body:p.body,
-   seat:p.body.doll.points.map(n=>n.pos.slice()),blend:0,phase:0,stride:0,vx:0,vd:0,vy:0};
+   seat:p.body.doll.points.map(n=>n.pos.slice()),blend:0,phase:0,stride:0,run:0,vx:0,vd:0,vy:0};
   p.body=null;
   activeFighter=null;
 }
@@ -21410,6 +21472,7 @@ function stepFoot(dt){
  const along=walk?moveDir*speed:0;
  const dx=Math.sin(f.view)*along,dd=Math.cos(f.view)*along;
  const startX=f.x,startD=f.d;
+ f.walkX=dx;f.walkD=dd;
  f.blend=clamp(f.blend+(f.mounting?-1:1)*dt/.38,0,1);
  if(f.mounting&&!f.blend){
   cancelStrike();
@@ -21467,7 +21530,8 @@ function stepFoot(dt){
  // Backpedal without turning the rider around. Stop stepping at a wall.
  const stride=walk?clamp(Math.hypot(f.x-startX,f.d-startD)/(speed*dt),0,1):0;
  f.stride=lerp(f.stride,stride,1-Math.exp(-dt*18));
- f.phase+=moveDir*dt*(speed>3?23:9)*f.stride;
+ f.run=lerp(f.run,speed>3&&stride>0?1:0,1-Math.exp(-dt*14));
+ f.phase+=moveDir*dt*lerp(9,15.5,f.run)*f.stride;
  poseFoot(f,dt);
 }
 
@@ -21482,11 +21546,16 @@ function poseFoot(f,dt){
   v[1]=lerp(a[1],f.y+y,u)+arc*(i===(f.side<0?14:8)?.96:.12);
   v[2]=lerp(a[2],-f.d+x*s+z*c,u);
  }
- const bob=.038*f.stride*Math.cos(f.phase*2);
- joint(0,0,.91+bob,0);joint(1,0,1.43+bob,-.045);joint(2,0,1.73+bob,-.07);
+ const run=f.run*f.stride;
+ const bob=lerp(.038,-.062,f.run)*f.stride*Math.cos(f.phase*2);
+ const chestZ=-.045-.15*run;
+ joint(0,0,.91+bob,0);joint(1,0,1.43+bob-.035*run,chestZ);
+ joint(2,0,1.73+bob-.05*run,-.07-.2*run);
  for(const k of [-1,1]){
-  const i=k<0?3:9,a=k*Math.sin(f.phase)*f.stride,lift=Math.max(0,k*Math.cos(f.phase))*f.stride;
-  joint(i,k*.24,1.43+bob,-.045+.055*a);
+  const i=k<0?3:9,swing=k*Math.sin(f.phase),recovery=k*Math.cos(f.phase);
+  const a=swing*f.stride,lift=Math.max(0,recovery)*f.stride;
+  const shoulderY=1.43+bob-.035*run,shoulderZ=chestZ+(.055+.045*f.run)*a;
+  joint(i,k*.24,shoulderY,shoulderZ);
   const sw=p.swing,active=(sw?.side||p.chargeSide)===k;
   if(k===1&&p.gun){
    const aim=recoilAim(gunDirection()||[0,0,-1]);
@@ -21504,12 +21573,20 @@ function poseFoot(f,dt){
   }else if(k===1&&!sw&&!p.chargeSide&&(p.bat||p.machete)){
    joint(i+1,.36,1.17+bob,.01);joint(i+2,.4,1.03+bob,-.27);
   }else{
-   joint(i+1,k*.32,1.15+bob,.06+.21*a);
-   joint(i+2,k*.29,.93+bob,-.065+.41*a);
+   // Pump the bent arm opposite the driving knee.
+   const upper=.22+.96*swing,forearm=upper-1.48;
+   const elbowY=shoulderY-.3*Math.cos(upper),elbowZ=shoulderZ+.3*Math.sin(upper);
+   joint(i+1,k*.32,lerp(1.15+bob,elbowY,run),lerp(.06+.21*a,elbowZ,run));
+   joint(i+2,k*.29,lerp(.93+bob,elbowY-.29*Math.cos(forearm),run),
+    lerp(-.065+.41*a,elbowZ+.29*Math.sin(forearm),run));
   }
   joint(i+3,k*.14,.91+bob,0);
-  joint(i+4,k*.15,.51+.11*lift,-.09-.19*a-.11*lift);
-  joint(i+5,k*.16,.093+.18*lift,-.36*a);
+  // Fold the heel up during recovery, then extend into a short stance.
+  const thigh=.24+.99*swing,shin=thigh-(.98+.78*recovery+.27*swing);
+  const kneeY=.91+bob-.42*Math.cos(thigh),kneeZ=-.42*Math.sin(thigh);
+  const ankleY=Math.max(.093,kneeY-.43*Math.cos(shin)),ankleZ=kneeZ-.43*Math.sin(shin);
+  joint(i+4,k*.15,lerp(.51+.11*lift,kneeY,run),lerp(-.09-.19*a-.11*lift,kneeZ,run));
+  joint(i+5,k*.16,lerp(.093+.18*lift,ankleY,run),lerp(-.36*a,ankleZ,run));
  }
  for(const n of pts)for(let j=0;j<3;j++)n.vel[j]=(n.pos[j]-n.old[j])/dt;
  hairStep(f.body,dt);
@@ -22171,6 +22248,10 @@ function updateExplosions(){
  for(let i=fires.length-1;i>=0;i--){
   const f=fires[i];
   if(elapsed-f.start>=f.duration){fires.splice(i,1);continue}
+  if(f.engine){
+   if(f.t.exploded)fires.splice(i,1);
+   continue;
+  }
   if(!f.marked&&(!f.t.aircraft||f.t.y<hill(f.t.d)+1.65)){
    f.marked=true;
    const spots=[{x:0,z:0,r:2.6*f.scale,color:'211d1a'}];
@@ -22185,13 +22266,18 @@ function drawFires(){
  for(const f of fires){
   const {t,scale}=f,age=elapsed-f.start;
   if(Math.abs(t.d-playerDistance())>135)continue;
+  if(f.engine){
+   const m=carFrame(t);
+   [f.x,f.y,f.z]=[0,1,2].map(i=>m[12+i]+m[4+i]*.7+m[8+i]*f.engine);
+  }
   if(age<.36){
    const flash=scale*(1-age/.36)**.6;
    puff(I,'fff0a2',f.x,f.y,f.z,3.6*flash,3.3*flash,3.6*flash);
   }
   // Follow the wreck as it bounces. Offset the flame tongues so the fire
   // surrounds the hull and stays visible even when the camera is behind it.
-  const x=t.aircraft?t.x:t.X,z=-t.d,y=(t.aircraft?t.y-1.15:carHeight(t))+.12;
+  const x=f.engine?f.x:t.aircraft?t.x:t.X,z=f.engine?f.z:-t.d;
+  const y=f.engine?f.y:(t.aircraft?t.y-1.15:carHeight(t))+.12;
   const fade=Math.min(1,(f.duration-age)/2);
   const count=Math.abs(t.d-playerDistance())<50?(fires.length>2?5:8):3;
   for(let i=0;i<count;i++){
@@ -22259,6 +22345,145 @@ function pistolBlast(){
  src.playbackRate.value=.96+.08*Math.random();src.connect(mix);src.start();
 }
 
+function patrolImpact(f,side){
+ if(f.fall)return;
+ const q=f.body;
+ for(const n of q.doll.points){
+  n.pin=false;
+  n.vel=[side*7,6,12];
+ }
+ [q.x,q.y,q.z]=q.doll.points[0].pos;
+ q.releaseSpin=[-5,0,side*3];q.owner=q.rig=null;q.fallTime=0;
+ f.mounting=false;f.blend=1;f.fall={rest:0,fatal:false};
+ clearInputs();cancelStrike();walkingUI();crash=.4;
+}
+
+// Transform the shot into the part's local axes before clipping it to the box.
+function shotBox(origin,dir,frame,c,size,limit){
+ const delta=origin.map((v,k)=>v-frame[12+k]);
+ const local=v=>[0,4,8].map(i=>v[0]*frame[i]+v[1]*frame[i+1]+v[2]*frame[i+2]);
+ const o=local(delta),d=local(dir);
+ let lo=0,hi=limit,axis=0,sign=1;
+ for(let k=0;k<3;k++){
+  const a=c[k]-size[k]/2,b=c[k]+size[k]/2;
+  if(Math.abs(d[k])<1e-8){if(o[k]<a||o[k]>b)return;continue}
+  const u=(a-o[k])/d[k],v=(b-o[k])/d[k];
+  if(Math.min(u,v)>lo){lo=Math.min(u,v);axis=k;sign=d[k]>0?-1:1}
+  hi=Math.min(hi,Math.max(u,v));if(lo>hi)return;
+ }
+ return {distance:lo,pos:o.map((v,k)=>v+d[k]*lo),axis,sign};
+}
+function traceCarShot(t,origin,dir,limit){
+ const m=carFrame(t),{parts,angles}=styleOf(t);
+ let target;
+ function slab(frame,c,size,index,wheel=false){
+  const h=shotBox(origin,dir,frame,c,size,limit);
+  if(!h||h.distance<=0||h.distance>=limit)return;
+  limit=h.distance;
+  let pos=h.pos;
+  if(t.shell&&!wheel)for(let j=0;j<3;j++){
+   const q=deform(t.shell,pos);pos=pos.map((v,k)=>v+(h.pos[k]-q[k]));
+  }
+  target={kind:'car',obj:t,index,mark:{pos,axis:h.axis,sign:h.sign},wheel,distance:limit};
+ }
+ for(let i=0;i<parts.length;i++){
+  const b=t.mounts?.[i];if(b?.gone)continue;
+  const rot=b?.rot||angles.get(i),a=parts[i],c=a.slice(1,4);
+  slab(rot?mul(m,rot):m,t.shell?deform(t.shell,c):c,a.slice(4,7),i);
+ }
+ for(const x of [-1,1])for(const z of [-1,1]){
+  const k=wheelKey(x,z);
+  if(!t.missing?.[k])slab(m,[x*.89,.39,z*1.23],[.25,.78,.78],k,true);
+ }
+ return target;
+}
+function shotCarPart(target,end,dir){
+ const {obj:t,index}=target;
+ if(t.exploded)return;
+ const m=carFrame(t),engine=t.style===4?1.42:-1.42;
+ // A shot can pierce the outer panel, but not the entire passenger cabin.
+ let wheel=target.wheel?index:null;
+ if(wheel===null)for(const x of [-1,1])for(const z of [-1,1]){
+  const k=wheelKey(x,z);
+  if(!t.missing?.[k]&&shotBox(end,dir,m,[x*.89,.39,z*1.23],[.25,.78,.78],.72))wheel=k;
+ }
+ if(wheel!==null){
+  t.punctures??={};t.punctures[wheel]=true;
+  t.hubs??=[0,0,0,0];t.hubs[wheel]=22000;
+  wheelDamage(t,wheel>=2?.89:-.89,.39,wheel%2?1.23:-1.23,dir,1800);
+  const q=loose.debris[loose.debris.length-1];
+  if(q?.owner===t){q.vx+=dir[0]*12;q.vy+=dir[1]*12+3;q.vz+=dir[2]*12}
+  return;
+ }
+ const engineHit=shotBox(end,dir,m,[0,.52,engine],[1.22,.62,1.04],.72);
+ if(engineHit&&!t.engineBurnt){
+  t.engineBurnt=true;t.damage=1;
+  fires.push({t,engine,start:elapsed,duration:10,scale:.48});
+  thump(.8,.3,95);
+ }
+ t.shotMarks??=[];t.shotMarks.push({...target.mark,index});
+ if(t.shotMarks.length>65)t.shotMarks.shift();
+ const f=fittings.get(index);
+ if(!f){
+  if(!engineHit&&t.damage>=.9)dent(t,end[0]-t.X,-end[2]-t.d,end[1]-carHeight(t),dir[0],-dir[2],dir[1],4200);
+  return;
+ }
+ t.mounts??={};
+ const b=t.mounts[index]??={work:0,rate:0,angle:0};
+ if(b.gone)return;
+ const limit=f.strength*f.strength/2900;
+ b.normal=dir;b.load=3000;b.shotImpulse=4200;
+ b.torqueX=dir[2]*3;b.torqueY=dir[0]*4;b.torqueZ=-dir[0]*3;
+ b.work+=limit*(t.damage>=.9||f.type==='glass'?1:f.type==='door'||f.type==='hood'?.55:.72);
+ if(b.work>=limit)breakPanel(t,index,b);
+ else if(f.type==='door'||f.type==='hood'){b.rate+=2.2;b.open=true}
+}
+function patrolAim(a){return [a.x,hill(a.d)+a.lift+.12,-a.d]}
+function patrolShot(h,a){
+ const origin=[h.x,h.y-.6,-h.d+2],aim=patrolAim(a);
+ const delta=aim.map((v,i)=>v-origin[i]),dir=norm(delta),limit=Math.hypot(...delta)+.4;
+ const side=Math.sign(dir[0])||1;
+ if(driven){
+  const target=traceCarShot(driven,origin,dir,limit);
+  if(!target)return;
+  a.impact=origin.map((v,i)=>v+dir[i]*target.distance);
+  hit(50,'HELICOPTER FIRE',.96,side*.7,true);
+  shotCarPart(target,a.impact,dir);
+  return;
+ }
+ if(!p.body)return;
+ const m=model(p.worldX,p.alt,-p.d,1,1,1,-p.heading,p.lean||0,p.pitch||0);
+ flipPivot(m,p);
+ let part,nearest=limit;
+ for(const [name,y,z,w,height,length] of [
+  ['frontwheel',.43+(p.frontTravel||0),-.83,.26,.86,.86],
+  ['rearwheel',.43+(p.rearTravel||0),.77,.28,.86,.86],
+  ['fork',.87,-.67,.44,.65,.35],['swingarm',.42,.42,.46,.32,.7],
+  ['tank',.91,-.27,.62,.54,1.04],['seat',.92,.48,.46,.28,.78],
+  ['frame',.52,0,.52,.56,.94]
+ ]){
+  if(p.lost?.[name])continue;
+  const contact=shotBox(origin,dir,m,[0,y,z],[w,height,length],nearest);
+  if(contact&&contact.distance<nearest){part=name;nearest=contact.distance}
+ }
+ if(!part)return;
+ a.impact=origin.map((v,i)=>v+dir[i]*nearest);
+ hit(50,'HELICOPTER FIRE',.96,side*.7,true);
+ if(p.health>0)return;
+ eject(p,side);
+ const frame=p.debris.find(q=>q.name==='frame');
+ // A frame strike tears out the nearest suspension mount.
+ const mount=part==='frame'?(dot(a.impact.map((v,i)=>v-m[12+i]),[m[8],m[9],m[10]])<0?'fork':'swingarm'):part;
+ const before=p.debris.length;
+ shed(p,frame,mount,I);
+ const parts=p.debris.slice(before);
+ const mass=parts.reduce((sum,q)=>sum+q.mass,0);
+ for(const q of parts){
+  const kick=95/mass;
+  q.vx+=dir[0]*kick;q.vy+=dir[1]*kick;q.vz+=dir[2]*kick;
+ }
+ noticeText('BIKE DISABLED · '+mount.toUpperCase());
+}
 function fireGun(e){
  setAim(e);if(wreck||changingSeat()||!playerBody()||playerBody().doll.points[11].island||!gunEye||elapsed<(p.nextShot||0))return;
  let dir=gunDirection();if(!dir)return;p.nextShot=elapsed+.32;p.lastGunKick=elapsed;pistolBlast();
@@ -22274,13 +22499,9 @@ function fireGun(e){
  function body(q,r){if(!q?.doll)return;q.doll.points.forEach((n,i)=>sphere(n.pos,Math.max(n.radius||.12,i<3?.25:.13),'body',{q,r},i))}
  function fragment(q,owner){if(q.doll)return;for(let part of q.parts||[]){let m=mul(mul(model(q.x,q.y,q.z),q.rot||I),part.m);let before=best;sphere([m[12],m[13],m[14]],Math.max(.07,Math.hypot(m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10])*.5),'fragment',q,owner);if(best<before)target.mount=part.mount;}}
  for(let r of rivals){if(r.debris){for(let q of r.debris){body(q,r);fragment(q,r)}continue}body(r.body,r);let m=model(center(r.d)+r.x,r.alt??hill(r.d),-r.d,1,1,1,-(r.heading??-yaw(r.d)),(r.lean||0)+(r.fallAngle||0),r.pitch||0);for(let [name,x,y,z,rad] of [['frontwheel',0,.43+(r.frontTravel||0),-.83,.39],['rearwheel',0,.43+(r.rearTravel||0),.77,.39],['frame',0,.63,0,.40],['frame',0,.49,.12,.32],['seat',0,.91,.48,.32],['fork',0,.69,-.65,.23],['swingarm',0,.47,.48,.25],['tank',0,.91,-.27,.29],['frontguard',0,.76,-.83,.19],['rearguard',0,.72,.78,.18],['nose',0,1.06,-.60,.19],['tail',0,.93,.9,.16],['exhaust',.31,.39,.46,.18]]){if(r.lost?.[name])continue;let n=mul(m,model(x,y,z));sphere([n[12],n[13],n[14]],rad,'bike',r,name)}}
- for(let t of traffic){if(Math.abs(t.d-shooterD)>115)continue;initCar(t);let m=carFrame(t),{parts,angles}=styleOf(t);
- function slab(frame,c,size,index,wheel=false){let delta=origin.map((v,k)=>v-frame[12+k]),o=[0,4,8].map(i=>dot(delta,[frame[i],frame[i+1],frame[i+2]])),d=[0,4,8].map(i=>dot(dir,[frame[i],frame[i+1],frame[i+2]]));let lo=0,hi=best,axis=0,sign=1;
- for(let k=0;k<3;k++){let a=c[k]-size[k]/2,b=c[k]+size[k]/2;if(Math.abs(d[k])<1e-8){if(o[k]<a||o[k]>b)return;continue}let u=(a-o[k])/d[k],v=(b-o[k])/d[k];if(Math.min(u,v)>lo){lo=Math.min(u,v);axis=k;sign=d[k]>0?-1:1}hi=Math.min(hi,Math.max(u,v));if(lo>hi)return}
- if(lo>0&&lo<best){best=lo;let pos=o.map((v,k)=>v+d[k]*lo);if(t.shell&&!wheel)for(let j=0;j<3;j++){let q=deform(t.shell,pos);pos=pos.map((v,k)=>v+(o[k]+d[k]*lo-q[k]))}target={kind:'car',obj:t,index,mark:{pos,axis,sign},wheel}}
- }
- for(let i=0;i<parts.length;i++){let b=t.mounts?.[i];if(b?.gone)continue;let rot=b?.rot||angles.get(i),a=parts[i],c=a.slice(1,4);if(t.shell)c=deform(t.shell,c);slab(rot?mul(m,rot):m,c,a.slice(4,7),i)}
- for(let x of [-1,1])for(let z of [-1,1]){let k=wheelKey(x,z);if(!t.missing?.[k])slab(m,[x*.89,.39,z*1.23],[.25,.78,.78],k,true)}
+ for(let t of traffic){if(Math.abs(t.d-shooterD)>115)continue;initCar(t);
+  const carHit=traceCarShot(t,origin,dir,best);
+  if(carHit){target=carHit;best=carHit.distance}
  }
  for(let q of loose.debris)fragment(q,rivals.includes(q.owner)?q.owner:null);
  if(course?.jungle)for(const g of silverbacks)if(!g.rag&&!g.riding)apeVolumes(g).forEach(([a,r,i])=>sphere(a,r,'silverback',g,i));
@@ -22317,7 +22538,8 @@ function fireGun(e){
  repairCost(obj,results.self,Math.min(.16,1-obj.damage));
  obj.damage=Math.min(1,obj.damage+.16);
  let blast=3000;stunCar(obj,blast*.65);obj.VX+=dir[0]*blast/obj.mass;obj.v-=dir[2]*blast/obj.mass;obj.spin+=clamp(((end[0]-obj.X)*dir[2]-(end[2]+obj.d)*dir[0])*blast/obj.inertia,-3.5,3.5);obj.rollV+=clamp(dir[0]*blast/obj.mass*.35,-3,3);obj.diveV+=clamp(dir[2]*blast/obj.mass*.25,-2,2);
- if(target.wheel){obj.punctures??={};obj.punctures[index]=true;obj.hubs??=[0,0,0,0];obj.hubs[index]+=11500;let side=index>=2?1:-1,z=index%2?1:-1;wheelDamage(obj,.89*side,.39,1.23*z,dir,1800);if(obj.missing?.[index]){let q=loose.debris[loose.debris.length-1];if(q?.owner===obj){q.vx+=dir[0]*12;q.vy+=dir[1]*12+3;q.vz+=dir[2]*12;}}}else{obj.shotMarks??=[];obj.shotMarks.push({...target.mark,index});if(obj.shotMarks.length>65)obj.shotMarks.shift();let f=fittings.get(index);if(f){obj.mounts??={};let b=obj.mounts[index]??={work:0,rate:0,angle:0};let limit=f.strength*f.strength/2900;b.normal=dir;b.load=blast;b.shotImpulse=4200;b.torqueX=dir[2]*3;b.torqueY=dir[0]*4;b.torqueZ=-dir[0]*3;b.work+=limit*(f.type==='glass'?1: f.type==='door'||f.type==='hood'?.55:.72);if(b.work>=limit)breakPanel(obj,index,b);else if(f.type==='door'||f.type==='hood'){b.rate+=2.2;b.open=true}}}}for(let k=0;k<30;k++){if(particles.length>=160)particles.shift();let life=.35+Math.random()*.4;particles.push({x:end[0],y:end[1],z:end[2],dx:-dir[0]*5+(Math.random()-.5)*16,dy:Math.random()*9,dz:-dir[2]*5+(Math.random()-.5)*16,life,max:life,size:.035+Math.random()*.075,sparks:kind!=='ground'&&kind!=='scenery'})}}
+ shotCarPart(target,end,dir);
+ }for(let k=0;k<30;k++){if(particles.length>=160)particles.shift();let life=.35+Math.random()*.4;particles.push({x:end[0],y:end[1],z:end[2],dx:-dir[0]*5+(Math.random()-.5)*16,dy:Math.random()*9,dz:-dir[2]*5+(Math.random()-.5)*16,life,max:life,size:.035+Math.random()*.075,sparks:kind!=='ground'&&kind!=='scenery'})}}
 }
 
 const availableShadow=shadow;

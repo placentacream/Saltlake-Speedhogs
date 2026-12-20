@@ -30,13 +30,15 @@ Each City Circuit pedestrian has a 15% chance of being friendly. Walk nearby or 
 
 On both courses, a fresh bike appears at the edge of the road near the crash site two seconds after a rival drops out, if the road is clear. A pedestrian runs over, jumps onto the bike and races in their own clothes. Your companion stays with you. Police riders don’t open a place in the race.
 
-For the rooftop route, line up with the blue ramp on the right at 1,400 m. Approach straight at around 150 km/h. Follow the turquoise roof markings, then steer left to return to the avenue.
+For the rooftop route, take the blue ramp on the right at 1,400 m. Aim towards the roof before leaving the ramp. Neither the bike nor the car gets a sideways push. Follow the turquoise roof markings, then steer left to return to the avenue.
 
 Yellow buses cross at road junctions. Silver and teal three-car trains use the rail crossings. A bike can nudge a bus, while a car crash or blast can knock it out of its lane.
 
 Police cars pull alongside before swerving towards you. Dodge them in traffic or disable them with gunfire or melee attacks. Police riders do not count towards your race position.
 
-Expect two to six helicopter encounters per race, one at a time. The last chase starts around 3,200 m. Move clear of the red targeting marks. Each direct hit costs 50% of a full bike’s condition.
+Expect two to six helicopter encounters per race, one at a time. The last chase starts around 3,200 m. Move clear of the red targeting marks. The helicopter keeps firing when you get out. After ten seconds on foot it dives, even if you’re standing still.
+
+Each direct helicopter hit costs half a bike’s full condition. At zero, the shot tears off the part it hit or breaks a nearby suspension mount. On a car, a wheel hit knocks that wheel off. A shot into the engine disables the car and starts a small fire. The supercar’s engine is behind the seats.
 
 Press G to draw your pistol, aim with the mouse and click to shoot. On a phone, tap **PISTOL** and then tap the target. One hit to the red rotor hub, two to the tail rotor or four to the body will bring it down. Steer clear of the wreck. It explodes on impact and burns for 16 seconds.
 
