@@ -126,7 +126,7 @@ button{
 .timer{display:flex;justify-content:space-between;align-items:center}
 #fps{font-size:clamp(9px,2.6vw,11px);letter-spacing:0;color:#a7ead7;white-space:nowrap}
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.125" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.126 · EMERALD PASS</div>
+<div id="gameVersion" aria-label="Game version 0.3.125" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.127 · EMERALD PASS</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer"><span id="fps">– FPS</span><span id="timer">00:00.0</span></div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <button id="mountBike" hidden><span id="bikeArrow" aria-hidden="true" hidden></span><span id="mountText">GET OFF</span><span class="shortcut" id="mountKey"> [F]</span></button>
@@ -2363,6 +2363,7 @@ function drawMarks(d){
 }
 function tyreTrack(dt,slip){
  p.skid=slip;
+ if(slip<.075||!p.rearLoad||!p.grounded||p.lost?.rearwheel||Math.hypot(p.speed,p.side)<2){p.print=null;return}
  // Match the rendered rear wheel, including lean, pitch and suspension.
  const base=model(center(p.d)+p.x,p.alt,-p.d,1,1,1,-p.heading,(p.lean||0)+(p.fallAngle||0),p.pitch||0);
  flipPivot(base,p);
@@ -20427,18 +20428,17 @@ void main(){vec3 ray=normalize(forward+right*uv.x*scale.x+up*uv.y*scale.y);float
  const V=routeView(view(eye,target),d),F=[-V[2],-V[6],-V[10]],R=[V[0],V[4],V[8]],U=[V[1],V[5],V[9]];gl.useProgram(q.pr);gl.bindBuffer(gl.ARRAY_BUFFER,q.buf);gl.enableVertexAttribArray(q.a);gl.vertexAttribPointer(q.a,2,gl.FLOAT,false,0,0);for(const [k,v] of [['forward',F],['right',R],['up',U]])gl.uniform3fv(gl.getUniformLocation(q.pr,k),v);const t=Math.tan((62+(boosting?6:0))*PI/360);gl.uniform2f(gl.getUniformLocation(q.pr,'scale'),t*canvas.width/canvas.height,t);gl.uniform1f(gl.getUniformLocation(q.pr,'inland'),f);const c=gl.isEnabled(gl.CULL_FACE);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);if(c)gl.enable(gl.CULL_FACE);gl.disableVertexAttribArray(q.a);gl.useProgram(program);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(an);bound=null;
 }
 const coarseScreen=matchMedia('(pointer:coarse)');
-let cityScale=1,slowWindows=0,fastWindows=0;
+let cityScale=1,slowWindows=0,fastWindows=0,shadowStride=1,shadowTick=0,lastShadowCourse=null,lastShadowD=Infinity;
 function tuneCityScale(fps){
- if(!course?.city||!coarseScreen.matches)return;
- slowWindows=fps<32?slowWindows+1:0;
- fastWindows=fps>49?fastWindows+1:0;
+ slowWindows=fps<43?slowWindows+1:0;
+ fastWindows=fps>56?fastWindows+1:0;
  if(slowWindows>=2||fastWindows>=5){
-  cityScale=clamp(cityScale+(fastWindows>=5?.08:-.08),.84,1);
+  if(fastWindows>=5){if(cityScale<1)cityScale=Math.min(1,cityScale+.08);else shadowStride=Math.max(1,shadowStride-1)}else if(shadowStride<3)shadowStride++;else cityScale=Math.max(.65,cityScale-.08);
   slowWindows=fastWindows=0;
  }
 }
 function render(dt){
- const scale=course?.city&&coarseScreen.matches?cityScale:1;
+ const scale=mode==='race'?cityScale:1;
  let w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio||1,1)*scale;if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
 // Update cosmetic pose once per frame, shared by shadow and main passes.
 let dabTarget=p.grounded&&!wreck?clamp(p.bar*5||0,-1,1)*clamp((32-Math.abs(p.speed))/15,0,1):0;
@@ -20553,7 +20553,7 @@ function drawTraffic(behind,ahead){return drawTrafficMeasured(behind,ahead)}func
  for(const r of rivals)if(r.debris?r.debris.some(inDebrisRange):r.police||(r.d>d-behind&&r.d<d+ahead))bike(r);
  bike(parkedBike||p,true);drawLoose()
 }
-const eye=[ex+shake,camY+shake*.28,-ed],target=[tx,lookY,-td];const matrix=mul(perspective((62+(boosting?6:0))*PI/180,canvas.width/Math.max(1,canvas.height),.22,470),view(eye,target));gunMatrix=matrix;gunEye=eye;aimMark.style.display=p.gun&&mode==='race'&&!wreck&&!changingSeat()?'block':'none';if(shadow){let focus=[x+dir*23,baseY,-d-forward*23],sunEye=[focus[0]-65,focus[1]+90,focus[2]+45];lightVP=mul(ortho(-58,58,-76,76,1,230),view(sunEye,focus));lightVP=routeView(lightVP,d);
+const eye=[ex+shake,camY+shake*.28,-ed],target=[tx,lookY,-td];const matrix=mul(perspective((62+(boosting?6:0))*PI/180,canvas.width/Math.max(1,canvas.height),.22,470),view(eye,target));gunMatrix=matrix;gunEye=eye;aimMark.style.display=p.gun&&mode==='race'&&!wreck&&!changingSeat()?'block':'none';if(shadow&&(shadowTick++%shadowStride===0||lastShadowCourse!==course||Math.abs(d-lastShadowD)>8||mode!=='race')){lastShadowCourse=course;lastShadowD=d;let focus=[x+dir*23,baseY,-d-forward*23],sunEye=[focus[0]-65,focus[1]+90,focus[2]+45];lightVP=mul(ortho(-58,58,-76,76,1,230),view(sunEye,focus));lightVP=routeView(lightVP,d);
 for(const k of [12,13])lightVP[k]=Math.round(lightVP[k]*shadow.size*.5)*2/shadow.size;gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.fb);gl.viewport(0,0,shadow.size,shadow.size);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(shadow.sp);gl.enableVertexAttribArray(ap);gl.disableVertexAttribArray(an);gl.uniformMatrix4fv(shadow.sl,false,lightVP);shadowPass=true;clipPlanes=clipFor(lightVP);bound=null;road(d,reverseView);
 batchCity=!!(course?.city&&instanceExt&&!path3);
 try{scenery(d,reverseView);drawTraffic(20,110)}
@@ -21045,8 +21045,8 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else beginStrike(e.button===0?-1:1)}});
 window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.button===0?-1:1)});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
- if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.126 · AO '+(aoOn?'ON':'OFF');return}
- if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.126 · SHADOWS '+(shadow?'ON':'OFF');return}
+ if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.127 · AO '+(aoOn?'ON':'OFF');return}
+ if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.127 · SHADOWS '+(shadow?'ON':'OFF');return}
  if(k==='f'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return;
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
 window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);
