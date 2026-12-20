@@ -126,7 +126,7 @@ button{
 .timer{display:flex;justify-content:space-between;align-items:center}
 #fps{font-size:clamp(9px,2.6vw,11px);letter-spacing:0;color:#a7ead7;white-space:nowrap}
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.124" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.124 · EMERALD PASS</div>
+<div id="gameVersion" aria-label="Game version 0.3.125" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.125 · EMERALD PASS</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer"><span id="fps">– FPS</span><span id="timer">00:00.0</span></div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <button id="mountBike" hidden><span id="bikeArrow" aria-hidden="true" hidden></span><span id="mountText">GET OFF</span><span class="shortcut" id="mountKey"> [F]</span></button>
@@ -17500,22 +17500,39 @@ let delta,rev=0,sculptSurface74;const rider74=(()=>{
  gl.bindBuffer(gl.ARRAY_BUFFER,mesh74.b);bound=null;gl.bufferData(gl.ARRAY_BUFFER,out,gl.DYNAMIC_DRAW);draw74()
  }
 })();
+const handShapes=new Map();
+function handShape(side,closed){
+ const key=side*(closed?2:1);
+ if(handShapes.has(key))return handShapes.get(key);
+ const d=[];
+ function loft(rows){
+ let prev;
+ for(const [y,x,z,w,h] of rows){
+ const ring=Array.from({length:12},(_,i)=>{
+ const a=i*Math.PI/6,soft=v=>Math.sign(v)*Math.pow(Math.abs(v),.76);
+ return [(-side*x+w*soft(Math.cos(a)))*.001,y*.001,(z+h*soft(Math.sin(a)))*.001]
+ });
+ if(prev)for(let i=0;i<12;i++){const j=(i+1)%12;tri(d,prev[i],prev[j],ring[j]);tri(d,prev[i],ring[j],ring[i])}
+ prev=ring
+ }
+ }
+ loft([[22,0,0,42,48],[-8,0,0,48,55],[-46,0,0,55,74],[-82,0,1,54,76],...(closed?
+ [[-111,6,1,56,74],[-133,12,0,49,68],[-146,14,-3,34,56],[-150,14,-4,1,1]]:
+ [[-108,1,1,47,71],[-149,10,0,37,65],[-174,17,-5,27,54],[-187,21,-9,15,38],[-191,22,-11,1,1]])]);
+ loft([[ -17,6,-35,14,16],[-40,18,-57,30,29],[-64,30,-75,30,29],[-87,46,-83,26,24],[-105,closed?65:54,closed?-66:-85,23,22],[-120,closed?68:57,closed?-57:-81,13,14],[-124,closed?68:57,closed?-56:-80,1,1]]);
+ const g=mesh(d);handShapes.set(key,g);return g
+}
 function hands03(P,skin,ride){
- for(let s of [-1,1]){
- const i=s<0?5:11,p=P[i],Y=norm(P[i-1].map((v,j)=>v-p[j])),Z=norm(cross([1,0,0],Y)),X=cross(Y,Z);
+ for(const s of [-1,1]){
+ const i=s<0?5:11,p=P[i],Y=norm(P[i-1].map((v,j)=>v-p[j]));
+ const axis=norm(P[9].map((v,j)=>v-P[3][j]));
+ let Z=cross(axis,Y);
+ if(Math.hypot(...Z)<.06)Z=cross(Math.abs(Y[1])<.9?[0,1,0]:[0,0,1],Y);
+ Z=norm(Z);const X=cross(Y,Z);
  const H=mul(new Float32Array([...X,0,...Y,0,...Z,0,...p,1]),model(0,0,0,1,1,1,ride?0:s*.56));
  part(cyl,H,'382520',0,.023,0,.079,.057,.082);
  part(cyl,H,'ad743a',0,.004,0,.08,.011,.083);
- ball(H,skin,0,-.056,0,.057,.088,.078);
- box(H,skin,0,-.072,0,.085,.087,.12);
- for(let j=0;j<4;j++){
- const z=(j-1.5)*.034,len=[.071,.081,.074,.058][j];
- let knuckle=[0,-.109,z],tip=[-s*(ride?.048:.013),-.109-len*(ride?.44:1),z];
- rod(H,skin,knuckle,tip,.0185);ball(H,skin,...tip,.018,.019,.018);
- if(ride)rod(H,skin,tip,[-s*.066,-.104,z],.018);
- }
- const tip=[-s*.044,-.101,-.077];
- rod(H,skin,[0,-.034,-.046],tip,.028);ball(H,skin,...tip,.026,.029,.025)
+ draw(handShape(s,ride),H,skin)
  }
 }
 function drawBiker(q,P){return drawBikerMeasured(q,P)}function drawBikerMeasured(q,P){
@@ -21020,8 +21037,8 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else beginStrike(e.button===0?-1:1)}});
 window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.button===0?-1:1)});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
- if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.124 · AO '+(aoOn?'ON':'OFF');return}
- if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.124 · SHADOWS '+(shadow?'ON':'OFF');return}
+ if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.125 · AO '+(aoOn?'ON':'OFF');return}
+ if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.125 · SHADOWS '+(shadow?'ON':'OFF');return}
  if(k==='f'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return;
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
 window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);
