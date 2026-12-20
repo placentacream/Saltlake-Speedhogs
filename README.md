@@ -2,13 +2,13 @@
 
 [Play Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
 
-Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
+Select **Motorbike** or **Supercar**, then pick **Speedhog**, **Bunny** or **Skye** as your rider. Skye wears a teal bikini and has long blonde hair. Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
 
 Brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to sprint at 13 m/s.
 
 On a phone, hold **Forward** or **Run** and use the arrows to turn. Tap **Back** to step backwards. You can also turn while standing still. Follow the bike arrow and distance back to your bike, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
 
-On City Circuit and Hill Country, look just ahead on the left for the yellow 1990s-style supercar. Press **N** or tap **N₂O** to boost the supercar. Braking cancels the boost. The supercar and bike each have their own rechargeable nitrous tank. Press **F** or tap **Get In** near any stopped car, including police cruisers and cars crossing at junctions. Traffic will try to brake for you if there’s room. Wrecks and cars missing two or more wheels cannot be driven. Buses, trains and logging trucks are off limits.
+Every race starts with both vehicles. If you start on the bike, the yellow supercar is parked ahead on the left. If you start in the car, your bike waits to the left of the starting grid. Press **N** or tap **N₂O** to boost the supercar. Braking cancels the boost. The supercar and bike each have their own rechargeable nitrous tank. Press **F** or tap **Get In** near any stopped car, including police cruisers and cars crossing at junctions. Traffic will try to brake for you if there’s room. Wrecks and cars missing two or more wheels cannot be driven. Buses, trains and logging trucks are off limits.
 
 Use **W / Shift** for gas, **A / D** to steer, **S** to brake and **Space** to reverse, or use the matching phone controls. Stop and press **F** or tap **Get Out** to park. Your bike stays where you left it. You can finish the race in a car. While you walk, your race position is measured from where you left your last vehicle.
 
@@ -19,6 +19,8 @@ Weapons work on foot and on the bike. They’re stowed while driving. Press **M*
 The small FPS counter beside the timer updates twice a second. On phones, City Circuit can lower the 3D resolution to 84% per side during sustained slowdowns and restore it when the frame rate recovers. The controls and HUD stay at full resolution. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
 
 Hill Country runs for 4 km and has two or three oncoming road trains per race. They travel in the left lane at about 60–70 km/h. Each rig weighs 57.5 tonnes with two loaded log trailers. Leave room for the second trailer when overtaking.
+
+Emerald Pass descends through the jungle to the beach at 2,352 m. Follow the tyre tracks between the red and turquoise flags for the final 848 m. Sunbathers and beach umbrellas line the course. The packed sand retains the road’s grip.
 
 City Circuit runs straight for 4 km. After the rooftop section, the road climbs 68 m from 2,120 m to the crest at 2,540 m. It then drops 156 m over the next 820 m and levels out at 3,360 m. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 
