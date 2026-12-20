@@ -14,6 +14,8 @@ Use **W / Shift** for gas, **A / D** to steer, **S** to brake and **Space** to r
 
 Your time and place lock in the moment you cross the finish line. Throttle and nitrous cut out, and the vehicle brakes automatically. You can still steer. Results appear shortly after stopping or crashing.
 
+The top three racers celebrate with anyone aboard at the line. Tap a podium name to see that racer’s time, top speed, passengers, kills, knockouts and estimated property damage. You can also view your own stats if you finish outside the top three. Damage estimates use fictional repair and replacement costs. A **~** marks a projected finish time for a racer still on the course when the results opened.
+
 Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
 
 The small FPS counter beside the timer updates twice a second. On phones, City Circuit can lower the 3D resolution to 84% per side during sustained slowdowns and restore it when the frame rate recovers. The controls and HUD stay at full resolution. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
@@ -40,9 +42,9 @@ Press G to draw your pistol, aim with the mouse and click to shoot. On a phone, 
 
 Change lanes when a helicopter dives. The final dive starts around 3,820 m. You can also knock it down with a bat or machete as it passes.
 
-Cars steer through the front wheels, with less steering lock at high speed. Ease off the brakes before turning to leave more grip for cornering. Hit a Hill Country crest or a City Circuit ramp at speed to jump. Line up first because you cannot steer in the air. Crashes can dent panels, break off wheels and doors, disable the car or roll it onto its roof. A hard landing can knock more parts loose. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a car explosion. Damage alone cannot.
+Cars steer through the front wheels, with less steering lock at high speed. Tap to change lanes or hold to turn sharply. The tyres share grip between braking, acceleration and cornering. Push past the limit and the car slides. Ease off the steering to let it regain grip. Hit a Hill Country crest or a City Circuit ramp at speed to jump. Line up first because you cannot steer in the air. Crashes can dent panels, break off wheels and doors, disable the car or roll it onto its roof. A hard landing can knock more parts loose. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a car explosion. Damage alone cannot.
 
-Ejection requires a sudden near-stop from at least 120 km/h. A rollover or hard landing alone won’t throw you out. You can get out of an overturned car once it settles. If you survive, you get up automatically once you stop sliding. A fatal crash returns you to your bike with a three-second penalty.
+Ejection requires a sudden near-stop from at least 120 km/h. A rollover or hard landing alone won’t throw you out. If you selected **Supercar**, a rollover, disabled car or ejection puts you back on the road in a fresh supercar near the crash, with a three-second penalty. If you selected **Motorbike**, you can get out of an overturned car once it settles. You get up after surviving an ejection. A fatal crash returns you to your bike with a three-second penalty.
 
 A machete can sever a limb in one hit, even after a knockdown. The spiked bat hits harder and causes more bleeding. Some badly injured pedestrians crawl and bleed for 4–8 seconds after landing before they die. A pistol, machete or spiked bat hit to the head kills immediately. Fists don’t have this effect.
 
