@@ -8,17 +8,19 @@ Brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D
 
 On a phone, hold **Forward** or **Run** and use the arrows to turn. Tap **Back** to step backwards. You can also turn while standing still. Follow the bike arrow and distance back to your bike, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
 
-On City Circuit and Hill Country, look just ahead on the left for the yellow 1990s-style supercar. It accelerates faster and has a higher top speed than regular traffic. Press **F** or tap **Get In** near any stopped car, including police cruisers and cars crossing at junctions. Traffic will try to brake for you if there’s room. Wrecks and cars missing two or more wheels cannot be driven. Buses, trains and logging trucks are off limits.
+On City Circuit and Hill Country, look just ahead on the left for the yellow 1990s-style supercar. Press **N** or tap **N₂O** to boost the supercar. Braking cancels the boost. The supercar and bike each have their own rechargeable nitrous tank. Press **F** or tap **Get In** near any stopped car, including police cruisers and cars crossing at junctions. Traffic will try to brake for you if there’s room. Wrecks and cars missing two or more wheels cannot be driven. Buses, trains and logging trucks are off limits.
 
 Use **W / Shift** for gas, **A / D** to steer, **S** to brake and **Space** to reverse, or use the matching phone controls. Stop and press **F** or tap **Get Out** to park. Your bike stays where you left it. You can finish the race in a car. While you walk, your race position is measured from where you left your last vehicle.
+
+Your time and place lock in the moment you cross the finish line. Throttle and nitrous cut out, and the vehicle brakes automatically. You can still steer. Results appear shortly after stopping or crashing.
 
 Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
 
 The small FPS counter beside the timer updates twice a second. On phones, City Circuit can lower the 3D resolution to 84% per side during sustained slowdowns and restore it when the frame rate recovers. The controls and HUD stay at full resolution. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
 
-Hill Country has two or three oncoming road trains per race. They travel in the left lane at about 60–70 km/h. Each rig weighs 57.5 tonnes with two loaded log trailers. Leave room for the second trailer when overtaking.
+Hill Country runs for 4 km and has two or three oncoming road trains per race. They travel in the left lane at about 60–70 km/h. Each rig weighs 57.5 tonnes with two loaded log trailers. Leave room for the second trailer when overtaking.
 
-City Circuit runs straight for 4 km. After the rooftop section, the road climbs 34 m from 2,120 m to the crest at 2,540 m. It then drops 78 m over the next 820 m and levels out at 3,360 m. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
+City Circuit runs straight for 4 km. After the rooftop section, the road climbs 68 m from 2,120 m to the crest at 2,540 m. It then drops 156 m over the next 820 m and levels out at 3,360 m. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 
 Each City Circuit pedestrian has a 15% chance of being friendly. Walk nearby or slow down so they can approach you. They’ll say one line and follow you. Stop and wait for them to get on your bike or into your car. They’ll get out with you. You can have one companion at a time. Weapons and crashes can kill them.
 
@@ -38,7 +40,7 @@ Change lanes when a helicopter dives. The final dive starts around 3,820 m. You 
 
 Cars steer through the front wheels, with less steering lock at high speed. Ease off the brakes before turning to leave more grip for cornering. Hit a Hill Country crest or a City Circuit ramp at speed to jump. Line up first because you cannot steer in the air. Crashes can dent panels, break off wheels and doors, disable the car or roll it onto its roof. A hard landing can knock more parts loose. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a car explosion. Damage alone cannot.
 
-A violent crash can throw you clear of the car. If you survive, you get up automatically once you stop sliding. A fatal crash returns you to your bike with a three-second penalty.
+Ejection requires a sudden near-stop from at least 120 km/h. A rollover or hard landing alone won’t throw you out. You can get out of an overturned car once it settles. If you survive, you get up automatically once you stop sliding. A fatal crash returns you to your bike with a three-second penalty.
 
 A machete can sever a limb in one hit, even after a knockdown. The spiked bat hits harder and causes more bleeding. Some badly injured pedestrians crawl and bleed for 4–8 seconds after landing before they die. A pistol, machete or spiked bat hit to the head kills immediately. Fists don’t have this effect.
 
