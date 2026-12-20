@@ -4,17 +4,19 @@
 
 Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
 
-On either course, brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to sprint at 10 m/s.
+Brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to sprint at 13 m/s.
 
 On a phone, hold **Forward** or **Run** and use the arrows to turn. Tap **Back** to step backwards. You can also turn while standing still. Follow the bike arrow and distance back to your bike, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
 
-To try a car, walk forward from the start to the teal car on the left. Press **F** or tap **Get In** near any stopped car, including police cruisers and cars crossing at junctions. Traffic will try to brake for you if there’s room. Wrecks and cars missing two or more wheels cannot be driven. Buses and trains are off limits.
+On City Circuit and Hill Country, look just ahead on the left for the yellow 1990s-style supercar. It accelerates faster and has a higher top speed than regular traffic. Press **F** or tap **Get In** near any stopped car, including police cruisers and cars crossing at junctions. Traffic will try to brake for you if there’s room. Wrecks and cars missing two or more wheels cannot be driven. Buses, trains and logging trucks are off limits.
 
 Use **W / Shift** for gas, **A / D** to steer, **S** to brake and **Space** to reverse, or use the matching phone controls. Stop and press **F** or tap **Get Out** to park. Your bike stays where you left it. You can finish the race in a car. While you walk, your race position is measured from where you left your last vehicle.
 
 Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
 
 The small FPS counter beside the timer updates twice a second. On phones, City Circuit can lower the 3D resolution to 84% per side during sustained slowdowns and restore it when the frame rate recovers. The controls and HUD stay at full resolution. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
+
+Hill Country has two or three oncoming road trains per race. They travel in the left lane at about 60–70 km/h. Each rig weighs 57.5 tonnes with two loaded log trailers. Leave room for the second trailer when overtaking.
 
 City Circuit runs straight for 4 km. After the rooftop section, the road climbs 34 m from 2,120 m to the crest at 2,540 m. It then drops 78 m over the next 820 m and levels out at 3,360 m. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 
@@ -34,7 +36,7 @@ Press G to draw your pistol, aim with the mouse and click to shoot. On a phone, 
 
 Change lanes when a helicopter dives. The final dive starts around 3,820 m. You can also knock it down with a bat or machete as it passes.
 
-Cars steer through the front wheels. Steering range decreases at speed and each tyre shares its grip between turning and braking. Slow down before a tight turn. Crashes can dent panels, break off wheels and doors, disable the car or roll it onto its roof. A hard landing can knock more parts loose. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a car explosion. Damage alone cannot.
+Cars steer through the front wheels, with less steering lock at high speed. Ease off the brakes before turning to leave more grip for cornering. Hit a Hill Country crest or a City Circuit ramp at speed to jump. Line up first because you cannot steer in the air. Crashes can dent panels, break off wheels and doors, disable the car or roll it onto its roof. A hard landing can knock more parts loose. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a car explosion. Damage alone cannot.
 
 A violent crash can throw you clear of the car. If you survive, you get up automatically once you stop sliding. A fatal crash returns you to your bike with a three-second penalty.
 
