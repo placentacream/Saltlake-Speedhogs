@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "course": {
+    "name": "Copper Pass",
+    "distance": 1000,
+    "curves": 0,
+    "hills": 0.5,
+    "crowd": true,
+    "cars": false,
+    "rails": true,
+    "path": [
+      [39, 345],
+      [112, 291],
+      [190, 273],
+      [275, 285],
+      [346, 264],
+      [388, 203],
+      [451, 136],
+      [535, 112],
+      [605, 57]
+    ],
+    "items": [
+      { "kind": "barrier", "d": 26, "x": -7.3, "angle": 6 },
+      { "kind": "crate", "d": 57, "x": 7.2, "angle": 22 },
+      { "kind": "car", "d": 105, "x": -3.8, "speed": 12, "style": 2 },
+      { "kind": "jump", "d": 195, "height": 2.1, "width": 10 },
+      { "kind": "boulder", "d": 290, "x": 8, "angle": -42 },
+      { "kind": "car", "d": 404, "x": 3.8, "speed": 15, "style": 0 },
+      { "kind": "jump", "d": 489, "height": 1.7, "width": 12 },
+      { "kind": "crate", "d": 620, "x": -7.2, "angle": 11 },
+      { "kind": "car", "d": 663, "x": 3.7, "speed": 10, "style": 1 },
+      { "kind": "barrier", "d": 758, "x": -7.3, "angle": -7 },
+      { "kind": "jump", "d": 862, "height": 2.8, "width": 10 }
+    ]
+  },
+  "rider": { "name": "Flint", "bandana": "ff591e", "jacket": "204883", "jeans": "31303e", "hair": "602b25" },
+  "bike": { "name": "Wildfire", "paint": "ff461c", "trim": "e6b767" },
+  "traffic": ["40c4a2", "e8c065", "8546db", "ee6431", "4b6a86", "efefef"]
+}

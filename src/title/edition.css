@@ -1,0 +1,194 @@
+#emeraldArt {
+  background-image: url('./emerald.webp');
+}
+#garage {
+  width: min(92vw, 550px);
+}
+#arcade #buildRider {
+  grid-column: 1/-1;
+}
+.race-links {
+  display: flex;
+  gap: clamp(6px, 1vw, 14px);
+  margin-top: clamp(12px, 2.2vh, 26px);
+}
+#arcade :is(.race-links button, #buildRider) {
+  flex: 1;
+  padding: 0.55em 0.35em;
+  color: #ffcf5e;
+  background: #302638;
+  border: 1px solid #ffb84266;
+  letter-spacing: 0.025em;
+  font: var(--display);
+  font-size: clamp(16px, 2.2vw, 23px);
+}
+#arcade #garageCourses,
+#arcade :is(.race-links button, #buildRider):is(:focus-visible, :hover) {
+  background: var(--amber);
+  color: var(--paper);
+}
+#arcade #garageCourses:is(:focus-visible, :hover) {
+  background: #ffdc70;
+}
+.raceSetup select {
+  font-size: 16px;
+  font-family: Barlow, sans-serif;
+  cursor: pointer;
+}
+.raceSetup label {
+  font-family: Barlow, sans-serif;
+}
+#courses .race-tips {
+  margin-top: clamp(12px, 2vh, 22px);
+}
+
+#courses.expanded {
+  width: min(92vw, 1230px);
+}
+.expanded .tracks {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(10px, 1.6vw, 20px);
+}
+.expanded .course-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.expanded .course-card strong {
+  display: block;
+  font-size: clamp(19px, 2.2vw, 29px);
+  margin: 0 12px;
+}
+.expanded .course-card span:not(.poster) {
+  margin: 7px 12px 0;
+}
+.expanded .course-card p {
+  margin: 7px 12px 0;
+  font-size: clamp(12px, 1.45vw, 14px);
+}
+@media (orientation: landscape) and (min-width: 851px) and (min-height: 520px) {
+  #arcade .expanded .course-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+  }
+  .expanded .course-card .poster,
+  .expanded .course-card p {
+    grid-column: 1/-1;
+  }
+  .expanded .course-card span:not(.poster) {
+    margin-left: 0;
+  }
+}
+@media (orientation: portrait), (max-width: 850px) and (min-height: 520px) {
+  #courses.expanded {
+    width: min(92vw, 610px);
+  }
+  .expanded .tracks {
+    grid-auto-flow: row;
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  #arcade .expanded .course-card {
+    display: grid;
+    grid-template-columns: 29% 1fr auto;
+    grid-template-rows: auto auto;
+    padding: 0;
+    align-items: center;
+  }
+  .expanded .poster {
+    grid-column: 1;
+    grid-row: 1/3;
+    aspect-ratio: auto;
+    min-height: 10vh;
+    height: 100%;
+    margin: 0;
+    border: 0;
+  }
+  .expanded .course-card strong {
+    font-size: clamp(18px, 4.9vw, 30px);
+    margin: 12px 0 0 10px;
+    align-self: end;
+  }
+  .expanded .course-card span:not(.poster) {
+    margin: 12px 8px 0;
+    font-size: 12px;
+    align-self: end;
+  }
+  .expanded .course-card p {
+    grid-column: 2/4;
+    margin: 4px 10px 12px;
+    align-self: start;
+  }
+}
+@media (orientation: landscape) and (max-height: 519px) {
+  .expanded .course-card span:not(.poster) {
+    float: none;
+    display: block;
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .expanded .course-card p {
+    display: none;
+  }
+  .expanded .course-card strong {
+    font-size: clamp(16px, 2.7vw, 24px);
+  }
+}
+
+@media (orientation: portrait) and (max-height: 750px) {
+  .expanded .tracks {
+    gap: 8px;
+  }
+  .expanded .course-card p {
+    font-size: 12px;
+    margin-block: 3px 7px;
+  }
+  .expanded .course-card strong,
+  .expanded .course-card span:not(.poster) {
+    margin-top: 7px;
+  }
+  #courses .race-tips {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .expanded .course-card p {
+    display: none;
+  }
+  .expanded .course-card strong,
+  .expanded .course-card span:not(.poster) {
+    grid-row: 1/3;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 519px) {
+  .expanded .poster {
+    margin-bottom: 7px;
+    max-height: 23vh;
+  }
+  #arcade :is(.race-links button, #buildRider) {
+    padding-block: 0.36em;
+  }
+  .expanded .course-card strong,
+  .expanded .course-card span:not(.poster) {
+    margin-inline: 6px;
+  }
+  #courses .race-tips {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  #subscreen {
+    padding-block: 5px;
+  }
+  .sheet h2 {
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+  .sheet {
+    padding: 10px;
+  }
+}

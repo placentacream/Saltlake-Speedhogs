@@ -1,0 +1,58 @@
+<svg viewBox="0 0 912 330" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
+ <defs>
+  <linearGradient id="steel" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".47" stop-color="#fffdf1"/>
+   <stop offset=".48" stop-color="#ffefce"/><stop offset="1" stop-color="#fffcf3"/>
+  </linearGradient>
+  <linearGradient id="fire" x2="0" y2="1">
+   <stop stop-color="#fff8ab"/><stop offset=".08" stop-color="#ffdf36"/>
+   <stop offset=".48" stop-color="#ffb313"/><stop offset=".49" stop-color="#ff9511"/>
+   <stop offset=".77" stop-color="#ff7615"/><stop offset="1" stop-color="#ff4c19"/>
+  </linearGradient>
+  <path id="ms" d="M17 0H80L76 26H30V43H63L79 58V105L62 122H0L4 96H49V77H16L0 62V17Z"/>
+  <path id="ma" fill-rule="evenodd" d="M0 122L17 0H72L88 122H57L55 99H32L30 122ZM34 74H53L47 25H41Z"/>
+  <path id="ml" d="M0 0H32V96H70V122H0Z"/>
+  <path id="mt" d="M0 0H84V27H58V122H26V27H0Z"/>
+  <path id="mk" d="M0 0H32V47L55 0H89L57 57L87 122H52L32 73V122H0Z"/>
+  <path id="me" d="M0 0H76V26H31V46H69V72H31V96H76V122H0Z"/>
+  <path id="mp" fill-rule="evenodd" d="M0 0H65L81 16V70L65 86H31V122H0ZM31 25V61H51V25Z"/>
+  <path id="md" fill-rule="evenodd" d="M0 0H61L84 23V99L61 122H0ZM31 26V96H48L52 91V31L47 26Z"/>
+  <path id="mh" d="M0 0H31V46H52V0H83V122H52V73H31V122H0Z"/>
+  <path id="mo" fill-rule="evenodd" d="M0 17L17 0H68L85 17V105L68 122H17L0 105ZM32 26V96H53V26Z"/>
+  <path id="speedG" d="M17 0H84L80 26H32V96H54V73H43V49H84V105L67 122H17L0 105V17Z"/>
+  <g id="salt">
+   <use xlink:href="#ms"/><use xlink:href="#ma" x="84"/><use xlink:href="#ml" x="179"/>
+   <use xlink:href="#mt" x="236"/><use xlink:href="#ml" x="326"/><use xlink:href="#ma" x="402"/>
+   <use xlink:href="#mk" x="497"/><use xlink:href="#me" x="589"/>
+  </g>
+  <g id="speedLogo">
+   <use xlink:href="#ms"/><use xlink:href="#mp" x="86"/><use xlink:href="#me" x="174"/>
+   <use xlink:href="#me" x="257"/><use xlink:href="#md" x="340"/><use xlink:href="#mh" x="431"/>
+   <use xlink:href="#mo" x="521"/><use xlink:href="#speedG" x="613"/><use xlink:href="#ms" x="704"/>
+  </g>
+  <g id="logoText">
+    <use xlink:href="#salt" transform="translate(99) scale(.845 .677)"/>
+    <use xlink:href="#speedLogo" y="92"/>
+  </g>
+  <pattern id="squares" width="34" height="34" patternUnits="userSpaceOnUse">
+    <path fill="#fff6d8" d="M0 0H17V17H0ZM17 17H34V34H17Z"/>
+  </pattern>
+ </defs>
+ <g transform="translate(105 84) rotate(-5) skewX(-15)" stroke-linejoin="round">
+    <path fill="#130f22" d="M2 90L97 86 94 1 124 -13H685L681 31 798 15 757 84 798 86 790 216 778 237H10L-1 225Z"/>
+    <use xlink:href="#logoText" y="15" fill="#130f22" stroke="#130f22" stroke-width="20"/>
+    <use xlink:href="#logoText" y="10" fill="#a32324" stroke="#a32324" stroke-width="10"/>
+    <use xlink:href="#logoText" fill="#130f22" stroke="#130f22" stroke-width="17"/>
+    <path fill="#130f22" d="M88 6H116V85H28L90 65 -36 56 59 43 -4 34 67 27 16 17Z"/>
+    <path fill="#ff5a18" d="M-29 16L104 8 99 27Z M-6 38L92 34V49Z M-60 57L92 56V75Z"/>
+    <path fill="#ffbc18" d="M-35 29L67 29V34Z M8 74H82L74 81Z"/>
+    <g transform="translate(666 11) skewX(-12)">
+      <path d="M0 0H142L128 68H0Z" fill="#130f22"/>
+      <path d="M0 0H141L137 16H84V17H162L160 34H105V35H135L132 51H91V52H153L149 68H0Z" fill="url(#squares)"/>
+    </g>
+    <use xlink:href="#salt" transform="translate(99) scale(.845 .677)" fill="url(#steel)" stroke="#130f22" stroke-width="1.2"/>
+    <use xlink:href="#speedLogo" y="92" fill="url(#fire)" stroke="#ffcc42" stroke-width="1"/>
+    <path fill="#ffba19" d="M-69 114L6 110 6 120Z M-38 126L8 125V132Z M-39 144H9V149Z"/>
+    <path fill="#ff6b17" d="M-63 192H7V198Z M-42 205H7V212Z"/>
+ </g>
+</svg>

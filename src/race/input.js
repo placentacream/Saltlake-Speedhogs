@@ -1,0 +1,253 @@
+import { $, canvas } from '../render/context.js';
+import { controller, graphics, race, track } from '../state.js';
+import { keys, togglePause } from './session.js';
+import { testSpawn, toggleDebug } from './test-course.js';
+import { noticeText } from '../ui/hud.js';
+import { beginStrike, endStrike } from './combat.js';
+import { returnToRoad } from './reset.js';
+import { switchHandling } from '../physics/steering.js';
+import { cancelStrike, changingSeat, syncWalkCamera, toggleBike, toggleWalkCamera } from './walking.js';
+import { bunnyPoop, bunnySelected } from './simulation.js';
+import { playerHeadlights } from '../render/sky.js';
+import { fireGun } from './weapons.js';
+import { keyboardHeld, padHeld } from './controller.js';
+import { editorKeys, openEditor } from '../editor/studio.js';
+
+const availableShadow = graphics.shadow;
+const accepted = [
+  'l',
+  'b',
+  'f',
+  'n',
+  'g',
+  'm',
+  'h',
+  'shift',
+  'r',
+  'w',
+  'a',
+  's',
+  'd',
+  'arrowup',
+  'arrowdown',
+  'arrowleft',
+  'arrowright',
+  ' ',
+  'j',
+  'k',
+  'escape',
+  'p',
+];
+function keyDown(k) {
+  if (race.mode === 'finished') return;
+  if (race.finishRun && ['shift', 'n', 'f', 'r', ' '].includes(k)) return;
+  if (!keys.has(k)) {
+    if (k === 'l') {
+      graphics.headlightOverride = graphics.headlightOverride === null ? !playerHeadlights() : null;
+      noticeText(
+        'HEADLIGHTS ' +
+          (graphics.headlightOverride === null ? 'AUTO' : graphics.headlightOverride ? 'ON' : 'OFF')
+      );
+      keys.add(k);
+      return;
+    }
+    if (k === 'b') {
+      if (race.mode === 'race' && bunnySelected()) bunnyPoop();
+      keys.add(k);
+      return;
+    }
+    if (k === 'f') {
+      toggleBike();
+      keys.add(k);
+      return;
+    }
+    if ((race.driven || race.foot?.fall) && ['g', 'm', 'j', 'k', 'h'].includes(k)) return;
+    if (k === 'n' && race.driven && (race.driven.style !== 4 || race.driven.disabled)) return;
+    if (race.foot && !race.driven && ['n', 'h', ' '].includes(k)) return;
+    if (
+      race.foot &&
+      !race.driven &&
+      !changingSeat() &&
+      race.mode === 'race' &&
+      ['a', 'd', 'arrowleft', 'arrowright'].includes(k)
+    ) {
+      // Preserve short taps that start and finish between two animation frames.
+      const right = k === 'd' || k === 'arrowright' || keys.has('d') || keys.has('arrowright');
+      const left = k === 'a' || k === 'arrowleft' || keys.has('a') || keys.has('arrowleft');
+      race.foot.tapTurn = Number(right) - Number(left);
+      race.foot.turn = 0;
+    }
+    if (race.foot && (k === 'm' || k === 'g')) cancelStrike();
+    if (k === 'n' && race.mode === 'race' && !race.wreck && race.p.nitro > 0) race.boosting = true;
+    if (k === 'g') {
+      race.p.gun = !race.p.gun;
+      syncPistol();
+      noticeText(
+        race.p.gun
+          ? matchMedia('(pointer:coarse)').matches
+            ? 'TAP TARGET TO FIRE'
+            : 'PISTOL — AIM WITH MOUSE'
+          : 'PISTOL HOLSTERED'
+      );
+    }
+    if (k === 'm') {
+      race.p.gun = false;
+      syncPistol();
+      let w = race.p.bat ? 0 : race.p.machete ? 2 : 1;
+      race.p.machete = w === 1;
+      race.p.bat = w === 2;
+      noticeText(race.p.bat ? 'SPIKED BAT' : race.p.machete ? 'MACHETE' : 'FISTS');
+    }
+    if (k === 'h') switchHandling();
+    if (k === 'r') returnToRoad();
+    if (k === 'j') beginStrike(-1);
+    if (k === 'k') beginStrike(1);
+    if ((k === 'escape' || k === 'p') && (race.mode === 'race' || race.mode === 'paused')) togglePause();
+  }
+  keys.add(k);
+}
+$('resetRoad').addEventListener('click', (e) => {
+  returnToRoad();
+  e.currentTarget.blur();
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+// A second finger can fire while the first holds Gas. Suppress the synthetic mouse shot.
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' && race.mode === 'race' && race.p.gun) {
+    e.preventDefault();
+    fireGun(e);
+  }
+});
+canvas.addEventListener('mousedown', (e) => {
+  if (race.mode === 'race' && (e.button === 0 || e.button === 2)) {
+    e.preventDefault();
+    if (race.p.gun && e.button === 0) fireGun(e);
+    else beginStrike(e.button === 0 ? -1 : 1);
+  }
+});
+window.addEventListener('mouseup', (e) => {
+  if (race.mode === 'race' && (e.button === 0 || e.button === 2)) endStrike(e.button === 0 ? -1 : 1);
+});
+window.addEventListener('keydown', (e) => {
+  if ($('riderLab').open) return;
+  if (race.mode === 'finished') return;
+  if (e.target?.id === 'vehicleChoice' || e.target?.id === 'characterChoice') return;
+  let k = e.key.toLowerCase();
+  if (race.mode === 'editor') {
+    editorKeys(e, k);
+    return;
+  }
+  if (race.mode !== 'race') {
+    if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
+    return;
+  }
+  if (k === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    toggleWalkCamera();
+    return;
+  }
+  if (
+    /^[1-5]$/.test(k) &&
+    track.course?.physicsTest &&
+    race.mode === 'race' &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  ) {
+    e.preventDefault();
+    testSpawn(Number(k));
+    return;
+  }
+  if (
+    k === 'p' &&
+    track.course?.physicsTest &&
+    race.mode === 'race' &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  ) {
+    e.preventDefault();
+    toggleDebug();
+    return;
+  }
+  if (k === 'o' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    graphics.aoOn = !graphics.aoOn;
+    document.getElementById('gameVersion').textContent = 'v0.3.243 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
+    return;
+  }
+  if (k === 'v' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    graphics.shadow = graphics.shadow ? null : availableShadow;
+    document.getElementById('gameVersion').textContent =
+      'v0.3.243 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
+    return;
+  }
+  if (k === 'f' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return;
+  if (k === 'e' && !e.repeat && !race.park) {
+    openEditor();
+    return;
+  }
+  if (accepted.includes(k)) {
+    e.preventDefault();
+    keyboardHeld.add(k);
+    keyDown(k);
+  }
+});
+function releaseKey(k) {
+  keys.delete(k);
+  if (race.mode === 'race' && (k === 'j' || k === 'k')) endStrike(k === 'j' ? -1 : 1);
+}
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  keyboardHeld.delete(k);
+  if (!padHeld.has(k)) releaseKey(k);
+});
+window.addEventListener('blur', clearInputs);
+const touchPad = document.querySelector('.touch');
+const pistolButton = touchPad.querySelector('[data-k="g"]');
+function syncPistol() {
+  controller.triggerArmed = false;
+  if (race.p.gun && race.foot) race.foot.frontView = false;
+  syncWalkCamera();
+  pistolButton.setAttribute('aria-pressed', String(!!race.p.gun));
+}
+for (const area of [touchPad, document.querySelector('.actions')]) {
+  for (const type of ['contextmenu', 'selectstart']) area.addEventListener(type, (e) => e.preventDefault());
+}
+const heldPointers = new Map();
+for (const button of touchPad.querySelectorAll('[data-k]')) {
+  const key = button.dataset.k;
+  button.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    heldPointers.set(e.pointerId, button);
+    button.classList.add('held');
+    keyDown(key);
+  });
+  function release(e) {
+    if (!heldPointers.delete(e.pointerId) || [...heldPointers.values()].includes(button)) return;
+    button.classList.remove('held');
+    releaseKey(key);
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    button.addEventListener(type, release);
+}
+function clearInputs() {
+  keyboardHeld.clear();
+  padHeld.clear();
+  controller.triggerArmed = false;
+  controller.padWalkLook =
+    controller.padWalkStrafe =
+    controller.padBrake =
+    controller.padPitch =
+    controller.padSteer =
+    controller.padGas =
+      0;
+  keys.clear();
+  if (race.foot) race.foot.turn = race.foot.tapTurn = 0;
+  if (race.p) race.p.chargeSide = 0;
+  for (const button of heldPointers.values()) button.classList.remove('held');
+  heldPointers.clear();
+}
+
+export { clearInputs, heldPointers, keyDown, releaseKey, syncPistol, touchPad };

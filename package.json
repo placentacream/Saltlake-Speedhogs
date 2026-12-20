@@ -1,0 +1,23 @@
+{
+  "name": "saltlake-speedhogs",
+  "version": "0.3.243",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "frames": "node tools/frames.mjs",
+    "pack": "node tools/pack.mjs",
+    "start": "node tools/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "three": "0.187.0"
+  }
+}
