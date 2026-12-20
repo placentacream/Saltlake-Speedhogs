@@ -130,9 +130,9 @@ button{
 .timer{display:flex;justify-content:space-between;align-items:center}
 #fps{font-size:clamp(9px,2.6vw,11px);letter-spacing:0;color:#a7ead7;white-space:nowrap}
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.137" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.137 · EMERALD PASS</div>
-<div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer"><span id="fps">– FPS</span><span id="timer">00:00.0</span></div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
-<div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
+<div id="gameVersion" aria-label="Game version 0.3.170" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.170 · PHYSICS TEST</div>
+<div id="grindTimer" hidden style="position:absolute;top:31%;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;color:#ffd36b;font:bold italic 24px system-ui;text-shadow:0 2px 5px #000;text-align:center"></div><pre id="physicsDebug" hidden style="position:fixed;left:24px;top:115px;z-index:2;pointer-events:none;background:#101c29df;padding:12px;color:#d7f5eb;font:12px monospace"></pre><div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer"><span id="fps">– FPS</span><span id="timer">00:00.0</span></div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
+<div id="testSpawns" hidden style="position:fixed;right:24px;top:160px;z-index:4;max-width:150px;background:#101c29df;padding:8px;border-radius:6px"><div style="display:grid;gap:5px"><button data-spawn="1" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">1 · Moving rider</button><button data-spawn="2" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">2 · Moving car</button><button data-spawn="3" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">3 · Parked car</button><button data-spawn="4" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">4 · Stopped rider</button><button data-spawn="5" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">5 · Clear spawns</button></div></div><div class="actions"><button id="debugToggle" hidden aria-pressed="true" title="Toggle physics diagnostics (P)">DEBUG ON</button><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <button id="mountBike" hidden><span id="bikeArrow" aria-hidden="true" hidden></span><span id="mountText">GET OFF</span><span class="shortcut" id="mountKey"> [F]</span></button>
 <div class="touch">
  <div>
@@ -269,7 +269,8 @@ const City = (() => {
   const emerald={name:"Emerald Pass",jungle:true,emerald:true,distance:3200,curves:1,hills:1,crowd:true,cars:true,rails:false,items:[]};
   select(emerald);
   const jungleCoast={name:"Jungle Coast",jungle:true,distance:3000,curves:.45,hills:0,crowd:true,cars:true,rails:false,items:[]}; // Temporarily off the race menu.
-  for(const route of [city,originalCourse,emerald]){
+  const physicsTest={name:"Physics Test",physicsTest:true,distance:500,curves:0,hills:0,crowd:false,cars:false,rails:false,items:[]};
+  for(const route of [city,originalCourse,emerald,physicsTest]){
    const button=document.createElement('button');
    button.textContent='Race '+route.name;
    button.style.cssText='min-width:0;overflow-wrap:anywhere;padding:12px 4px;border:1px solid #72dfdc;color:#fff;background:#16434d;font-weight:800;cursor:pointer';
@@ -2367,12 +2368,36 @@ const jumpCrests=[[245,2.4,8],[535,3.1,9],[845,2.8,7.5],[1160,3.6,10],[1490,2.7,
 function jumpHeight(d){let h=0;for(const [at,height,width] of jumpCrests){let u=(d-at)/width;if(Math.abs(u)<4)h+=height*Math.exp(-u*u*.5)}return h;}
 const hill=d=>course?.city?City.elevation(d):course?.emerald?passY(d):jumpHeight(d)+hillScale*baseHill(d);function baseHill(d){return (hump(d)+14*(Math.sin(d/115-.52)-Math.sin(-.52))+8*(Math.sin(d/81-1.05)-Math.sin(-1.05))+1.0*(Math.sin(d/37-1.7)-Math.sin(-1.7)));}
 const ripple=(d,x)=>.0015*Math.sin(d*2.3+x*.75)+.009*Math.sin(d*.43+Math.sin(x*1.3))+.0008*Math.sin(d*5.2+x*2.2);
-const roadSurface=(d,x)=>hill(d)+ripple(d,x)*clamp((6.1-Math.abs(x))/.55,0,1);
+const roadSurface=(d,x)=>course?.physicsTest?0:hill(d)+ripple(d,x)*clamp((6.1-Math.abs(x))/.55,0,1);
 const grade=d=>course?.city?City.incline(d):(hill(d+.25)-hill(d-.25))/.5, roadPitch=d=>Math.atan(grade(d)/Math.hypot(1,slope(d))), hillCurve=d=>hill(d+1)-2*hill(d)+hill(d-1);
 const rand=n=>{let v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)};
 function dirtBumps(d,x){let a=Math.abs(x),w=clamp((a-5.9)/1.1,0,1);w=w*w*(3-2*w);let deep=clamp((a-8)/5,0,1);return w*(.014+.016*deep)*(Math.sin(d*2.1+x*1.7)+.48*Math.sin(d*4.3-x*2.2)+.65*Math.sin(d*.87+x*3.1));}
 const jungleInland=d=>course?.emerald?passCover(d):clamp((d-220)/520,0,1);
-function terrain(d,x){if(course?.city)return City.elevation(d);if(course?.emerald){
+const cableTestCrests=[105,237,369];
+// Separate solid launch ramps; terrain remains unchanged.
+const cableRampRun=12,cableRampWidth=4.8,cableRampOffset=7.7;
+function cableRampHeight(d,x,y){
+ if(!course?.physicsTest&&course?.name!=='Hill Country')return null;
+ for(const end of course.physicsTest?[100]:cableTestCrests){const u=(d-end+cableRampRun)/cableRampRun;
+ if(u<0||u>1||Math.abs(x-center(d)-(course.physicsTest?0:cableRampOffset))>cableRampWidth/2)continue;
+ const top=hill(d)+.04+3.1*u*u;
+ if(y!=null&&y<top-.85)return null;
+ return top;
+ }return null;
+}
+let cableRampMeshes=new Map();
+function drawCableRamps(d){
+ if(!course?.physicsTest&&course?.name!=='Hill Country')return;
+ for(const end of course.physicsTest?[100]:cableTestCrests){if(Math.abs(d-end)>360)continue;
+ const key=!!course.physicsTest+':'+end+':'+hillScale+':'+curveScale;let g=cableRampMeshes.get(key);
+ if(!g){let top=[],sides=[];const pt=(t,k)=>[center(t)+(course.physicsTest?0:cableRampOffset)+k*cableRampWidth/2,hill(t)+.04+3.1*((t-end+cableRampRun)/cableRampRun)**2,-t];
+ const foot=(t,k)=>[center(t)+(course.physicsTest?0:cableRampOffset)+k*cableRampWidth/2,terrain(t,(course.physicsTest?0:cableRampOffset)+k*cableRampWidth/2)-.12,-t];
+ for(let t=end-cableRampRun;t<end;t+=.5){let e=t+.5,a=pt(t,-1),b=pt(t,1),c=pt(e,1),f=pt(e,-1);tri(top,a,b,c);tri(top,a,c,f);for(const k of [-1,1]){let A=pt(t,k),B=pt(e,k),C=foot(e,k),D=foot(t,k);tri(sides,A,B,C);tri(sides,A,C,D);}}
+ tri(sides,pt(end,-1),foot(end,-1),foot(end,1));tri(sides,pt(end,-1),foot(end,1),pt(end,1));g=[mesh(top),mesh(sides)];cableRampMeshes.set(key,g);}
+ draw(g[0],I,'85898b');draw(g[1],I,'53595c');
+ }
+}
+function terrain(d,x){if(course?.physicsTest)return 0;if(course?.city)return City.elevation(d);if(course?.emerald){
  if(d>=beachStart){
   const beach=-.025-.05*clamp((Math.abs(x)-5.9)/3.1,0,1);
   return x>=-9?beach:lerp(beach,seaLevel(d),clamp((-x-9)/(shoreWidth(d)-9),0,1));
@@ -2393,6 +2418,7 @@ function verge(i,side){if(course&&!course.rails)return [];
  let key=i*2+(side>0?1:0);
  if(fixtures.has(key))return fixtures.get(key);
  let list=[],d=i*18;
+ if(course?.name==='Hill Country'&&side===1&&cableTestCrests.some(at=>Math.abs(d-at)<30)){fixtures.set(key,list);return list;}
  function point(t,h){return [center(t)+side*6.35,hill(t)+h,-t]}
  function add(a,b,width,height,col,mass,strength){
  let delta=b.map((v,k)=>v-a[k]),len=Math.hypot(...delta),axis=norm(delta);
@@ -2933,7 +2959,60 @@ function drawMonkeyRag(m){
 function monkeyStep(dt){if(!course?.jungle)return;const base=Math.floor(p.d/53);for(let i=base-3;i<=base+4;i++){if(i<12)continue;const m=monkeyAt(i);if(m.hit){stepMonkeyRag(m,dt);continue;}const gap=m.d-p.d,dx=m.x-p.x;const near=Math.abs(gap)<12;const target=near?(dx>=0?8:-8):Math.sin(elapsed*.38+m.phase)*6;m.vx=clamp((target-m.x)*1.6,-(near?3.5:1.1),near?3.5:1.1);m.x+=m.vx*dt;m.y=terrain(m.d,m.x);if(!wreck&&!foot&&Math.abs(gap)<1.15&&Math.abs(dx)<.85&&p.speed>3&&Math.abs(p.alt-m.y)<1.4){monkeyImpact(m,dx);}}}
 function drawMonkeys(d){if(!course?.jungle)return;const base=Math.floor(d/53);for(let i=base-3;i<=base+4;i++){if(i<12)continue;const m=monkeyAt(i);if(Math.abs(m.d-d)>155)continue;if(m.hit){drawMonkeyRag(m);continue}const a=m.vx>0?Math.PI/2:-Math.PI/2,root=model(center(m.d)+m.x,m.y+(m.hit?0:.03),-m.d,1,1,1,a,m.hit?m.angle:0),fur='514034',face='a38a6d',step=m.hit?0:Math.sin(elapsed*10+m.phase)*Math.min(.18,Math.abs(m.vx)*.12);ball(root,fur,0,.39,0,.19,.23,.28);ball(root,fur,0,.57,.23,.16,.16,.15);ball(root,face,0,.54,.34,.115,.10,.07);for(const side of [-1,1]){ball(root,fur,side*.15,.59,.23,.06,.075,.055);ball(root,'25221f',side*.05,.59,.365,.022,.023,.018);for(const front of [-1,1]){const z=front*.17,sw=step*side*front;rod(root,fur,[side*.13,.38,z],[side*.17,.19,z+sw],.065);rod(root,fur,[side*.17,.19,z+sw],[side*.17,.055,z+sw*1.5],.048);}}let last=[0,.39,-.23];for(let k=1;k<=6;k++){const q=[Math.sin(k*.6)*.12,.39+Math.sin(k*.4)*.23,-.23-k*.09];rod(root,fur,last,q,.035*(1-k*.09));last=q;}}}
 
+// Utility cables are continuous static capsules, not a rideable heightfield.
+const CABLE_RADIUS=.0125, CABLE_CAPTURE=0;
+const TEST_CABLE_START=132,TEST_CABLE_END=264;
+let testForceVector=null,testForcePeak=0,testForceAt=-Infinity,testImpulse=0;
+let testCableStatus="No rail nearby",testCableGap=Infinity,testCableAngle=0;
+function cableSpan(t,k){if(course?.physicsTest)return [[0,5,-t],[0,5,-t-66]];return [[center(t)+8+k*.9,hill(t)+5,-t],[center(t+66)+8+k*.9,hill(t+66)+5,-t-66]]}
+function cableContact(q,magnetic=false){
+ if(!course?.physicsTest&&(course?.city||course?.emerald||course?.jungle))return null;
+ let best=null,boardContact=null,near=null,boardHits=[],allHits=[];
+ const test=course?.physicsTest&&magnetic;
+ const origin=course?.physicsTest?TEST_CABLE_START:0;
+ const base=origin+Math.floor((-q.z-origin)/66)*66;
+ if(test){testCableGap=Infinity;testCableStatus="Outside rail span or reach";testCableAngle=Math.asin(Math.abs(Math.sin(q.heading)))*180/PI;}
+ const reach=q.bound+(magnetic?CABLE_CAPTURE:0);
+ for(let t=base-66;t<=base+66;t+=66)for(const k of course?.physicsTest?[0]:[-1,1]){
+ if(course?.physicsTest&&(t<TEST_CABLE_START||t>=TEST_CABLE_END))continue;
+  const [a,b]=cableSpan(t,k),axis=b.map((v,i)=>v-a[i]),len2=dot(axis,axis);
+  if(!test&&(q.x<Math.min(a[0],b[0])-reach||q.x>Math.max(a[0],b[0])+reach||q.y<Math.min(a[1],b[1])-reach||q.y>Math.max(a[1],b[1])+reach))continue;
+  for(const sample of q.samples){
+   const v=sample.arm,rel=[q.x+v[0]-a[0],q.y+v[1]-a[1],q.z+v[2]-a[2]];
+   // Select the continuous wire by longitudinal position, not capsule end caps.
+   const u=-rel[2]/66;
+   if(u<0||u>=1)continue;
+   const offset=rel.map((x,i)=>x-u*axis[i]);
+   const tangent=norm(axis);
+   const axial=dot(offset,tangent);
+   const delta=offset.map((x,i)=>x-axial*tangent[i]),gap=Math.hypot(...delta),depth=sample.r+CABLE_RADIUS-gap;
+   if(gap<1e-8)continue;
+   const N=delta.map(x=>x/gap);
+   // Short-range attraction acts only on the lower engine above the wire.
+   const sideways=Math.abs(Math.sin(q.heading-Math.atan2(tangent[0],-tangent[2])));
+   const board=!!sample.cableFrame;
+   const capture=sample.cableFrame;
+   if(test&&sample.cableFrame&&Math.abs(depth)<Math.abs(testCableGap)){
+    testCableGap=-depth;
+    testCableStatus=depth>0?"Engine contact":"No engine contact";
+   }
+   if(magnetic&&capture&&depth>-CABLE_CAPTURE&&N[1]>0&&offset[1]>0&&q.y>a[1]+u*axis[1]){
+    const point=a.map((x,i)=>x+u*axis[i]);
+    const score=depth-(sample.wheel?.12:0)-.18*Math.abs(q.x-point[0]);
+    if(!near||score>near.score)near={depth,N,arm:v,axis:tangent,point,score};
+   }
+   if(depth<=0)continue;
+   const hit={depth,N,arm:v.map((x,i)=>x-N[i]*sample.r),point:a.map((x,i)=>x+u*axis[i]),frame:!!sample.cableFrame,axis:tangent};
+   allHits.push(hit);
+   if(board){boardHits.push(hit);if(!boardContact||depth>boardContact.depth)boardContact=hit;}
+   if(!best||depth>best.depth)best=hit;
+  }
+ }
+ return magnetic?{contact:best,near,boardHits,allHits}:best;
+}
 function scenery(d,reverse=false){
+ drawCableRamps(d);
+ if(course?.physicsTest){for(const t of [TEST_CABLE_START,TEST_CABLE_START+66]){const [a,b]=cableSpan(t,0);rod(I,'aab4bd',a,b,CABLE_RADIUS);}for(const t of [TEST_CABLE_START,TEST_CABLE_START+66,TEST_CABLE_END])rod(I,'68737b',[0,0,-t],[0,5,-t],.08);return;}
  if(course?.emerald)return emeraldScene(d,reverse);
  if(course?.city)return City.draw(d,reverse);
  if(course?.jungle){
@@ -18825,7 +18904,38 @@ function drawHauler(q,near){
  for(const k of [-1,1])box(m,'ff3321',k*.93,.896,4.679,.319,.165,.093);
 }
 
-function fresh(){finishRun=null;trailingLimit=cleanupDistance;jungleMonkeys.clear();resetApes();driven=parkedBike=foot=null;fires.length=0;stones.clear();sceneryBodies.clear();resetProps();broken.clear();tracks.length=0;groundShots.length=0;bloodSkids.length=0;pools.length=0;scorchMarks.length=0;loose.debris=[];activeFighter=null;nextFight=1.7;speechUntil=0;$('speech').style.display='none';for(let t of traffic||[])if(t.shell)for(let g of t.shell.panels)if(g)gl.deleteBuffer(g.b);wreck=null;p={d:0,x:0,speed:0,health:100,nitro:100,color:palette[0],lean:0,attackTimer:0,attackSide:0};rivals=Array.from({length:5},(_,i)=>({d:8+i*7,x:[-3.6,3.5,0,-2.8,2.8][i],speed:0,base:34+i*2.0,health:100,color:palette[i+1],lean:0,attackTimer:0,attackSide:0,dead:false,phase:rand(i*7)*8,offset:[-3.3,3.4,0,-3,3][i],name:['VIPER','GHOST','DIESEL','WASP','ROOK'][i]}));traffic=Array.from({length:course===originalCourse?50:38},(_,i)=>{let on=i%4===2;return {style:i%4,d:100+i*84+rand(i+1)*48,x:on?-3.7:(i%3===0?0:3.65),v:on?-16:12+rand(i+3)*10,color:carColors[i%carColors.length]}});if(course){
+let testPeak=0,testMag=0,testNormal=0,debugOn=true;
+function toggleDebug(){debugOn=!debugOn;const b=$('debugToggle');b.textContent=debugOn?'DEBUG ON':'DEBUG OFF';b.setAttribute('aria-pressed',String(debugOn));$('physicsDebug').hidden=!debugOn||!course?.physicsTest||mode!=='race';}
+
+
+let testSpawnSerial=0;
+function testSpawn(kind){
+ if(!course?.physicsTest||mode!=='race')return;
+ if(kind===5){
+  rivals=rivals.filter(r=>!r.testSpawn);
+  traffic=traffic.filter(t=>!t.testSpawn||t===driven);
+  noticeText('SPAWNS CLEARED');
+ }else{
+  let spot=null;
+  for(const gap of [18,26,34,42,50,58]){for(const x of [0,-3.5,3.5]){
+   const d=playerDistance()+gap;if(d>length-6)continue;
+   if(rivals.some(r=>Math.abs(r.d-d)<5&&Math.abs(r.x-x)<2.5)||traffic.some(t=>Math.abs(t.d-d)<6&&Math.abs(t.x-x)<2.5))continue;
+   spot={x,d};break;
+  }if(spot)break;}
+  if(!spot){noticeText('NO CLEAR SPAWN SPACE');return;}
+  const {x,d}=spot,i=++testSpawnSerial;
+  if(kind===1||kind===4){
+   const r={x,d,speed:kind===1?15:0,base:24,offset:x,phase:i,health:100,color:palette[1+i%5],lean:0,attackTimer:0,attackSide:0,dead:false,name:'TEST RIDER '+i,testSpawn:true,testStopped:kind===4};
+   initSuspension(r);r.heading=0;r.worldX=x;mounted(r,0);rivals.push(r);
+  }else if(kind===2){const t={x,d,v:15,targetV:15,style:i%4,color:carColors[i%carColors.length],testSpawn:true};initCar(t);traffic.push(t);}
+  else if(kind===3){parkedCar(x,d,i%4,carColors[i%carColors.length]).testSpawn=true;}
+  noticeText('TEST TARGET SPAWNED');
+ }
+ $('placeCount').textContent='POSITION / '+(1+rivals.length);
+}
+$('testSpawns').addEventListener('click',e=>{const b=e.target.closest('[data-spawn]');if(b)testSpawn(Number(b.dataset.spawn));});
+
+function fresh(){testSpawnSerial=0;testPeak=testMag=testNormal=testForcePeak=testImpulse=0;testForceAt=-Infinity;testForceVector=null;grindLast=-Infinity;grindTime=grindCarry=grindSpeed=0;finishRun=null;trailingLimit=cleanupDistance;jungleMonkeys.clear();resetApes();driven=parkedBike=foot=null;fires.length=0;stones.clear();sceneryBodies.clear();resetProps();broken.clear();tracks.length=0;groundShots.length=0;bloodSkids.length=0;pools.length=0;scorchMarks.length=0;loose.debris=[];activeFighter=null;nextFight=1.7;speechUntil=0;$('speech').style.display='none';for(let t of traffic||[])if(t.shell)for(let g of t.shell.panels)if(g)gl.deleteBuffer(g.b);wreck=null;p={d:0,x:0,speed:0,health:100,nitro:100,color:palette[0],lean:0,attackTimer:0,attackSide:0};rivals=Array.from({length:5},(_,i)=>({d:8+i*7,x:[-3.6,3.5,0,-2.8,2.8][i],speed:0,base:34+i*2.0,health:100,color:palette[i+1],lean:0,attackTimer:0,attackSide:0,dead:false,phase:rand(i*7)*8,offset:[-3.3,3.4,0,-3,3][i],name:['VIPER','GHOST','DIESEL','WASP','ROOK'][i]}));traffic=Array.from({length:course===originalCourse?50:38},(_,i)=>{let on=i%4===2;return {style:i%4,d:100+i*84+rand(i+1)*48,x:on?-3.7:(i%3===0?0:3.65),v:on?-16:12+rand(i+3)*10,color:carColors[i%carColors.length]}});if(course){
  if(!course.crowd)rivals=[];
  if(!course.cars)traffic=[];
  for(let a of course.items)if(a.kind==='car'&&a.d<length){
@@ -18840,7 +18950,7 @@ function fresh(){finishRun=null;trailingLimit=cleanupDistance;jungleMonkeys.clea
  if(course?.city)City.reset();
  const startInCar=$('vehicleChoice').value==='car';
  const bay=course?.city?-3.55:-3.9;
- const starter=parkedCar(startInCar?0:bay,startInCar?0:4.5,4,'ffc21c');
+ const starter=course?.physicsTest&&!startInCar?null:parkedCar(startInCar?0:bay,startInCar?0:4.5,4,'ffc21c');
  if(course?.city)for(let d=105;d<length-50;d+=300)parkedCar(7.85,d,2,'d46238');
  if(startInCar)p.x=bay;
  for(let t of traffic){t.targetV=t.v;t.vx=0;t.odometer=0}
@@ -18884,7 +18994,7 @@ function punch(side,charge=0){
 function raceDistance(){return finishRun?length:driven?p.d:foot?.lastDistance??p.d}
 function playerDistance(){return driven?p.d:foot?.d??p.d}
 function rank(){return finishRun?.place??(1+rivals.filter(r=>!r.police&&!r.dead&&r.d>raceDistance()).length)}
-function updateHud(){updateMountButton();let label=$('spring');label.style.display=mode==='race'&&!foot&&!wreck&&p.rearLoad>0&&p.frontLoad<10&&p.pitch-Math.atan(gradient(p))>.14?'block':'none';label.textContent='WHEELIE';
+function updateHud(){const debug=$('physicsDebug');const testActive=!!course?.physicsTest&&mode==='race';$('debugToggle').hidden=!testActive;$('testSpawns').hidden=!testActive;debug.hidden=!testActive||!debugOn;if(testActive){testPeak=Math.max(testPeak,p.alt||0);const h=Math.hypot(p.speed||0,p.side||0),v=p.vy||0;if(debugOn)debug.textContent=`PHYSICS TEST · R restart\nHorizontal ${h.toFixed(2)} m/s · Vertical ${v.toFixed(2)} m/s\nTranslational KE ${(BIKE_MASS*(h*h+v*v)/2000).toFixed(2)} kJ\nHeight ${(p.alt||0).toFixed(2)} m · Peak ${testPeak.toFixed(2)} m\nWheel loads ${Math.round(p.frontLoad||0)} / ${Math.round(p.rearLoad||0)} N\nGrind ${grindTime.toFixed(2)} s\nRail gap ${Number.isFinite(testCableGap)?testCableGap.toFixed(3)+" m":"—"} · Angle ${testCableAngle.toFixed(0)}°\n${testCableStatus}\nLast rail impulse ${Math.round(testImpulse)} N·s`;testMag=0;}const gt=$('grindTimer');gt.hidden=mode!=='race'||elapsed-grindLast>1.1;gt.textContent=(elapsed-grindLast<=.10?'GRIND · ':'GRIND FINISHED · ')+grindTime.toFixed(2)+' s';updateMountButton();let label=$('spring');label.style.display=mode==='race'&&!foot&&!wreck&&p.rearLoad>0&&p.frontLoad<10&&p.pitch-Math.atan(gradient(p))>.14?'block':'none';label.textContent='WHEELIE';
  if(mode==='race'&&!wreck&&p.body?.hanging){
  label.style.display='block';label.textContent=p.body.hangSide>0?'A / ←  PULL LEFT':'D / →  PULL RIGHT'
  }$('speed').innerHTML=Math.round(Math.hypot(p.speed,p.side)*3.6)+'<span>KM/H</span>';$('rank').textContent=rank();$('distance').textContent=Math.min(length,Math.floor(raceDistance())).toLocaleString()+' m';$('track').style.width=clamp(raceDistance()/length*100,0,100)+'%';$('hp').style.width=p.health+'%';$('hptext').textContent=Math.ceil(p.health)+'%';$('nitro').style.width=p.nitro+'%';$('nitrotext').textContent=Math.ceil(p.nitro)+'%';const time=finishRun?.time??elapsed;$('timer').textContent=Math.floor(time/60).toString().padStart(2,'0')+':'+(time%60).toFixed(1).padStart(4,'0');let rival=rivals.find(r=>!r.dead&&Math.abs(r.d-p.d)<.75&&Math.abs(r.x-p.x)<1.45&&Math.abs(r.x-p.x)>.25);$('nearby').textContent=!foot&&rival&&mode==='race'?rival.name+'  •  STRIKE '+(rival.x<p.x?'LEFT [J]':'RIGHT [K]'):''}
@@ -18942,6 +19052,7 @@ function edgeHeight(row,d,i,x){
  return row.heights[i]??=roadSurface(d,x)
 }
 function contactHeight(x,d,y){
+ const ramp=cableRampHeight(d,x,y);if(ramp!==null)return ramp;
  if(course?.city)return City.height(x,d,y);
  const index=Math.floor(d/.75),a=index*.75,b=a+.75,u=(d-a)/.75;
  const A=roadRow(index),B=roadRow(index+1);
@@ -19068,7 +19179,7 @@ let pitchGoal=r.grounded?(player?Math.atan(gradient(r)):roadPitch(r.d)):clamp(Ma
 let fallTarget=(r.dead?1.27:Math.min(1,(r.wipeout||0)*2.4)*1.08)*(r.fallSide||1);r.fallV+=(fallTarget-r.fallAngle)*40*dt-r.fallV*8.0*dt;r.fallAngle=clamp(r.fallAngle+r.fallV*dt,-1.42,1.42);let compression=r.grounded?clamp(normalAccel*.004,-.04,.075):-.035;r.suspV+=(compression-r.susp)*65*dt-r.suspV*10*dt;r.susp=clamp(r.susp+r.suspV*dt,-.045,.19);wheelSuspension(r,dt);
 }
 
-function resetHeading(){p.skyLaunch=false;p.skyPush=0;p.settle=p.rebound=0;p.cornerLoad=0;p.balanceDab=0;p.crush={};p.breakaway=p.impactLoad=p.skidTime=0;p.nextPunch=0;p.nextCharge=0;p.chargeSide=0;p.comboStep=-1;p.comboTime=-99;p.vaulted=false;p.mountWork={};p.lost={};p.body=null;p.swing=null;
+function resetHeading(){p.lastRailContact=-Infinity;p.skyLaunch=false;p.skyPush=0;p.settle=p.rebound=0;p.cornerLoad=0;p.balanceDab=0;p.crush={};p.breakaway=p.impactLoad=p.skidTime=0;p.nextPunch=0;p.nextCharge=0;p.chargeSide=0;p.comboStep=-1;p.comboTime=-99;p.vaulted=false;p.mountWork={};p.lost={};p.body=null;p.swing=null;
  p.tireSlip=0;p.prevFAxle=p.prevRAxle=null;p.throttle=p.brakePressure=0;p.lifting=false;p.weightShift=0;p.prevFRubber=p.prevRRubber=p.bar=0;p.pitchHold=p.lastPitchKey=0;p.flipActive=false;p.airPitch=0;p.airRoll=0;p.rotorKick=0;
  Object.assign(p,{frontLoad:1157,rearLoad:1246,pitchRate:0,frontForce:0,rearForce:0,prevF:null,prevR:null});
  p.heading=p.camera=-yaw(p.d);p.chase=null;p.cameraSlowView=1;p.cornerSlip=0;p.print=null;p.skid=p.slide=p.touchTime=p.side=p.spinRate=0;p.worldX=center(p.d)+p.x;p.vx=0;p.oldGround=terrain(p.d,p.x);p.verticalRoad=0
@@ -19077,6 +19188,7 @@ function field(x,d){return terrain(d,x-center(d))}
 function gradient(r){let a=Math.sin(r.heading)*.5,b=Math.cos(r.heading)*.5;return field(r.worldX+a,r.d+b)-field(r.worldX-a,r.d-b)}
 const sceneryBodies=new Map();
 function roadside(x,d,visit,radius){
+ if(course?.physicsTest)return;
  if(course?.city)return City.roadside(x,d,visit,radius);
  for(let f of props3)if(!broken.has(f)&&Math.abs(f.mid[2]+d)<5&&Math.abs(f.mid[0]-x)<5)for(let a of f.points)visit(a);
 
@@ -19098,8 +19210,8 @@ function roadside(x,d,visit,radius){
  for(let k=0;k<=count;k++)shapes.push([x,y+h*k/count,-d,r])
  }
  if(i%3===0){
- post(center(t)+8,hill(t),t,5,.096);
- for(let k=-7;k<=7;k++)shapes.push([center(t)+8+k*.17,hill(t)+4.8,-t,.093])
+ // Upper shaft and connector assembly are visual only: clearance for wheels during a boardslide.
+ post(center(t)+8,hill(t),t,3.15,.096);
  }
  for(let side of [-1,1]){
  let off=side*(13+rand(i*17+side)*22),td=t+rand(i+side*22)*10,X=center(td)+off,y=terrain(td,off);
@@ -19113,7 +19225,60 @@ function roadside(x,d,visit,radius){
  }
  for(let a of sceneryBodies.get(i))if(!broken.has(a[4])&&Math.abs(a[0]-x)<4&&Math.abs(a[2]+d)<4)visit(a)
  }}
+let grindLast=-Infinity,grindTime=0,grindCarry=0,grindSpeed=0;
+function resolveCable(q,r,dt=0){
+ const assist=r===p&&dt>0;
+ const result=cableContact(q,assist);
+ const h=assist?result?.contact:result;
+ const near=assist?result?.near:null;
+ if(assist&&course?.physicsTest)testMag=0;
+ if(assist&&h)r.lastRailContact=elapsed;
+ if(assist&&course?.physicsTest)testForceVector=null;
+
+ if(!h)return;
+ if(assist&&course?.physicsTest)testCableStatus=h.frame?"Boardslide contact": "Non-grind collision (wheel/frame)";
+ const {N,arm,depth,point}=h;
+ // Unilateral normal reaction plus low steel-on-steel friction. No snap,
+ // yaw lock, rail-following velocity, or special grounded state.
+ q.x+=N[0]*depth;q.y+=N[1]*depth;q.z+=N[2]*depth;
+ const J=resolveContact(q,arm,N,h.frame?.035:.16,0);
+ if(assist&&course?.physicsTest)testImpulse=J;
+ // Solve the entire lower casing contact patch, not just its deepest sphere.
+ // Multiple unilateral impulses distribute load and reduce rocking on the cable.
+ if(assist){
+  // Keep a small manifold of distinct surface normals, avoiding duplicate impulses.
+  const patch=[];
+  for(const hit of result.allHits.sort((a,b)=>b.depth-a.depth)){
+   if(patch.some(v=>dot(v.N,hit.N)>.94&&Math.hypot(...v.arm.map((x,i)=>x-hit.arm[i]))<.18))continue;
+   patch.push(hit);if(patch.length>=8)break;
+  }
+  for(let pass=0;pass<5;pass++)for(const hit of patch)resolveContact(q,hit.arm,hit.N,hit.frame?.035:.16,0);
+ }
+ const scrape=assist?result.boardHits.sort((a,b)=>b.depth-a.depth)[0]:null;
+ if(r&&r===p&&scrape&&Math.abs(dot([q.vx,q.vy,q.vz],scrape.axis))>3){
+  const point=scrape.point;
+  if(elapsed-grindLast>.10){grindTime=0;grindCarry=0;}
+  // Manual weight shift only after sustained physical casing contact.
+  // Use the cable tangent, oriented consistently towards the road ahead.
+  if(assist&&grindTime>.12){
+   const balance=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
+   if(balance){
+    const t=(course?.physicsTest?TEST_CABLE_START:0)+Math.floor((-point[2]-(course?.physicsTest?TEST_CABLE_START:0))/66)*66;
+    const span=cableSpan(t,0),axis=norm(span[1].map((v,i)=>v-span[0][i]));
+    const dw=balance*80*9.81*.18*q.invRadius/wreckMass(q)*dt;
+    q.spin+=axis[0]*dw;q.yawRate+=axis[1]*dw;q.roll+=axis[2]*dw;
+   }
+  }
+  grindLast=elapsed;grindTime+=dt;grindSpeed=Math.hypot(q.vx,q.vz);
+  grindCarry+=dt*clamp(30+grindSpeed*2,40,120);
+  while(grindCarry>=1){grindCarry--;if(particles.length>=160)particles.shift();
+   const life=.22+Math.random()*.35;
+   particles.push({x:point[0],y:point[1],z:point[2],dx:-q.vx*.28+(Math.random()-.5)*7,dy:1+Math.random()*4,dz:-q.vz*.28+(Math.random()-.5)*7,life,max:life,sparks:true,size:.035+Math.random()*.035});
+  }
+ }
+}
 function solidContact(q,mountedBike=false){
+ if(!mountedBike)resolveCable(q,null);
  let depth=0,arm,N,fixture;
  if(course?.city&&!mountedBike&&Math.abs(q.x)>5)for(const a of q.samples){
   const [x,y,z]=a.arm,h=City.wall(q.x+x,-q.z-z,q.y+y,a.r);
@@ -19193,7 +19358,7 @@ function solidRider(body){
  }})
 }
 
-function returnToRoad(){
+function returnToRoad(){if(course?.physicsTest){startRace();return;}
  if(mode!=='race'||finishRun)return;
  if(driven){resetCar();return}
  if(foot){cancelStrike();foot=null;clearInputs();walkingUI()}
@@ -20193,6 +20358,35 @@ function fragmentStep(dt){
  add([0,.88,.78],.16);
  b.rider=r;b.heading=h;let before={...b};
  bikes.push({r,b,before,s,c});bikeFacade(b,r,m);solidContact(b,true);
+ // Sample the visible lower engine casing for a cable under the chassis.
+ const sampleCount=b.samples.length;
+ for(const x of [-.14,0,.14])for(const z of [-.14,.02,.18]){
+  add([x,.43,z],.105);b.samples[b.samples.length-1].cableFrame=true;
+ }
+ // Rail-only samples follow the visible metal tubes, leaving open gaps.
+ function metal(a,c,rad){
+  const n=Math.max(1,Math.ceil(Math.hypot(...c.map((v,i)=>v-a[i]))/rad));
+  for(let j=0;j<=n;j++){add(a.map((v,i)=>v+(c[i]-v)*j/n),rad);b.samples[b.samples.length-1].cableFrame=true;}
+ }
+ for(const side of [-1,1]){
+  metal([side*.13,1.04,-.43],[side*.15,.62,-.14],.052);
+  metal([side*.19,.91,.42],[side*.14,.59,.16],.045);
+  metal([side*.19,.91,.42],[side*.13,.84,.86],.035);
+  if(!r.lost?.swingarm&&!r.lost?.[side<0?'swingL':'swingR']){
+   const rx=.10*(r.crush?.swingarmX||0),rd=r.crush?.swingarm||0;
+   const joint=[side*.12+rx*.5,.54+.12*rd,.48];
+   metal([side*.12+rx,.43+(r.rearTravel||0),.77-.16*rd],joint,.065);
+   metal(joint,[side*.12,.65,.18],.065);
+  }
+ }
+ metal([.17,.49,.15],[.31,.41,.36],.032);
+ if(!r.lost?.exhaust)metal([.31,.39,.18],[.31,.39,.74],.07);
+ // Broad body proxies would fill the gaps between the actual frame tubes.
+ const originalSamples=b.samples;
+ b.samples=originalSamples.filter((v,i)=>i>=sampleCount||v.wheel);
+ resolveCable(b,r,dt);
+ b.samples=originalSamples;
+ b.samples.length=sampleCount;
  for(let q of list){
   if(Math.abs(q.z-b.z)>q.bound+b.bound)continue;
   // Do not spawn the replacement bike inside its own wreck.
@@ -20287,6 +20481,7 @@ function spawnEntry(e){
  e.delay=.5;
 }
 function replaceRacers(dt){
+ if(course?.physicsTest)return;
  for(const r of rivals){
   if(!r.dead||r.police||r.replaced)continue;
   r.replaced=true;
@@ -20352,7 +20547,7 @@ function trafficStep(dt){
  }
  if(course===originalCourse)stepHaulage(dt);
  contactCars.sort((a,b)=>a.d-b.d);
- if(loose.debris.length||course?.city)fragmentStep(dt);
+ if(loose.debris.length||course?.city||course?.physicsTest||(!course?.emerald&&!course?.jungle&&p.alt>2.5&&Math.abs(p.x-8)<4))fragmentStep(dt);
  for(let i=0;i<contactCars.length;i++){
  const car=contactCars[i];
  for(let j=i+1;j<contactCars.length;j++){
@@ -20898,6 +21093,7 @@ if(r.name==='WASP'&&!r.fought&&p.speed>8&&diff>24&&diff<115)target=clamp(p.speed
  }
  if(course?.city&&!r.police&&!fighting)lane=City.rivalLane(r,lane);
 
+ if(r.testStopped){target=0;lane=r.offset;}
  if(r.stun>0)target=Math.min(target,r.speed-3.5);
  // AI requests a turn. Both riders use the same tyre forces and yaw integrator.
  r.heading??=-yaw(r.d);r.bar??=0;r.spinRate??=0;r.side??=0;r.steer??=0;
@@ -21147,6 +21343,7 @@ function metal(level,snap){
  }
 }
 
+let grindGain,grindFilter,grindToneGain;
 let rumble,rumbleLevel,wind,engineFilter,noiseBuffer,subMotor,mix,gravelGain,gravelFilter,gravelCrunch,gravelCrunchGain;
 function audioInit(){
  try{
@@ -21166,7 +21363,7 @@ function audioInit(){
  let data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  let source=audio.createBufferSource();source.buffer=noiseBuffer;source.loop=true;
  let filter=audio.createBiquadFilter();filter.frequency.value=1450;
- wind=audio.createGain();wind.gain.value=0;source.connect(filter).connect(wind).connect(mix);source.start();gravelFilter=audio.createBiquadFilter();gravelFilter.type="bandpass";gravelFilter.frequency.value=65;gravelFilter.Q.value=.55;gravelGain=audio.createGain();gravelGain.gain.value=0;source.connect(gravelFilter).connect(gravelGain).connect(mix);gravelCrunch=audio.createBiquadFilter();gravelCrunch.type="lowpass";gravelCrunch.frequency.value=160;gravelCrunch.Q.value=.55;gravelCrunchGain=audio.createGain();gravelCrunchGain.gain.value=0;let grit=audio.createBufferSource();let gb=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),gd=gb.getChannelData(0),env=0;for(let i=0;i<gd.length;i++){if(Math.random()<.004)env=Math.random()*.9+.1;env*=.975;gd[i]=(Math.random()*2-1)*env;}grit.buffer=gb;grit.loop=true;grit.playbackRate.value=.36;grit.connect(gravelCrunch).connect(gravelCrunchGain).connect(mix);grit.start();squeal=audio.createBiquadFilter();squeal.type="bandpass";squeal.Q.value=12;squealGain=audio.createGain();squealGain.gain.value=0;source.connect(squeal).connect(squealGain).connect(mix)
+ wind=audio.createGain();wind.gain.value=0;source.connect(filter).connect(wind).connect(mix);source.start();gravelFilter=audio.createBiquadFilter();gravelFilter.type="bandpass";gravelFilter.frequency.value=65;gravelFilter.Q.value=.55;gravelGain=audio.createGain();gravelGain.gain.value=0;source.connect(gravelFilter).connect(gravelGain).connect(mix);gravelCrunch=audio.createBiquadFilter();gravelCrunch.type="lowpass";gravelCrunch.frequency.value=160;gravelCrunch.Q.value=.55;gravelCrunchGain=audio.createGain();gravelCrunchGain.gain.value=0;let grit=audio.createBufferSource();let gb=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),gd=gb.getChannelData(0),env=0;for(let i=0;i<gd.length;i++){if(Math.random()<.004)env=Math.random()*.9+.1;env*=.975;gd[i]=(Math.random()*2-1)*env;}grit.buffer=gb;grit.loop=true;grit.playbackRate.value=.36;grit.connect(gravelCrunch).connect(gravelCrunchGain).connect(mix);grit.start();squeal=audio.createBiquadFilter();squeal.type="bandpass";squeal.Q.value=12;squealGain=audio.createGain();squealGain.gain.value=0;source.connect(squeal).connect(squealGain).connect(mix);grindFilter=audio.createBiquadFilter();grindFilter.type="bandpass";grindFilter.frequency.value=2200;grindFilter.Q.value=2.2;grindGain=audio.createGain();grindGain.gain.value=0;source.connect(grindFilter).connect(grindGain).connect(mix);const grindTone=audio.createOscillator();grindTone.type="triangle";grindTone.frequency.value=1370;grindToneGain=audio.createGain();grindToneGain.gain.value=0;grindTone.connect(grindToneGain).connect(mix);grindTone.start()
  }
  audio.resume().catch(e=>console.warn("Audio resume",e))
  }catch(e){sound=false;$('sound').textContent='SOUND OFF'}
@@ -21240,6 +21437,7 @@ function updateAudio(){
  if(!mix||!wind)return;
  let t=audio.currentTime,run=sound&&mode==='race'&&!wreck&&(!foot||driven);
  mix.gain.setTargetAtTime(sound&&mode==='race'?.7:0,t,.016);
+ const grinding=run&&elapsed-grindLast<=.10; if(grindGain){grindGain.gain.setTargetAtTime(grinding?clamp(grindSpeed/45,.15,.85):0,t,.035);grindToneGain.gain.setTargetAtTime(grinding?.055:0,t,.035);grindFilter.frequency.setTargetAtTime(1700+Math.min(1800,grindSpeed*30)+180*Math.sin(t*47),t,.025);}
  let skid=run?p.skid||0:0,dirt=Math.abs(p.x)>5.9;
  let gravel=run&&p.grounded?clamp((Math.abs(p.x)-5.65)/.65,0,1)*clamp(Math.abs(p.speed)/18,0,1):0;
  gravelGain.gain.setTargetAtTime(gravel*2.1,t,.045);
@@ -21273,7 +21471,7 @@ window.addEventListener('keydown',()=>{if(sound&&(!audio||audio.state!=='running
 function startRace(){fresh();mode='race';$('start').hidden=false;$('overlay').classList.add('hidden');$('pause').textContent='PAUSE';$('prompt').classList.remove('show');noticeText('GO!');if(sound)audioInit();updateMountButton();canvas.focus()}
 function togglePause(){if(mode==='race'){mode='paused';clearInputs();$('eyebrow').textContent='BREAK TIME';$('title').innerHTML='RACE<br><span>PAUSED</span>';$('desc').textContent='Take a breather. Your position and bike are safe.';$('start').textContent='RESUME';$('overlay').classList.remove('hidden');$('pause').textContent='RESUME'}else if(mode==='paused'){mode='race';$('overlay').classList.add('hidden');$('pause').textContent='PAUSE';canvas.focus()}}
 $('start').addEventListener('click',()=>{if(mode==='paused')togglePause();else startRace()});
-$('pause').addEventListener('click',togglePause);$('sound').addEventListener('click',()=>{sound=!sound;if(sound)audioInit();$('sound').textContent=sound?'SOUND ON':'SOUND OFF'});
+$('debugToggle').addEventListener('click',toggleDebug);$('pause').addEventListener('click',togglePause);$('sound').addEventListener('click',()=>{sound=!sound;if(sound)audioInit();$('sound').textContent=sound?'SOUND ON':'SOUND OFF'});
 let gunMatrix=null,gunEye=null,mouseAim=[.5,.5],shotLine=null;
 const aimMark=document.createElement('div');aimMark.textContent='+';aimMark.style.cssText='position:fixed;z-index:8;pointer-events:none;display:none;color:#fff;font:bold 30px monospace;text-shadow:1px 1px 3px #000;transform:translate(-50%,-50%);left:50%;top:50%';document.body.appendChild(aimMark);
 function setAim(e){let b=canvas.getBoundingClientRect();mouseAim=[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height];aimMark.style.left=e.clientX+'px';aimMark.style.top=e.clientY+'px'}
@@ -21650,8 +21848,10 @@ window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.
 window.addEventListener('keydown',e=>{
  if(e.target?.id==='vehicleChoice'||e.target?.id==='characterChoice')return;
  let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
- if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.137 · AO '+(aoOn?'ON':'OFF');return}
- if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.137 · SHADOWS '+(shadow?'ON':'OFF');return}
+ if(/^[1-5]$/.test(k)&&course?.physicsTest&&mode==='race'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();testSpawn(Number(k));return}
+ if(k==='p'&&course?.physicsTest&&mode==='race'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();toggleDebug();return}
+ if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.170 · AO '+(aoOn?'ON':'OFF');return}
+ if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.170 · SHADOWS '+(shadow?'ON':'OFF');return}
  if(k==='f'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return;
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
 window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);
