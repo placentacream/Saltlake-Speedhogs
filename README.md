@@ -2,9 +2,17 @@
 
 [Play Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
 
-Select **Motorbike** or **Supercar**, then pick **Speedhog**, **Bunny** or **Skye** as your rider. Skye wears a pink string bikini and a matching full-face motorcycle helmet. Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
+Select **Motorbike** or **Supercar**, then pick **Speedhog**, **Bunny**, **Skye** or **My rider**. Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
+
+Open **Customise rider** and choose a starting shape under **Body**. The male and female presets share every slider and outfit. Adjust height, shoulders, chest, bust, waist, abdomen, hips, seat, arms and legs. Body size changes appearance only, not collision physics.
+
+Under **Gear**, mix tops and bottoms or pick a complete outfit. Choose **None** for either piece, **Underwear** for briefs or **No outfit** for a bare, stylised rider. Find hats under **Hair** and sunglasses under **Face**.
+
+Drag the preview to turn your rider. **Save & select** stores one custom rider in this browser. Pick **My rider** to use it again.
 
 Brake to a stop and press **F** or tap **Get Off**. Use **← / →** or **A / D** to turn yourself and the camera. Tap for a small adjustment or hold to turn around. Use **↑ / W** to walk where you’re looking and **↓ / S** to step backwards. Hold **Shift** while walking to sprint at 13 m/s.
+
+On foot, press **C** or tap **Front** to see your rider from the front. Press **C** again or tap **Chase** to return. Drawing the pistol switches back to chase view.
 
 On a phone, hold **Forward** or **Run** and use the arrows to turn. Tap **Back** to step backwards. You can also turn while standing still. Follow the bike arrow and distance back to your bike, then press **F** or tap **Get On**. Reset returns you to the road with the usual three-second penalty.
 
@@ -44,7 +52,11 @@ Press G to draw your pistol, aim with the mouse and click to shoot. On a phone, 
 
 Change lanes when a helicopter dives. The final dive starts around 3,820 m. You can also knock it down with a bat or machete as it passes.
 
-Cars steer through the front wheels, with less steering lock at high speed. Tap to change lanes or hold to turn sharply. The tyres share grip between braking, acceleration and cornering. Push past the limit and the car slides. Ease off the steering to let it regain grip. Hit a Hill Country crest or a City Circuit ramp at speed to jump. Line up first because you cannot steer in the air. Crashes can dent panels, break off wheels and doors, disable the car or roll it onto its roof. A hard landing can knock more parts loose. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a car explosion. Damage alone cannot.
+Cars steer through the front wheels, with less steering lock at high speed. Tap to change lanes or hold to turn sharply. The tyres share grip between braking, acceleration and cornering. Push past the limit and the car slides. Ease off the steering to let it regain grip.
+
+Each wheel follows the ground independently. Catch a ramp with just the left or right wheels and the car can roll. An uneven landing can tip it further. Line up before takeoff because tyres in the air have no grip.
+
+Crashes can dent panels, break off wheels and doors, disable the car or roll it onto its roof. A hard landing can knock more parts loose. Only a direct frontal impact at a closing speed of at least 180 km/h can trigger a full car explosion. Damage alone cannot.
 
 Ejection requires a sudden near-stop from at least 120 km/h. A rollover or hard landing alone won’t throw you out. If you selected **Supercar**, a rollover, disabled car or ejection puts you back on the road in a fresh supercar near the crash, with a three-second penalty. If you selected **Motorbike**, you can get out of an overturned car once it settles. You get up after surviving an ejection. A fatal crash returns you to your bike with a three-second penalty.
 
