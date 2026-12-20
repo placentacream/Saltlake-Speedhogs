@@ -126,7 +126,7 @@ button{
 .timer{display:flex;justify-content:space-between;align-items:center}
 #fps{font-size:clamp(9px,2.6vw,11px);letter-spacing:0;color:#a7ead7;white-space:nowrap}
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.125" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.128 · EMERALD PASS</div>
+<div id="gameVersion" aria-label="Game version 0.3.125" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.129 · EMERALD PASS</div>
 <div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer"><span id="fps">– FPS</span><span id="timer">00:00.0</span></div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div class="actions"><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <button id="mountBike" hidden><span id="bikeArrow" aria-hidden="true" hidden></span><span id="mountText">GET OFF</span><span class="shortcut" id="mountKey"> [F]</span></button>
@@ -16833,6 +16833,7 @@ function crashRig(q){
  const C=CrashEngine,V=(...a)=>new C.Vec3(...a),Q=()=>new C.Quaternion(),pts=q.doll.points;
  const joints=[],parts=[],marks=[],boots={};
  const world=new C.World({gravity:V(0,-9.81,0)});
+ world.broadphase=new C.SAPBroadphase(world);
  world.solver.iterations=40;world.solver.tolerance=1e-7;
  world.defaultContactMaterial.friction=.65;world.defaultContactMaterial.restitution=.03;
  const ground=new C.Body({mass:0,shape:new C.Plane()});world.addBody(ground);
@@ -19492,12 +19493,12 @@ function fragmentCars(q,source){
  if(!source&&t.d+q.z>4)break;
  if(t.X===undefined)continue;
  let best;
- if(Math.abs(t.X-q.x)<4&&Math.abs(t.d+q.z)<4)for(let a of q.samples){
+ if(Math.abs(t.X-q.x)<4&&Math.abs(t.d+q.z)<4){const c=Math.cos(t.az),s=Math.sin(t.az);for(let a of q.samples){
  let [x,y,z]=a.arm,dx=q.x+x-t.X,dz=-q.z-z-t.d;
- if(Math.abs(dx*Math.cos(t.az)-dz*Math.sin(t.az))>1.38+a.r||Math.abs(dx*Math.sin(t.az)+dz*Math.cos(t.az))>2.43+a.r)continue;
+ if(Math.abs(dx*c-dz*s)>1.38+a.r||Math.abs(dx*s+dz*c)>2.43+a.r)continue;
  let h=carSurface(t,dx,dz,q.y+y,a.r);
  if(h&&(!best||best.h.depth<h.depth))best={h,a}
- }
+ }}
  if(t===q.owner){if(!best)q.owner=null;continue}
  if(!best)continue;
  wakePile(q);
@@ -21037,8 +21038,8 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('mousedown',e=>{if(mode==='race'&&(e.button===0||e.button===2)){e.preventDefault();if(p.gun&&e.button===0)fireGun(e);else beginStrike(e.button===0?-1:1)}});
 window.addEventListener('mouseup',e=>{if(e.button===0||e.button===2)endStrike(e.button===0?-1:1)});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
- if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.128 · AO '+(aoOn?'ON':'OFF');return}
- if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.128 · SHADOWS '+(shadow?'ON':'OFF');return}
+ if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.129 · AO '+(aoOn?'ON':'OFF');return}
+ if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.129 · SHADOWS '+(shadow?'ON':'OFF');return}
  if(k==='f'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return;
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
 window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);
@@ -21091,8 +21092,15 @@ function loop(t){
  if(mode==='fault')return;if(mode==='editor'){try{render3(t)}catch(err){console.error(err);sayEd('Preview error · '+err.message)}return}
  const dt=Math.min(.05,Math.max(.001,(t-lastTime)/1000||.016));lastTime=t;
  try{
+ const perfStart=performance.now();
  for(let n=Math.max(1,Math.ceil(dt*120-.025)),i=0;i<n&&mode==='race';i++)update(dt/n);
+ const perfPhysics=performance.now()-perfStart;
  render(dt);
+ const perfRender=performance.now()-perfStart-perfPhysics;
+ const stats=window.speedhogsPerf??(window.speedhogsPerf={physics:0,render:0,frames:0});
+ stats.physics=stats.frames?stats.physics*.95+perfPhysics*.05:perfPhysics;
+ stats.render=stats.frames?stats.render*.95+perfRender*.05:perfRender;stats.frames++;
+ if(frame%30===0&&mode==='race')$('fps').title='CPU physics '+stats.physics.toFixed(1)+' ms | render submission '+stats.render.toFixed(1)+' ms (GPU time not included)';
  if(frame++%4===0){updateHud();updateAudio()}
  recovering=false
  }catch(err){
