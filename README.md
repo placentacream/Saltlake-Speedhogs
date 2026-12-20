@@ -14,9 +14,9 @@ Use **W / Shift** for gas, **A / D** to steer, **S** to brake and **Space** to r
 
 Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
 
-The small FPS counter beside the timer updates twice a second.
+The small FPS counter beside the timer updates twice a second. On phones, City Circuit can lower the 3D resolution to 84% per side during sustained slowdowns and restore it when the frame rate recovers. The controls and HUD stay at full resolution. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
 
-City Circuit runs for 4 km. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
+City Circuit runs straight for 4 km. After the rooftop section, the road climbs 34 m from 2,120 m to the crest at 2,540 m. It then drops 78 m over the next 820 m and levels out at 3,360 m. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 
 Each City Circuit pedestrian has a 15% chance of being friendly. Walk nearby or slow down so they can approach you. They’ll say one line and follow you. Stop and wait for them to get on your bike or into your car. They’ll get out with you. You can have one companion at a time. Weapons and crashes can kill them.
 
