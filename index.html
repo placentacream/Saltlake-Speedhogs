@@ -130,7 +130,7 @@ button{
 .timer{display:flex;justify-content:space-between;align-items:center}
 #fps{font-size:clamp(9px,2.6vw,11px);letter-spacing:0;color:#a7ead7;white-space:nowrap}
 #speech{display:none;position:absolute;top:40%;left:4%;max-width:min(320px,60vw);border-left:4px solid;background:#0c1726e8;padding:10px 14px;font:bold italic clamp(14px,1.5vw,19px) system-ui;color:#fff}</style></head><body><canvas id="game"></canvas>
-<div id="gameVersion" aria-label="Game version 0.3.171" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.171 · PHYSICS TEST</div>
+<div id="gameVersion" aria-label="Game version 0.3.211" style="position:fixed;bottom:3px;right:8px;z-index:9999;pointer-events:none;color:#fff;font:11px system-ui,sans-serif;opacity:.85;text-shadow:0 1px 3px #000">v0.3.211 · PHYSICS TEST</div>
 <div id="grindTimer" hidden style="position:absolute;top:31%;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;color:#ffd36b;font:bold italic 24px system-ui;text-shadow:0 2px 5px #000;text-align:center"></div><pre id="physicsDebug" hidden style="position:fixed;left:24px;top:115px;z-index:2;pointer-events:none;background:#101c29df;padding:12px;color:#d7f5eb;font:12px monospace"></pre><div class="flash" id="flash"></div><div id="hud"><div class="shade"></div><div id="speech"></div><div class="top"><div><div class="wordmark">Saltlake <b>Speedhogs</b></div><div class="meta" id="courseMeta">CITY CIRCUIT · 3.0 KM</div></div><div class="position"><div class="big" id="rank">6<span></span></div><small id="placeCount">POSITION / 6</small></div><div class="route"><div class="route-data"><span id="distance">0 m</span><span id="finishDist">3,000 m</span></div><div class="bar"><i id="track"></i></div><div class="timer"><span id="fps">– FPS</span><span id="timer">00:00.0</span></div></div></div><div id="spring" style="position:absolute;top:18%;width:100%;text-align:center;font-weight:900;color:#ffe361;text-shadow:0 2px 4px black"></div><div class="prompt" id="prompt"></div><div class="nearby" id="nearby"></div><div class="bottom"><div class="speed" id="speed">0<span>KM/H</span></div><div class="controls"><b>F</b> get off when stopped &nbsp; <b>Space</b> lean back<br><b>Shift/S</b> throttle/brake &nbsp; <b>A/D</b> steer<br><b>Mouse L/R</b> punch &nbsp; <b>N</b> nitro &nbsp; <b>R</b> reset (+3s)</div><div class="meters"><div><div class="meterrow"><span>BIKE CONDITION</span><strong id="hptext">100%</strong></div><div class="bar health"><i id="hp" style="width:100%"></i></div></div><div><div class="meterrow"><span>NITRO</span><strong id="nitrotext">100%</strong></div><div class="bar boost"><i id="nitro" style="width:100%"></i></div></div></div></div></div>
 <div id="testSpawns" hidden style="position:fixed;right:24px;top:160px;z-index:4;max-width:150px;background:#101c29df;padding:8px;border-radius:6px"><div style="display:grid;gap:5px"><button data-spawn="1" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">1 · Moving rider</button><button data-spawn="2" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">2 · Moving car</button><button data-spawn="3" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">3 · Parked car</button><button data-spawn="4" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">4 · Stopped rider</button><button data-spawn="5" style="background:#263943;color:white;border:1px solid #718590;padding:7px;cursor:pointer">5 · Clear spawns</button></div></div><div class="actions"><button id="debugToggle" hidden aria-pressed="true" title="Toggle physics diagnostics (P)">DEBUG ON</button><button id="editRace">EDIT<span class="shortcut"> [E]</span></button><button id="handling" title="Switch steering (H)">LEAN</button><button id="resetRoad" title="Return to the road (+3 seconds)">RESET<span class="shortcut"> TO ROAD [R]</span></button><button id="sound" aria-label="Toggle engine sound">SOUND ON</button><button id="pause" aria-label="Pause race">PAUSE</button></div>
 <button id="mountBike" hidden><span id="bikeArrow" aria-hidden="true" hidden></span><span id="mountText">GET OFF</span><span class="shortcut" id="mountKey"> [F]</span></button>
@@ -328,17 +328,18 @@ const City = (() => {
    course=route;length=route.distance;path3=null;curveScale=route.curves;hillScale=route.hills;
    jumpCrests.splice(0,jumpCrests.length,...route.items.map(a=>[a.d,a.height,a.width]));
    clearGeometry();fixtures.clear();lastMarker=null;
-   $('courseMeta').textContent=route.name+' · '+(length/1000).toFixed(1)+' KM';
-   $('finishDist').textContent=length.toLocaleString('en-US')+' m';
+   $('courseMeta').textContent=route.driftPad?'DRIFT PAD · OPEN ASPHALT':route.name+' · '+(length/1000).toFixed(1)+' KM';
+   $('finishDist').textContent=route.driftPad?'FREE RIDE':length.toLocaleString('en-US')+' m';
   }
   const city={...base,city:true};
   const emerald={name:"Emerald Pass",jungle:true,emerald:true,distance:3200,curves:1,hills:1,crowd:true,cars:true,rails:false,items:[]};
   select(emerald);
   const jungleCoast={name:"Jungle Coast",jungle:true,distance:3000,curves:.45,hills:0,crowd:true,cars:true,rails:false,items:[]}; // Temporarily off the race menu.
   const physicsTest={name:"Physics Test",physicsTest:true,distance:500,curves:0,hills:0,crowd:false,cars:false,rails:false,items:[]};
-  for(const route of [city,originalCourse,emerald,physicsTest]){
+  const pad={name:"Drift Pad",driftPad:true,distance:3200,curves:0,hills:0,crowd:false,cars:false,rails:false,items:[]};
+  for(const route of [city,originalCourse,emerald,physicsTest,pad]){
    const button=document.createElement('button');
-   button.textContent='Race '+route.name;
+   button.textContent=route.driftPad?'Drift Pad · Free Ride':'Race '+route.name;
    button.style.cssText='min-width:0;overflow-wrap:anywhere;padding:12px 4px;border:1px solid #72dfdc;color:#fff;background:#16434d;font-weight:800;cursor:pointer';
    button.onclick=()=>{
     select(route);
@@ -2202,22 +2203,61 @@ function seaLevel(d){return -1.39+.96*clamp((d-beachStart)/96,0,1)}
 const passX=passProfile([[0,0],[90,0],[310,33],[560,-24],[755,12],[970,-32],[1250,38],[1480,-9],[1680,17],[1850,-14],[2010,8],[2200,-19],[2480,12],[2760,-11],[3010,10],[3180,0],[3400,0]]);
 const passY=passProfile([[0,0],[185,0],[470,14],[850,43],[995,40],[1320,13],[1510,21],[1700,12],[1970,33],[beachStart,0],[3400,0]]);
 const passCover=d=>Math.min(clamp((d-90)/470,0,1),clamp((beachStart-d)/330,0,1));
-const passCache=new Map();
-function passChunk(id){
- const groups=new Map(),start=id*48;
+const passCache=new Map(),passCollision=new Map();
+let passCollisionReady=false;
+function passPrepare(){
+ if(passCollisionReady)return;
+ for(let k=-3;k<=Math.ceil(length/48)+3;k++)passChunk(k,true);
+ passCollisionReady=true;
+}
+function passNearby(x,d,r,visit){
+ const z=-d;
+ for(let k=Math.floor((d-r-16)/48);k<=Math.floor((d+r+16)/48);k++){
+ const bin=passCollision.get(k)?.get(Math.floor(x/8));if(!bin)continue;
+ for(const a of bin)if(x+r>=a.minX&&x-r<=a.maxX&&z+r>=a.minZ&&z-r<=a.maxZ)visit(a);
+ }
+}
+// Exact sphere versus box or tapered capsule contact, with outward normal.
+function passHit(a,x,y,z,r){
+ let dx,dy,dz,dist,depth;
+ if(a.box){
+ const X=clamp(x,a.minX,a.maxX),Y=clamp(y,a.minY,a.maxY),Z=clamp(z,a.minZ,a.maxZ);
+ dx=x-X;dy=y-Y;dz=z-Z;dist=Math.hypot(dx,dy,dz);
+ if(dist>0){depth=r-dist;if(depth<=0)return;return {depth,N:[dx/dist,dy/dist,dz/dist]};}
+ const ds=[x-a.minX,a.maxX-x,y-a.minY,a.maxY-y,z-a.minZ,a.maxZ-z];let i=0;for(let j=1;j<6;j++)if(ds[j]<ds[i])i=j;
+ const N=[0,0,0];N[i>>1]=i%2?1:-1;return {depth:r+ds[i],N};
+ }
+ const t=clamp(((x-a.x)*a.u+(y-a.y)*a.v+(z-a.z)*a.w)/a.ll,0,1);
+ dx=x-a.x-a.u*t;dy=y-a.y-a.v*t;dz=z-a.z-a.w*t;dist=Math.hypot(dx,dy,dz);depth=r+a.r+(a.s-a.r)*t-dist;
+ if(depth<=0)return;return {depth,N:dist>1e-7?[dx/dist,dy/dist,dz/dist]:[1,0,0]};
+}
+function passRoadside(x,d,visit,radius=3){
+ // Legacy sphere visitor is not used for Emerald solid contacts.
+}
+function passChunk(id,collisionOnly=false){
+ const groups=new Map(),start=id*48,solids=[];
+ const collect=collisionOnly&&!passCollision.has(id);
  let seed=(id+300)*6719;
  const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function face(c,a,b,d){
+ if(collisionOnly)return;
  let buf=groups.get(c);if(!buf){buf=[];groups.set(c,buf)}
  tri(buf,a,b,d)
  }
  const quad=(c,a,b,d,e)=>{face(c,a,b,d);face(c,a,d,e)};
  function block(c,x,y,z,w,h,l){
+ if(collect&&Math.min(w,h,l)>=.1&&c!=='e9ac50')solids.push({box:true,minX:x-w/2,maxX:x+w/2,minY:y,maxY:y+h,minZ:z-l/2,maxZ:z+l/2});
+ if(collisionOnly)return;
  const a=[x-w/2,y,z+l/2],b=[x+w/2,y,z+l/2],d=[b[0],y,z-l/2],e=[a[0],y,d[2]],up=p=>[p[0],p[1]+h,p[2]];
  for(const [p,q] of [[a,b],[b,d],[d,e],[e,a]])quad(c,p,q,up(q),up(p));
  quad(c,up(a),up(b),up(d),up(e));quad(c,e,d,b,a)
  }
  function stem(c,a,b,r,s=r,N=5){
+ if(collect&&(['66543a','475861','364952','596969'].includes(c))&&r>=.12){
+ const [x,y,z]=a,u=b[0]-x,v=b[1]-y,w=b[2]-z,ll=u*u+v*v+w*w,R=Math.max(r,s);
+ if(ll>1e-8)solids.push({x,y,z,u,v,w,ll,r,s,minX:Math.min(x,b[0])-R,maxX:Math.max(x,b[0])+R,minZ:Math.min(z,b[2])-R,maxZ:Math.max(z,b[2])+R});
+ }
+ if(collisionOnly)return;
  const v=norm(b.map((x,i)=>x-a[i])),u=norm(cross(v,Math.abs(v[2])>.93?[1,0,0]:[0,0,1])),w=cross(v,u);
  const pt=(p,h,k)=>p.map((x,i)=>x+h*(u[i]*Math.cos(k*6.283185/N)+w[i]*Math.sin(k*6.283185/N)));
  for(let k=0;k<N;k++)quad(c,pt(a,r,k),pt(a,r,k+1),pt(b,s,k+1),pt(b,s,k))
@@ -2424,10 +2464,13 @@ function passChunk(id){
  const o=[x,y+11,z+h];for(let k=0;k<12;k++){const pt=i=>[x+r*Math.cos(i*Math.PI/6),y+11+r*Math.sin(i*Math.PI/6),z+h];face(c,o,pt(k),pt(k+1))}
  }
  }
+ if(collect){const bins=new Map();for(const a of solids){for(let j=Math.floor((a.minX-8)/8);j<=Math.floor((a.maxX+8)/8);j++){if(!bins.has(j))bins.set(j,[]);bins.get(j).push(a);}}passCollision.set(id,bins);}
+ if(collisionOnly)return [];
  return [...groups].map(([c,buf])=>[mesh(buf),c])
 }
 function emeraldScene(d,reverse){
  const id=Math.floor(d/48);
+
  for(const [key,group] of passCache)if(Math.abs(key-id)>7){for(const [g] of group)gl.deleteBuffer(g.b);passCache.delete(key)}
  for(let i=-2;i<=(shadowPass?2:5);i++){
  const k=id+(reverse?-i:i);
@@ -2445,7 +2488,7 @@ const jumpCrests=[[245,2.4,8],[535,3.1,9],[845,2.8,7.5],[1160,3.6,10],[1490,2.7,
 function jumpHeight(d){let h=0;for(const [at,height,width] of jumpCrests){let u=(d-at)/width;if(Math.abs(u)<4)h+=height*Math.exp(-u*u*.5)}return h;}
 const hill=d=>course?.city?City.elevation(d):course?.emerald?passY(d):jumpHeight(d)+hillScale*baseHill(d);function baseHill(d){return (hump(d)+14*(Math.sin(d/115-.52)-Math.sin(-.52))+8*(Math.sin(d/81-1.05)-Math.sin(-1.05))+1.0*(Math.sin(d/37-1.7)-Math.sin(-1.7)));}
 const ripple=(d,x)=>.0015*Math.sin(d*2.3+x*.75)+.009*Math.sin(d*.43+Math.sin(x*1.3))+.0008*Math.sin(d*5.2+x*2.2);
-const roadSurface=(d,x)=>course?.physicsTest?0:hill(d)+ripple(d,x)*clamp((6.1-Math.abs(x))/.55,0,1);
+const roadSurface=(d,x)=>course?.driftPad||course?.physicsTest?0:hill(d)+ripple(d,x)*clamp((6.1-Math.abs(x))/.55,0,1);
 const grade=d=>course?.city?City.incline(d):(hill(d+.25)-hill(d-.25))/.5, roadPitch=d=>Math.atan(grade(d)/Math.hypot(1,slope(d))), hillCurve=d=>hill(d+1)-2*hill(d)+hill(d-1);
 const rand=n=>{let v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)};
 function dirtBumps(d,x){let a=Math.abs(x),w=clamp((a-5.9)/1.1,0,1);w=w*w*(3-2*w);let deep=clamp((a-8)/5,0,1);return w*(.014+.016*deep)*(Math.sin(d*2.1+x*1.7)+.48*Math.sin(d*4.3-x*2.2)+.65*Math.sin(d*.87+x*3.1));}
@@ -2474,7 +2517,7 @@ function drawCableRamps(d){
  draw(g[0],I,'85898b');draw(g[1],I,'53595c');
  }
 }
-function terrain(d,x){if(course?.physicsTest)return 0;if(course?.city)return City.elevation(d);if(course?.emerald){
+function terrain(d,x){if(course?.driftPad)return 0;if(course?.physicsTest)return 0;if(course?.city)return City.elevation(d);if(course?.emerald){
  if(d>=beachStart){
   const beach=-.025-.05*clamp((Math.abs(x)-5.9)/3.1,0,1);
   return x>=-9?beach:lerp(beach,seaLevel(d),clamp((-x-9)/(shoreWidth(d)-9),0,1));
@@ -2536,7 +2579,7 @@ function outcrop(i,side){
  let d=i*22+10,off=side*(48+rand(i*3+side)*33),h=12+rand(i*6+side)*22;
  return [center(d)+off,terrain(d,off)+h*.35,-d,15+rand(i)*18,h,20+rand(i+1)*18,.8*rand(i)]
 }
-function cliffs(x,d,visit){
+function cliffs(x,d,visit){if(course?.driftPad)return;
  let s=Math.sign(x-center(d));
  for(let i=Math.floor((d-10)/44)*2-2;i<=Math.floor((d-10)/44)*2+2;i+=2){
  let [X,Y,Z,A,B,C,a]=outcrop(i,s),c=Math.cos(a),u=Math.sin(a),dx=x-X,dz=-d-Z;
@@ -2639,12 +2682,25 @@ function tyreTrack(dt,slip){
  const a=p.print,b=[x,contactHeight(x,d,p.alt),-d];
  if(a){
   if(Math.hypot(x-a[0],b[2]-a[2])<.17)return;
-  rubber(a,b,.095+.022*slip,!course?.city&&Math.abs(x-center(d))>5.9?'705339':slip>.32?'121417':'24272a');
+  rubber(a,b,.095+.022*slip,!course?.driftPad&&!course?.city&&Math.abs(x-center(d))>5.9?'705339':slip>.32?'121417':'24272a');
  }
  p.print=b;
 }
+let padMesh;
+function drawPad(d){
+ // Reuse the same flat mesh and sample the existing asphalt in world coordinates.
+ if(!padMesh){
+  const verts=[];
+  for(let x=-480;x<480;x+=12)for(let z=-480;z<480;z+=12){
+   const a=[x,0,z],b=[x+12,0,z],c=[x+12,0,z-12],e=[x,0,z-12];
+   tri(verts,a,b,c);tri(verts,a,c,e);
+  }
+  padMesh=mesh(verts);bound=null;
+ }
+ draw(padMesh,model(Math.round(p.worldX/48)*48,0,-Math.round(d/48)*48),'383e45');
+}
 function road(d,reverse=false){return roadMeasured(d,reverse)}function roadMeasured(d,reverse=false){if(!shadowPass)for(let [key,g] of surfaceCache){if(g.start<d-380||g.start>d+380){gl.deleteBuffer(g.b);surfaceCache.delete(key)}}let start=Math.floor((d-(reverse?312:180))/12)*12,end=start+492;
-if(course?.city){if(!shadowPass)City.drawStreet()}
+if(course?.driftPad)drawPad(d);else if(course?.city){if(!shadowPass)City.drawStreet()}
 else if(course?.jungle){
  for(let t=Math.floor(start/24)*24;t<end;t+=24){
  if(course.emerald&&t>=beachStart)break;
@@ -2652,16 +2708,16 @@ else if(course?.jungle){
 }else{
  surface(start,end,-230,-9,-.09,'a79771',true);surface(start,end,9,230,-.09,'a79771',true);surface(start,end,-9,-5.9,-.025,'8d8068',true);surface(start,end,5.9,9,-.025,'8d8068',true);
 }
-if(!course?.city){
+if(!course?.city&&!course?.driftPad){
  const paved=course?.emerald?Math.min(end,beachStart):end;
  surface(start,paved,-5.9,5.9,0,'383e45');surface(start,paved,-5.64,-5.52,.025,'e6d1a0');surface(start,paved,5.52,5.64,.025,'e6d1a0');
  if(course?.emerald&&end>beachStart)surface(Math.max(start,beachStart),end,-5.9,5.9,0,'d5aa69');
-}if(!shadowPass){if(!course?.city)paintDashes(start,course?.emerald?Math.min(end,beachStart-3):end);if(mode!=="editor"){drawScorches(d);drawBloodSkids(d);for(let h of groundShots){if(Math.abs(h.d-d)>130)continue;let y=contactHeight(h.x,h.d)+.035;let n=surfaceNormal(h.x,h.d,.08),rx=Math.atan2(n[2],n[1]),rz=-Math.atan2(n[0],n[1]);ball(I,h.road?'77736c':'887354',h.x,y,-h.d,.15,.014,.13,0,rz,rx);ball(I,'17191a',h.x,y+.015,-h.d,.085,.012,.072,0,rz,rx);for(let j=0;j<3;j++){let a=h.angle+j*2.094,x=h.x+Math.cos(a)*.14,t=h.d+Math.sin(a)*.14;ball(I,h.road?'aaa39a':'b6a17e',x,contactHeight(x,t)+.035,-t,.035,.009,.024);}}}
+}if(!shadowPass){if(!course?.city&&!course?.driftPad)paintDashes(start,course?.emerald?Math.min(end,beachStart-3):end);if(mode!=="editor"){drawScorches(d);drawBloodSkids(d);for(let h of groundShots){if(Math.abs(h.d-d)>130)continue;let y=contactHeight(h.x,h.d)+.035;let n=surfaceNormal(h.x,h.d,.08),rx=Math.atan2(n[2],n[1]),rz=-Math.atan2(n[0],n[1]);ball(I,h.road?'77736c':'887354',h.x,y,-h.d,.15,.014,.13,0,rz,rx);ball(I,'17191a',h.x,y+.015,-h.d,.085,.012,.072,0,rz,rx);for(let j=0;j<3;j++){let a=h.angle+j*2.094,x=h.x+Math.cos(a)*.14,t=h.d+Math.sin(a)*.14;ball(I,h.road?'aaa39a':'b6a17e',x,contactHeight(x,t)+.035,-t,.035,.009,.024);}}}
 }
 for(let i=Math.floor((shadowPass?Math.max(start,d-(reverse?115:40)):start)/18);i<(shadowPass?Math.min(end,d+(reverse?40:115)):end)/18;i++)for(let side of [-1,1])for(let f of verge(i,side))if(!broken.has(f))for(let a of f.parts)draw(a.g,a.m,a.col);
 if(!shadowPass&&mode!=='editor')drawMarks(d);
 for(let f of props3)if(!broken.has(f)&&Math.abs(f.mid[2]+d)<200)for(let a of f.parts)draw(a.g,a.m,a.col);
-if(d>length-300){for(let j=0;j<12;j++)for(let k=0;k<2;k++){let t=length-k*.8;draw(cube,model(center(t)-5.5+j,hill(t)+.03,-t,1,.03,.8,yaw(t),0,roadPitch(t)),(j+k)%2?'e5e2d4':'20242b')}}
+if(!course?.driftPad&&d>length-300){for(let j=0;j<12;j++)for(let k=0;k<2;k++){let t=length-k*.8;draw(cube,model(center(t)-5.5+j,hill(t)+.03,-t,1,.03,.8,yaw(t),0,roadPitch(t)),(j+k)%2?'e5e2d4':'20242b')}}
 }
 const jungleMeshes=new Map();let jungleLeafMesh=null;
 function jungleLeaf(){if(jungleLeafMesh)return jungleLeafMesh;const d=[];for(let k=0;k<5;k++){const t=k/5,u=(k+1)/5,w=Math.sin(t*Math.PI)*.5,W=Math.sin(u*Math.PI)*.5;for(const sign of [-1,1]){const a=[0,Math.sin(t*2.6)*.55,t],b=[sign*w,a[1]-.15*w,t],c=[sign*W,Math.sin(u*2.6)*.55-.15*W,u],e=[0,Math.sin(u*2.6)*.55,u];tri(d,a,b,c);tri(d,a,c,e);}}return jungleLeafMesh=mesh(d);}
@@ -3050,7 +3106,7 @@ const TEST_CABLE_START=132,TEST_CABLE_END=264;
 let testForceVector=null,testForcePeak=0,testForceAt=-Infinity,testImpulse=0;
 let testCableStatus="No rail nearby",testCableGap=Infinity,testCableAngle=0;
 function cableSpan(t,k){if(course?.physicsTest)return [[0,5,-t],[0,5,-t-66]];return [[center(t)+8+k*.9,hill(t)+5,-t],[center(t+66)+8+k*.9,hill(t+66)+5,-t-66]]}
-function cableContact(q,magnetic=false){
+function cableContact(q,magnetic=false){if(course?.driftPad)return null;
  if(!course?.physicsTest&&(course?.city||course?.emerald||course?.jungle))return null;
  let best=null,boardContact=null,near=null,boardHits=[],allHits=[];
  const test=course?.physicsTest&&magnetic;
@@ -3095,7 +3151,7 @@ function cableContact(q,magnetic=false){
  }
  return magnetic?{contact:best,near,boardHits,allHits}:best;
 }
-function scenery(d,reverse=false){
+function scenery(d,reverse=false){if(course?.driftPad)return;
  drawCableRamps(d);
  if(course?.physicsTest){for(const t of [TEST_CABLE_START,TEST_CABLE_START+66]){const [a,b]=cableSpan(t,0);rod(I,'aab4bd',a,b,CABLE_RADIUS);}for(const t of [TEST_CABLE_START,TEST_CABLE_START+66,TEST_CABLE_END])rod(I,'68737b',[0,0,-t],[0,5,-t],.08);return;}
  if(course?.emerald)return emeraldScene(d,reverse);
@@ -3209,7 +3265,7 @@ let activeFighter=null,nextFight=0,speechUntil=0;
 function speak(r,line){
  let el=$('speech');el.textContent=r.name+'   “'+line+'”';el.style.borderColor='#'+r.color;el.style.display='block';speechUntil=elapsed+2.25
 }
-function challenge(){
+function challenge(){if(course?.driftPad)return;
  if(elapsed>speechUntil||wreck)$('speech').style.display='none';
  let f=activeFighter;
  if(f&&(wreck||f.dead||elapsed>f.until||Math.abs(f.d-p.d)>55||Math.abs(p.x)>6||p.speed<5)){
@@ -3927,7 +3983,7 @@ function resistBodyRoll(pts,dt){
  let load=0,mass=0,centre=[0,0,0],velocity=[0,0,0];
  for(let n of pts){
  if(n.island)continue;
- let m=1/n.inv;mass+=m;load+=(n.floor?.load||0)*m/dt*(Math.abs(n.pos[0]-center(-n.pos[2]))>5.9?.125:.085);
+ let m=1/n.inv;mass+=m;load+=(n.floor?.load||0)*m/dt*(!course?.driftPad&&Math.abs(n.pos[0]-center(-n.pos[2]))>5.9?.125:.085);
  for(let k=0;k<3;k++){centre[k]+=m*n.pos[k];velocity[k]+=m*n.vel[k]}
  }
  if(!load)return;
@@ -17332,7 +17388,7 @@ function stepDoll(q,dt){
  let r=n.radius;
  let N=surfaceNormal(x,d,r);
  let vn=dot(n.vel,N),rubber=i===8||i===14||i===5||i===11;
- let mu=Math.abs(x-center(d))>5.9?(rubber?.48:.42):i===2?.35:rubber?.30:.32;
+ let mu=!course?.driftPad&&Math.abs(x-center(d))>5.9?(rubber?.48:.42):i===2?.35:rubber?.30:.32;
  n.floor={x,h,z,N,mu,vn,load:0};
  if(i<15&&(y-h)*N[1]<=r)riderImpact(q,i,-vn,N)
  }
@@ -18126,7 +18182,7 @@ function mountImpact(source,q,name,impulse){
 
 function crashSurface(x,d,y){
  if(course?.city)return City.platform(x,d)&&y>=hill(d)+City.platform(x,d)-.46?1:0;
- return clamp((Math.abs(x-center(d))-5.9)/1.4,0,1);
+ return course?.driftPad?0:clamp((Math.abs(x-center(d))-5.9)/1.4,0,1);
 }
 function crashNormal(x,d,y,r){
  const h=contactHeight(x,d,y);
@@ -19020,11 +19076,11 @@ function testSpawn(kind){
   else if(kind===3){parkedCar(x,d,i%4,carColors[i%carColors.length]).testSpawn=true;}
   noticeText('TEST TARGET SPAWNED');
  }
- $('placeCount').textContent='POSITION / '+(1+rivals.length);
+ $('placeCount').textContent=course?.driftPad?'DRIFT PAD':'POSITION / '+(1+rivals.length);
 }
 $('testSpawns').addEventListener('click',e=>{const b=e.target.closest('[data-spawn]');if(b)testSpawn(Number(b.dataset.spawn));});
 
-function fresh(){resetResults();testSpawnSerial=0;testPeak=testMag=testNormal=testForcePeak=testImpulse=0;testForceAt=-Infinity;testForceVector=null;grindLast=-Infinity;grindTime=grindCarry=grindSpeed=0;finishRun=null;trailingLimit=cleanupDistance;jungleMonkeys.clear();resetApes();driven=parkedBike=foot=null;fires.length=0;stones.clear();sceneryBodies.clear();resetProps();broken.clear();tracks.length=0;groundShots.length=0;bloodSkids.length=0;pools.length=0;scorchMarks.length=0;loose.debris=[];activeFighter=null;nextFight=1.7;speechUntil=0;$('speech').style.display='none';for(let t of traffic||[])if(t.shell)for(let g of t.shell.panels)if(g)gl.deleteBuffer(g.b);wreck=null;p={d:0,x:0,speed:0,health:100,nitro:100,color:palette[0],lean:0,attackTimer:0,attackSide:0};rivals=Array.from({length:5},(_,i)=>({d:8+i*7,x:[-3.6,3.5,0,-2.8,2.8][i],speed:0,base:34+i*2.0,health:100,color:palette[i+1],lean:0,attackTimer:0,attackSide:0,dead:false,phase:rand(i*7)*8,offset:[-3.3,3.4,0,-3,3][i],name:['VIPER','GHOST','DIESEL','WASP','ROOK'][i]}));traffic=Array.from({length:course===originalCourse?50:38},(_,i)=>{let on=i%4===2;return {style:i%4,d:100+i*84+rand(i+1)*48,x:on?-3.7:(i%3===0?0:3.65),v:on?-16:12+rand(i+3)*10,color:carColors[i%carColors.length]}});if(course){
+function fresh(){resetResults();if(course?.emerald)passPrepare();testSpawnSerial=0;testPeak=testMag=testNormal=testForcePeak=testImpulse=0;testForceAt=-Infinity;testForceVector=null;grindLast=-Infinity;grindTime=grindCarry=grindSpeed=0;finishRun=null;trailingLimit=cleanupDistance;jungleMonkeys.clear();resetApes();driven=parkedBike=foot=null;fires.length=0;stones.clear();sceneryBodies.clear();resetProps();broken.clear();tracks.length=0;groundShots.length=0;bloodSkids.length=0;pools.length=0;scorchMarks.length=0;loose.debris=[];activeFighter=null;nextFight=1.7;speechUntil=0;$('speech').style.display='none';for(let t of traffic||[])if(t.shell)for(let g of t.shell.panels)if(g)gl.deleteBuffer(g.b);wreck=null;p={d:0,x:0,speed:0,health:100,nitro:100,color:palette[0],lean:0,attackTimer:0,attackSide:0};rivals=Array.from({length:5},(_,i)=>({d:8+i*7,x:[-3.6,3.5,0,-2.8,2.8][i],speed:0,base:34+i*2.0,health:100,color:palette[i+1],lean:0,attackTimer:0,attackSide:0,dead:false,phase:rand(i*7)*8,offset:[-3.3,3.4,0,-3,3][i],name:['VIPER','GHOST','DIESEL','WASP','ROOK'][i]}));traffic=Array.from({length:course===originalCourse?50:38},(_,i)=>{let on=i%4===2;return {style:i%4,d:100+i*84+rand(i+1)*48,x:on?-3.7:(i%3===0?0:3.65),v:on?-16:12+rand(i+3)*10,color:carColors[i%carColors.length]}});if(course){
  if(!course.crowd)rivals=[];
  if(!course.cars)traffic=[];
  for(let a of course.items)if(a.kind==='car'&&a.d<length){
@@ -19039,7 +19095,7 @@ function fresh(){resetResults();testSpawnSerial=0;testPeak=testMag=testNormal=te
  if(course?.city)City.reset();
  const startInCar=results.startCar=$('vehicleChoice').value==='car';
  const bay=course?.city?-3.55:-3.9;
- const starter=course?.physicsTest&&!startInCar?null:parkedCar(startInCar?0:bay,startInCar?0:4.5,4,'ffc21c');
+ const starter=(course?.physicsTest||course?.driftPad)&&!startInCar?null:parkedCar(startInCar?0:bay,startInCar?0:4.5,4,'ffc21c');
  if(course?.city)for(let d=105;d<length-50;d+=300)parkedCar(7.85,d,2,'d46238');
  if(startInCar)p.x=bay;
  for(let t of traffic){t.targetV=t.v;t.vx=0;t.odometer=0}
@@ -19125,6 +19181,7 @@ function finishEntry(r,time,simulated=false){
   stats:{...statsFor(r)},vehicle:player&&driven?'Car':'Bike'};
 }
 function recordCrossings(dt,previous){
+ if(course?.driftPad)return;
  const field=results.order;
  let changed=false;
  function record(r,start){
@@ -19184,7 +19241,7 @@ function rank(){return finishRun?.place??(1+results.order.length+rivals.filter(r
 function updateHud(){const debug=$('physicsDebug');const testActive=!!course?.physicsTest&&mode==='race';$('debugToggle').hidden=!testActive;$('testSpawns').hidden=!testActive;debug.hidden=!testActive||!debugOn;if(testActive){testPeak=Math.max(testPeak,p.alt||0);const h=Math.hypot(p.speed||0,p.side||0),v=p.vy||0;if(debugOn)debug.textContent=`PHYSICS TEST · R restart\nHorizontal ${h.toFixed(2)} m/s · Vertical ${v.toFixed(2)} m/s\nTranslational KE ${(BIKE_MASS*(h*h+v*v)/2000).toFixed(2)} kJ\nHeight ${(p.alt||0).toFixed(2)} m · Peak ${testPeak.toFixed(2)} m\nWheel loads ${Math.round(p.frontLoad||0)} / ${Math.round(p.rearLoad||0)} N\nGrind ${grindTime.toFixed(2)} s\nRail gap ${Number.isFinite(testCableGap)?testCableGap.toFixed(3)+" m":"—"} · Angle ${testCableAngle.toFixed(0)}°\n${testCableStatus}\nLast rail impulse ${Math.round(testImpulse)} N·s`;testMag=0;}const gt=$('grindTimer');gt.hidden=mode!=='race'||elapsed-grindLast>1.1;gt.textContent=(elapsed-grindLast<=.10?'GRIND · ':'GRIND FINISHED · ')+grindTime.toFixed(2)+' s';updateMountButton();let label=$('spring');label.style.display=mode==='race'&&!foot&&!wreck&&p.rearLoad>0&&p.frontLoad<10&&p.pitch-Math.atan(gradient(p))>.14?'block':'none';label.textContent='WHEELIE';
  if(mode==='race'&&!wreck&&p.body?.hanging){
  label.style.display='block';label.textContent=p.body.hangSide>0?'A / ←  PULL LEFT':'D / →  PULL RIGHT'
- }$('speed').innerHTML=Math.round(Math.hypot(p.speed,p.side)*3.6)+'<span>KM/H</span>';$('rank').textContent=rank();$('distance').textContent=Math.min(length,Math.floor(raceDistance())).toLocaleString()+' m';$('track').style.width=clamp(raceDistance()/length*100,0,100)+'%';$('hp').style.width=p.health+'%';$('hptext').textContent=Math.ceil(p.health)+'%';$('nitro').style.width=p.nitro+'%';$('nitrotext').textContent=Math.ceil(p.nitro)+'%';const time=finishRun?.time??elapsed;$('timer').textContent=Math.floor(time/60).toString().padStart(2,'0')+':'+(time%60).toFixed(1).padStart(4,'0');let rival=rivals.find(r=>!r.dead&&Math.abs(r.d-p.d)<.75&&Math.abs(r.x-p.x)<1.45&&Math.abs(r.x-p.x)>.25);$('nearby').textContent=!foot&&rival&&mode==='race'?rival.name+'  •  STRIKE '+(rival.x<p.x?'LEFT [J]':'RIGHT [K]'):''}
+ }$('speed').innerHTML=Math.round(Math.hypot(p.speed,p.side)*3.6)+'<span>KM/H</span>';$('rank').textContent=course?.driftPad?'∞':rank();$('distance').textContent=course?.driftPad?Math.round(Math.hypot(p.x,p.d))+' m from start':Math.min(length,Math.floor(raceDistance())).toLocaleString()+' m';$('track').style.width=course?.driftPad?'0%':clamp(raceDistance()/length*100,0,100)+'%';$('hp').style.width=p.health+'%';$('hptext').textContent=Math.ceil(p.health)+'%';$('nitro').style.width=p.nitro+'%';$('nitrotext').textContent=Math.ceil(p.nitro)+'%';const time=finishRun?.time??elapsed;$('timer').textContent=Math.floor(time/60).toString().padStart(2,'0')+':'+(time%60).toFixed(1).padStart(4,'0');let rival=rivals.find(r=>!r.dead&&Math.abs(r.d-p.d)<.75&&Math.abs(r.x-p.x)<1.45&&Math.abs(r.x-p.x)>.25);$('nearby').textContent=!foot&&rival&&mode==='race'?rival.name+'  •  STRIKE '+(rival.x<p.x?'LEFT [J]':'RIGHT [K]'):''}
 // Time and position are recorded at the stripe. Keep the simulation and
 // steering live until the vehicle stops, or give a crash time to play out.
 function runPastLine(dt){
@@ -19342,7 +19399,7 @@ function renderAwards(dt){
 
 function emitParticles(r,count,sparks){for(let i=0;i<count;i++){if(particles.length>110)particles.shift();let life=sparks?.20+Math.random()*.32:.32+Math.random()*.45;particles.push({x:center(r.d)+r.x+(Math.random()-.5)*.42,y:hill(r.d)+.18,z:-r.d+.9,dx:(Math.random()-.5)*(sparks?10:4)+(r.vx||0)*.5,dy:(sparks?2.5:1.0)+Math.random()*2.8,dz:2+Math.random()*(sparks?13:5)-r.speed*.22,life,max:life,sparks,size:sparks?.045+Math.random()*.035:.10+Math.random()*.11})}}
 const BIKE_MASS=245,WHEEL_RADIUS=.43,WHEEL_INERTIA=1.8,WHEELBASE=1.60;
-function tireDrive(r,dt,drive,brake,traction,resistance){let incline=r===p?gradient(p):grade(r.d),metric=r===p?1:Math.hypot(1,incline,slope(r.d)),v=r.speed*metric,fo=r.frontOmega,ro=r.rearOmega;let subs=Math.max(1,Math.ceil(dt/.006)),h=dt/subs,load=r.grounded?clamp(1+(r.normalAccel||0)/9.81,.10,1.8)*BIKE_MASS*9.81:0,frontShare=clamp(.46-.25*(r.transfer||0),.20,.78),friction=1.45*traction,forceExternal=r.grounded?resistance+9.81*incline/metric:.0011*v*v,torque=brake?0:BIKE_MASS*WHEEL_RADIUS*drive,brakeF=brake*690,brakeR=brake*430;
+function tireDrive(r,dt,drive,brake,traction,resistance){let incline=r===p?gradient(p):grade(r.d),metric=r===p?1:Math.hypot(1,incline,slope(r.d)),v=r.speed*metric,fo=r.frontOmega,ro=r.rearOmega;let subs=Math.max(1,Math.ceil(dt/.006)),h=dt/subs,load=r.grounded?clamp(1+(r.normalAccel||0)/9.81,.10,1.8)*BIKE_MASS*9.81:0,frontShare=clamp(.46-.25*(r.transfer||0),.20,.78),friction=1.45*traction,forceExternal=r.grounded?resistance+9.81*incline/metric:.0011*v*v,torque=BIKE_MASS*WHEEL_RADIUS*drive,brakeF=brake*690,brakeR=brake*430;
 if(r!==p){r.frontLoad=r.patchF=load*frontShare;r.rearLoad=r.patchR=load*(1-frontShare)}
 if(r===p){load=r.grounded?r.frontLoad+r.rearLoad:0;frontShare=load?r.frontLoad/load:.5}
 if(r===p&&load>0&&brake){
@@ -19352,12 +19409,20 @@ if(r===p&&load>0&&brake){
  brakeR=lerp(Math.min(brakeR,friction*r.rearLoad*WHEEL_RADIUS*reserve),brake*825,lock)
  }
  let jfTotal=0,jrTotal=0;
-for(let i=0;i<subs;i++){v=Math.max(0,v-forceExternal*h);fo=Math.max(0,fo-brakeF*h/WHEEL_INERTIA);let slipSpeed=ro*WHEEL_RADIUS-v;
+// Loose sand shears under a spinning drive tyre. Use contact slip, including yaw.
+const sand=clamp((1-traction)/.28,0,1);
+const rearScrub=Math.abs((r.side||0)-.77*(r.spinRate||0));
+const slow=(x,d)=>Math.sign(x)*Math.max(0,Math.abs(x)-d);
+for(let i=0;i<subs;i++){v=slow(v,Math.max(0,resistance)*h)-(r===p&&leanMode?0:9.81*incline/metric*h);fo=slow(fo,brakeF*h/WHEEL_INERTIA);let slipSpeed=ro*WHEEL_RADIUS-v;
 let motor=torque*clamp(1-(ro*WHEEL_RADIUS-58)/14,0,1);
-if(r===p&&r.grounded){motor=Math.min(motor,friction*r.rearLoad*WHEEL_RADIUS*(1.13-.12*Math.min(1,Math.abs(r.steer)*v*v/20)));}
-if(r===p&&r.grounded)motor*=clamp(1-(slipSpeed-.8)/(traction<.85?5.5:3.1),0,1);
-let engineDrag=drive===0&&!brake?Math.min(65,ro*1.6):0;
-ro=clamp(ro+(motor-brakeR-engineDrag)*h/WHEEL_INERTIA,0,195);let jf=clamp((fo*WHEEL_RADIUS-v)/(WHEEL_RADIUS*WHEEL_RADIUS/WHEEL_INERTIA+1/BIKE_MASS),-friction*load*frontShare*h,friction*load*frontShare*h);v+=jf/BIKE_MASS;fo=Math.max(0,fo-jf*WHEEL_RADIUS/WHEEL_INERTIA);let jr=clamp((ro*WHEEL_RADIUS-v)/(WHEEL_RADIUS*WHEEL_RADIUS/WHEEL_INERTIA+1/BIKE_MASS),-friction*load*(1-frontShare)*h,friction*load*(1-frontShare)*h);jfTotal+=jf;jrTotal+=jr;v=Math.max(0,v+jr/BIKE_MASS);ro=Math.max(0,ro-jr*WHEEL_RADIUS/WHEEL_INERTIA);r.frontSpin=(r.frontSpin-fo*h)%(2*PI);r.rearSpin=(r.rearSpin-ro*h)%(2*PI)}
+let engineDrag=drive===0&&!brake?clamp(ro*1.6,-65,65):0;
+ro=clamp(slow(ro+(motor-engineDrag)*h/WHEEL_INERTIA,brakeR*h/WHEEL_INERTIA),-195,195);// A sliding contact develops less longitudinal force than a rolling one.
+const kinetic=(spin,side)=>.64+.36/(1+(spin*spin+.25*side*side)/100);
+const frontLimit=friction*load*frontShare*h*kinetic(fo*WHEEL_RADIUS-v,(r.side||0)+.83*(r.spinRate||0));
+let jf=clamp((fo*WHEEL_RADIUS-v)/(WHEEL_RADIUS*WHEEL_RADIUS/WHEEL_INERTIA+1/BIKE_MASS),-frontLimit,frontLimit);v+=jf/BIKE_MASS;fo-=jf*WHEEL_RADIUS/WHEEL_INERTIA;const slipRatio=Math.max(0,ro*WHEEL_RADIUS-v)/Math.max(3,Math.abs(v),Math.abs(ro*WHEEL_RADIUS));
+const shear=sand*clamp((slipRatio-.15)/.75,0,1)*clamp((rearScrub-3)/6,0,1);
+const rearLimit=friction*load*(1-frontShare)*h*(1-.76*shear)*kinetic(ro*WHEEL_RADIUS-v,rearScrub);
+let jr=clamp((ro*WHEEL_RADIUS-v)/(WHEEL_RADIUS*WHEEL_RADIUS/WHEEL_INERTIA+1/BIKE_MASS),-rearLimit,rearLimit);jfTotal+=jf;jrTotal+=jr;v+=jr/BIKE_MASS;ro-=jr*WHEEL_RADIUS/WHEEL_INERTIA;r.frontSpin=(r.frontSpin-fo*h)%(2*PI);r.rearSpin=(r.rearSpin-ro*h)%(2*PI)}
 r.frontForce=jfTotal/dt;r.rearForce=jrTotal/dt;let acceleration=(v-r.speed*metric)/dt;
 let loadShift=r.grounded?clamp((acceleration+9.81*incline/metric)/10,-1.12,.94):0;
 r.transferV=(r.transferV||0)+((loadShift-(r.transfer||0))*105-14*(r.transferV||0))*dt;
@@ -19378,7 +19443,7 @@ function roadRow(index){
 function edgeHeight(row,d,i,x){
  return row.heights[i]??=roadSurface(d,x)
 }
-function contactHeight(x,d,y){
+function contactHeight(x,d,y){if(course?.driftPad)return 0;
  const ramp=cableRampHeight(d,x,y);if(ramp!==null)return ramp;
  if(course?.city)return City.height(x,d,y);
  const index=Math.floor(d/.75),a=index*.75,b=a+.75,u=(d-a)/.75;
@@ -19426,7 +19491,20 @@ function sprungBike(r,dt){
  arm+=arm>0?-.20*(r.crush?.fork||0):.16*(r.crush?.swingarm||0);
  let reach=arm*cp+(r===p?.94*sp:0);
  let x=r.worldX+reach*sin,d=r.d+reach*cos,off=x-center(d);
- if(leanMode)return axle(r,prev,arm,preload,x,d,dt);
+ if(leanMode){
+  const patch=axle(r,prev,arm,preload,x,d,dt);
+  // The vertical component of the normal force has a horizontal
+  // counterpart. Sample the same collision surface as the tyre.
+  if(patch.instant>0){
+   const y=r.alt+arm*sp+.94*(1-cp*Math.cos(r.lean)),e=.08;
+   const mid=contactHeight(x,d,y);
+   const slopeAt=(a,b)=>Math.abs(a-b)<.32?(a-b)/(2*e):
+    Math.abs(a-mid)<.16?(a-mid)/e:Math.abs(mid-b)<.16?(mid-b)/e:0;
+   patch.fx=-patch.instant*slopeAt(contactHeight(x+e,d,y),contactHeight(x-e,d,y));
+   patch.fd=-patch.instant*slopeAt(contactHeight(x,d+e,y),contactHeight(x,d-e,y));
+  }
+  return patch;
+ }
  let surface=contactHeight(x,d,r.alt+arm*sp);
  if(course?.city&&Math.abs(surface-r[prev])>2)r[prev]=surface;
  let compression=surface-r.alt-arm*sp-(r===p?.94*(1-cp*Math.cos(r.lean)):0);
@@ -19437,6 +19515,11 @@ function sprungBike(r,dt){
  }
  let f=support(.83,'prevF',1157),b=support(-.77,'prevR',1246);
  r.frontLoad=f.load??f.force;r.rearLoad=b.load??b.force;let load=r.frontLoad+r.rearLoad;r.frontTravel=f.travel;r.rearTravel=b.travel;
+ if(leanMode&&r===p){
+  const fx=(f.fx||0)+(b.fx||0),fd=(f.fd||0)+(b.fd||0);
+  r.speed+=dt*(fx*sin+fd*cos)/BIKE_MASS;
+  r.side+=dt*(fx*cos-fd*sin)/BIKE_MASS;
+ }
  r.patchF=f.instant??r.frontLoad;r.patchR=b.instant??r.rearLoad;
  if(!r.grounded&&r.flipActive&&r.body&&Math.cos(r.pitch-Math.atan(gradient(r)))<.45){
  let head=r.body.doll.points[2].pos;
@@ -19470,18 +19553,18 @@ function sprungBike(r,dt){
  r.normalAccel=(f.force+b.force-cornerForce)/(leanMode?213:BIKE_MASS)-9.81;r.vy+=dt*r.normalAccel;r.alt+=r.vy*dt;
  let shift=Math.max(0,r.weightShift||0),angle=r.pitch-Math.atan(gradient(r));
  // Rider moves the combined centre of mass rearwards. Reaction at the rear tyre raises the nose.
- let offset=shift*clamp(.56-1.45*Math.max(0,angle-.42),0,.56);
- let torque=((.83+offset)*f.force-(.77-offset)*b.force)*cp+(.51+.12*shift)*(r.frontForce+r.rearForce);
+ let offset=-.105*(r.brakePressure||0)+shift*clamp(.56-1.45*Math.max(0,angle-.42),0,.56);
+ let torque=((.83+offset)*f.force-(.77-offset)*b.force)*cp+(.415+.215*shift)*(r.frontForce+r.rearForce);
  const contact=clamp(load/2403,0,1), free=1-contact;
  // Front-biased load at turn-in, settling towards the rear under throttle.
  torque-=cornerForce*(.16-.22*(r.throttle||0));
- torque-=r.pitchRate*shift*590*contact;
+ torque-=r.pitchRate*(shift*590+contact*340)*contact;
  if(r.lifting){
  torque+=contact*shift*clamp(4800*(.48-angle)-1100*r.pitchRate,-3200,2200);
  if(angle>.60)torque-=contact*Math.min(4500,9500*(angle-.60)+900*Math.max(0,r.pitchRate));
  }
  // Continuous rider torque and contact reaction on the same angular state.
- const command=r.airPitch||0;
+ const command=r.grounded?0:(r.airPitch||0);
  torque+=134*(free*command*34-(.45+free*4.8)*r.pitchRate);
  r.pitchRate+=(torque/134)*dt+(r.rotorKick||0)*free;
  let next=r.pitch+r.pitchRate*dt;
@@ -19514,9 +19597,10 @@ function resetHeading(){p.lastRailContact=-Infinity;p.skyLaunch=false;p.skyPush=
 function field(x,d){return terrain(d,x-center(d))}
 function gradient(r){let a=Math.sin(r.heading)*.5,b=Math.cos(r.heading)*.5;return field(r.worldX+a,r.d+b)-field(r.worldX-a,r.d-b)}
 const sceneryBodies=new Map();
-function roadside(x,d,visit,radius){
+function roadside(x,d,visit,radius){if(course?.driftPad)return;
  if(course?.physicsTest)return;
  if(course?.city)return City.roadside(x,d,visit,radius);
+ if(course?.emerald)return passRoadside(x,d,visit,radius);
  for(let f of props3)if(!broken.has(f)&&Math.abs(f.mid[2]+d)<5&&Math.abs(f.mid[0]-x)<5)for(let a of f.points)visit(a);
 
  // The beach has no countryside utility poles or cliff faces.
@@ -19612,6 +19696,7 @@ function solidContact(q,mountedBike=false){
   if(!h||h.depth<=depth)continue;
   depth=h.depth;N=[h.nx,0,-h.nd];arm=a.arm.map((v,k)=>v-N[k]*a.r);
  }
+ if(course?.emerald)passNearby(q.x,-q.z,q.bound,a=>{for(const sample of q.samples){const v=sample.arm,h=passHit(a,q.x+v[0],q.y+v[1],q.z+v[2],sample.r);if(h&&h.depth>depth){depth=h.depth;N=h.N;arm=v.map((n,j)=>n-N[j]*sample.r);fixture=null;}}});
  roadside(q.x,-q.z,([x,y,z,r,f])=>{
  if(Math.abs(x-q.x)>q.bound+r||Math.abs(y-q.y)>q.bound+r||Math.abs(z-q.z)>q.bound+r)return;
  for(let a of q.samples){
@@ -19642,6 +19727,7 @@ function solidCar(t){
  let best;
  const y0=carHeight(t),flat=course?.city&&!t.tumble&&!t.shell;
  const c=Math.cos(t.az),s=Math.sin(t.az);
+ if(course?.emerald)passNearby(t.X,t.d,4,a=>{for(const u of [-.8,0,.8])for(const v of [-1.7,0,1.7]){const dx=u*c+v*s,dz=-u*s+v*c,py=y0+.65,h=passHit(a,t.X+dx,py,-t.d-dz,.65);if(h&&(!best||h.depth>best.depth))best={nx:-h.N[0],nz:h.N[2],ny:-h.N[1],dx,dz,depth:h.depth,py};}});
  roadside(t.X,t.d,([x,y,z,r,f])=>{
  // Most pole samples are overhead or outside the vehicle's side panels.
  if(flat){
@@ -19672,6 +19758,7 @@ function solidRider(body){
   n.pos[0]+=h.nx*h.depth;n.pos[2]-=h.nd*h.depth;
   n.vel[0]-=1.08*h.nx*vn;n.vel[2]+=1.08*h.nd*vn;
  }
+ if(course?.emerald)passNearby(body.x,-body.z,4,a=>{for(const n of pts){const h=passHit(a,...n.pos,n.radius);if(!h)continue;const vn=Math.min(0,dot(h.N,n.vel));for(let k=0;k<3;k++){n.pos[k]+=h.N[k]*h.depth;n.vel[k]-=1.08*h.N[k]*vn;}}});
  roadside(body.x,-body.z,([x,y,z,r,f])=>{
  if(f&&broken.has(f))return;
  for(let n of pts){
@@ -19721,7 +19808,12 @@ function steerBike(p,dt,input,grip,brake,player){
  // Progressive arcade cornering assist above 54 km/h.
  let fast=leanMode?clamp((v-15)/30,0,1):0;
  fast=fast*fast*(3-2*fast);
- let walk=clamp((9-Math.abs(v))/5,0,1);walk=walk*walk*(3-2*walk);
+ const motion=Math.hypot(u,v),angleSlip=Math.abs(Math.atan2(u,v));
+ const rolling=1-clamp((1-grip)/.28,0,1)*clamp((angleSlip-.25)/.65,0,1)*clamp((motion+Math.abs(w)*1.6-2)/3,0,1);
+ // Smoothly unload steering assistance without a fixed entry angle.
+ const slipPower=angleSlip**3;
+ const free=slipPower/(slipPower+.26**3)*Math.max(1-rolling,clamp((motion-2)/5,0,1));
+ let walk=clamp((9-motion)/5,0,1);walk=walk*walk*(3-2*walk)*rolling;
  let blend=leanMode?clamp((v-4)/10,0,1):0;
  let leanScale=clamp((v-6)/13,0,1);leanScale=leanScale*leanScale*(3-2*leanScale);
  let desiredLean=clamp(-raw*.58*leanScale+(p.chargeSide||0)*.32*clamp((elapsed-(p.chargeStart||0))/.65,0,1)-(p.swing?.charge?p.swing.side*.36*Math.sin(Math.PI*clamp(p.swing.time/.265,0,1)):0),-.85,.85);
@@ -19749,15 +19841,34 @@ function steerBike(p,dt,input,grip,brake,player){
  const tight=player&&p.grounded?walk*walk:0;
  let lock=Math.atan((.81+.24*walk+.32*tight)/(1+(.044-.019*tight)*v*v));
  steering=lerp(steering,p.bar*lock,walk);
- steering+=.035*(p.crush?.forkX||0);p.steer+=(steering-p.steer)*(1-Math.exp(-dt*(correcting?24:15+12*fast)));
+ // Let the fork trail the front contact velocity under opposite lock.
+ const frontFlow=Math.atan2(u+.83*w,Math.max(1,v));
+ const edge=clamp((angleSlip-.06)/.20,0,1)*clamp((motion-3)/4,0,1)*clamp(p.bar*u/1.1,0,1)*clamp(v/3,0,1)*(p.grounded?1:0);
+ const lockAngle=clamp(frontFlow+p.bar*.11,-1.29,1.29);
+ steering=lerp(steering,p.bar*steerLimit,free);
+ steering=lerp(steering,lockAngle,edge);
+ // Backwards travel reverses the moment from fork deflection. Under
+ // opposite lock, steer relative to the moving front contact patch.
+ const reverseLock=p.grounded?clamp(-v/3,0,1)*Math.abs(raw):0;
+ const reverseTrail=Math.atan2(-u-.83*w,Math.max(.5,-v));
+ steering=lerp(steering,clamp(reverseTrail-.12*raw,-1.25,1.25),reverseLock);
+ steering+=.035*(p.crush?.forkX||0);p.steer+=(steering-p.steer)*(1-Math.exp(-dt*(reverseLock*65+(correcting?24+edge*46:15+12*fast))));
  function available(load,force){let total=grip*(1.48+1.45*fast)*load;return Math.sqrt(Math.max(0,total*total-force*force))/BIKE_MASS}
- let front=available(p.frontLoad,p.frontForce),rear=available(p.rearLoad,p.rearForce);
- let a=p.steer-Math.atan2(u+.83*w,Math.max(3,v)),b=-Math.atan2(u-.77*w,Math.max(3,v));
+ let front=available(p.frontLoad,p.frontForce),rear=available(p.rearLoad,p.rearForce)*(1-.13*fast);
+ const driveUse=clamp((p.rearForce+clamp((1-grip)/.28,0,1)*Math.max(0,p.tireSlip-3)*140*(p.throttle||0))/Math.max(1,1.45*grip*p.rearLoad),0,1);
+ const spinSlip=Math.abs(p.tireSlip)/Math.max(5,motion);
+ const saturation=clamp((Math.abs(u-.77*w)/Math.max(6,motion)-.025)/.11,0,1);
+ const powerLoss=(1-Math.exp(-4*spinSlip))*driveUse;
+ const combined=clamp((Math.abs(w)*motion-11)/17,0,1)*driveUse;
+ const rearCapacity=rear;
+ rear*=1-.52*combined;
+ rear*=1-.48*powerLoss*saturation;
+ let a=Math.atan2(v*Math.sin(p.steer)-(u+.83*w)*Math.cos(p.steer),Math.max(3,Math.abs(v))),b=-Math.atan2(u-.77*w,Math.max(3,Math.abs(v)));
  let F=front*Math.tanh(18*a)*(brake?.82:1),R=rear*Math.tanh(19*b)*(brake?.61:1)/(1+.003*Math.abs(p.tireSlip));
  if(blend){
  let camber=-Math.sin(p.lean)*blend;
  F=clamp(F+front*.27*camber,-front,front);
- R=clamp(rear*Math.tanh(23*b)*(brake?.61:1)/(1+.003*Math.abs(p.tireSlip))+rear*.30*camber,-rear,rear)
+ R=clamp(rear*Math.tanh((27-20.5*fast)*b)*(brake?.61:1)/(1+.003*Math.abs(p.tireSlip))+rear*.30*camber,-rear,rear)
  }
  // Recover balance gradually after a sideways touchdown.
  let uf=u+.83*w-v*Math.tan(p.steer),ur=u-.77*w;
@@ -19801,46 +19912,43 @@ function steerBike(p,dt,input,grip,brake,player){
  let slide=p.grounded&&p.rearLoad>0&&!catchWeight?Math.max(lateralBreak,wheelBreak*.30)*clamp((v-5)/9,0,1):0;
  p.slide=lerp(p.slide||0,slide,1-Math.exp(-dt*(slide>p.slide?9:12)));
  // Feed rear slip in over several frames. Countersteering unloads the skid.
- const turning=player&&p.grounded&&!catchWeight&&p.rearLoad>140;
- const counter=raw*u>0&&Math.abs(u)>1;
- const demand=turning&&!counter?clamp((v-8)/13,0,1)*clamp((Math.abs(p.bar)-.32)/.64,0,1)
-   *clamp(.35+.40*(p.throttle||0)+.50*(brake?1:0)+.3*(1-grip),0,.86):0;
- p.cornerSlip=turning?lerp(p.cornerSlip||0,demand,1-Math.exp(-dt*(counter?12:demand>(p.cornerSlip||0)?5:6))):0;
- const skidTurn=p.cornerSlip;
- let drift=p.grounded?Math.max(p.breakaway,catchWeight?0:p.slide,skidTurn):0;
- F*=(1-.30*drift)*(1-.87*p.breakaway); // Original rear tyre curve. Only measured slip reduces rear traction.
- R*=1-.72*(p.grounded&&!catchWeight?p.slide:0);
- R*=1-.98*skidTurn;
- if(skidTurn>0){
-   const angle=Math.atan2(-u*Math.sign(p.bar),Math.max(4,v));
-   const catchGrip=clamp((angle-.17)/.24,0,1);
-   R=lerp(R,rear*Math.tanh(16*b),catchGrip);
-   F*=1-.60*catchGrip;
- }
+ const drift=p.grounded?Math.max(p.breakaway,catchWeight?0:p.slide,free):0;
+ F*=1-.87*p.breakaway;
+ if(!catchWeight)R*=1-.26*saturation*driveUse;
  if(player)tyreTrack(dt,Math.max(brake&&Math.abs(p.speed)>9?.36:0,drift,catchWeight*clamp(rearSlip/7,0,1)));
- let lat=F+R;
+ // Sliding friction falls with slip. Rear grip recovers as drive force falls.
+ const loose=clamp((1-grip)/.28,0,1);
+ const scrub=free*(.72+.08*loose);
+ const powered=clamp(Math.max(driveUse*1.9,loose*spinSlip*clamp(p.throttle||0,0,1)),0,1);
+ F*=1-scrub*clamp(Math.abs(a)/.28,0,1);
+ // A freely rolling front wheel trails into the skid on loose ground.
+ F*=1-.78*loose*free*clamp(-v/3,0,1)*clamp(Math.abs(a)/.36,0,1);
+ // Rear friction follows lateral velocity at the contact patch, including yaw.
+ const slipSq=ur*ur;
+ // Full road grip is 1. Only the player's road tyre sheds lateral force a little earlier.
+ const rearSlipScale=player&&grip===1 ? .21 : .25;
+ const rearScrub=slipSq/(slipSq+1.4*1.4+rearSlipScale*rearSlipScale*v*v);
+ R*=1-rearScrub*(.72+.08*loose)*(.38+.62*powered);
+ // Rear contact takes lateral load as the rider changes lean.
+ R=lerp(R,rearCapacity*Math.tanh(7*b)*(.78-.18*loose),edge*(catchWeight?0:1));
+ const coast=(1-Math.abs(p.bar))*clamp((motion-4)/5,0,1)*clamp(v/5,0,1)*(p.grounded&&!catchWeight?1:0);
+ R=lerp(R,rearCapacity*Math.tanh(12*b)*.84,coast);
+ const frontSide=F*lerp(1,Math.cos(p.steer),Math.max(edge,reverseLock));
+ let lat=frontSide+R;
  if(p.grounded){
- if(skidTurn>0&&!brake){
-   const desired=skidTurn*.31*Math.sign(p.bar);
-   const error=desired+Math.atan2(u,Math.max(4,v));
-   w+=dt*skidTurn*clamp(55*error-2*w,-7,7);
- }
- w+=dt*((.83*F-.77*R)/.58-.42*w*contact);
+ w+=dt*((.83*frontSide-.77*R)/.58-.42*w*contact*(1-.83*free*powered));
  if(leanMode&&raw){let authority=clamp((p.frontLoad+p.rearLoad)/2403,0,1)*(1-drift*.99)*(1-catchWeight);let yawGoal=p.bar*Math.min(1.55,lerp(28,52,fast)/Math.max(7,v));w+=dt*authority*clamp((yawGoal-w)*lerp(18,30,fast),-17,17);}
- if(v<4&&!catchWeight)w=lerp(w,v*Math.tan(p.steer)/1.60,1-Math.exp(-dt*(4-v)*5));
+ if(motion<4&&!catchWeight)w=lerp(w,v*Math.tan(p.steer)/1.60,rolling*(1-Math.exp(-dt*(4-v)*5)));
  // Sliding contact retains travel momentum; reduce the component of tyre force opposing travel.
  let ax=-(1-walk)*F*Math.sin(p.steer), ay=lat;
- let speed2=v*v+u*u;
- if(drift>0&&speed2>25){let drag=Math.min(0,(ax*v+ay*u)/speed2)*drift*.85;ax-=drag*v;ay-=drag*u;}
- u+=ay*dt;if(v<2&&!catchWeight)u*=Math.exp(-dt*6);
- v=Math.max(0,v+ax*dt);
+ u+=ay*dt;
+ v+=ax*dt;
  }
- // Same yaw momentum receives rider torque as tyre load decreases.
  w+=dt*(1-contact)*clamp(raw*34-5.2*w,-34,34);
  if(p.grounded){
  // Steering damper and rider balance assistance.
- w*=Math.exp(-dt*(1-p.breakaway**2)*(1-.96*drift)*(1-catchWeight)*((correcting?4.8:.65-.35*fast)+Math.min(6,Math.abs(u)*1.55)*(1-.85*fast*Math.abs(raw))));
- u*=Math.exp(-dt*(1-p.breakaway**2)*(1-.99*drift)*(1-catchWeight)*(.55+Math.max(0,Math.abs(u)-.65)*1.4));
+ w*=Math.exp(-dt*(1-free)*(1-p.breakaway**2)*(1-.96*drift)*(1-catchWeight)*((correcting?4.8:.65-.35*fast)+Math.min(6,Math.abs(u)*1.55)*(1-.85*fast*Math.abs(raw))));
+ u*=Math.exp(-dt*(1-free)*(1-p.breakaway**2)*(1-.99*drift)*(1-catchWeight)*(.55+Math.max(0,Math.abs(u)-.65)*1.4));
  }
  if(walk&&!catchWeight&&p.grounded&&p.frontLoad>0&&p.rearLoad>0){
  // Foot-assisted pivot with the rear contact as the turning centre.
@@ -19850,18 +19958,23 @@ function steerBike(p,dt,input,grip,brake,player){
    yawRate+=pivot*.88*p.bar;
    yawRate=clamp(yawRate,-2.45,2.45);
  }
- let weight=walk*clamp(grip/.85,0,1);
- w=lerp(w,yawRate,weight);
- u=lerp(u,.77*yawRate,weight);
+ // Walking corrections are rate limited and fade with rear contact slip.
+ const pivotGrip=1/(1+ur*ur/4);
+ let weight=walk*clamp(grip/.85,0,1)*pivotGrip;
+ w+=weight*clamp(yawRate-w,-dt*12,dt*12);
+ // Bound the foot-assisted pivot impulse by surface grip and support load.
+ const maxCorrection=dt*.5*grip*p.rearLoad/BIKE_MASS;
+ u+=weight*clamp(.77*w-u,-maxCorrection,maxCorrection);
+
  }
  // Extra cornering authority only on loaded, gripping tyres; never during a genuine slide.
  if(p.grounded&&leanMode&&raw&&fast&&!catchWeight){
- let authority=fast*clamp(grip/.85,0,1)*clamp(Math.min(p.frontLoad,p.rearLoad)/650,0,1)*(1-drift)**3;
+ let authority=.2*fast*clamp(grip/.85,0,1)*clamp(Math.min(p.frontLoad,p.rearLoad)/650,0,1)*(1-drift)**3;
  let slipTarget=.77*w;
  u+=clamp((slipTarget-u)*5,-9,9)*authority*dt;
  }
  let da=w*dt,c=Math.cos(da),sn=Math.sin(da);
- p.speed=p.grounded?Math.max(0,v*c+u*sn):v*c+u*sn;if(player&&walk&&p.grounded&&!catchWeight)p.speed=lerp(p.speed,v,walk);
+ p.speed=v*c+u*sn;
  p.side=u*c-v*sn;p.heading+=da;p.spinRate=w;
  let dx=v*Math.sin(theta)+u*Math.cos(theta),dd=v*Math.cos(theta)-u*Math.sin(theta);
  if(path3){
@@ -21096,7 +21209,7 @@ function driveCarStep(t,dt,c,s,side,along){
  if(!t.airborne){
   let tyres=0;
   for(let k=0;k<4;k++)tyres+=t.missing?.[k] ? .08 : t.punctures?.[k] ? .42 : 1;
-  const dirt=course?.city?0:clamp((Math.abs(t.x)-5.6)/1.5,0,1);
+  const dirt=course?.driftPad||course?.city?0:clamp((Math.abs(t.x)-5.6)/1.5,0,1);
   const grip=lerp(sport?18:15.8,7,dirt)*tyres*.25;
   const power=p.throttle>0?Math.min(sport?9:6.3,(sport?252:112)/Math.max(1,pace))+(nitrous?6*clamp((100-pace)/14,0,1):0):3.6*clamp(1-pace*pace/144,0,1);
   const drive=braking||!control?0:p.throttle*power*(1-t.damage*.55)*Math.sqrt(1400/t.mass);
@@ -21225,6 +21338,7 @@ function walkClear(x,d,y){
  if(course?.city&&City.walkBlocked(x,d,y))return false;
  for(const q of haulers)if(truckContact(q,x,d,y,.31))return false;
  let clear=true;
+ if(course?.emerald)passNearby(x,d,1,a=>{for(const h of [.3,.9,1.5])if(passHit(a,x,y+h,-d,.3))clear=false;});
  roadside(x,d,([X,Y,Z,r])=>{
   if(Y+r>y+.08&&Y-r<y+1.87&&Math.hypot(X-x,Z+d)<r+.29)clear=false;
  },1);
@@ -21412,19 +21526,23 @@ if(boosting){
  if(!p.nitro)boosting=false;
 }else if(!wreck)p.nitro=Math.min(100,p.nitro+dt*3.8);
 if(foot){if(!driven)stepFoot(dt)}else if(wreck){debrisStep(p,dt)}else{let gas=!finishRun&&(boosting||keys.has('shift')),backInput=keys.has('s')||keys.has('arrowdown'),brake=p.grounded&&(backInput||!!finishRun),steer=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'));
-let offroad=course?.city&&p.alt>hill(p.d)+City.deck-.46&&City.platform(p.x,p.d)?0:Math.max(0,Math.abs(p.x)-5.45),traction=p.grounded?Math.max(.72,1-offroad*.15):.075;
+let offroad=course?.driftPad?0:course?.city&&p.alt>hill(p.d)+City.deck-.46&&City.platform(p.x,p.d)?0:Math.max(0,Math.abs(p.x)-5.45),traction=p.grounded?Math.max(.72,1-offroad*.15):.075;
 if(p.wipeout>0){gas=false;steer*=.55;traction*=.65}
 
  p.lifting=!finishRun&&keys.has(' ')&&!brake&&p.speed>3;
  if(p.vaulted&&p.grounded&&p.vy-grade(p.d)*p.speed<1)p.vaulted=false;
  let airborne=!p.grounded;
- p.airPitch=Number(backInput)-Number(keys.has('w')||keys.has('arrowup'));
+ // A brake held through contact loss remains a brake. A fresh airborne
+ // press can still command a backflip.
+ if(!backInput)p.brakingOnGround=false;
+ else if(p.grounded)p.brakingOnGround=true;
+ p.airPitch=Number(backInput&&!p.brakingOnGround)-Number(keys.has('w')||keys.has('arrowup'));
  let shiftTarget=airborne?.62*p.airPitch:p.lifting?1:0;
  p.weightShift=lerp(p.weightShift||0,shiftTarget,1-Math.exp(-dt*(airborne?10:p.lifting?23:8)));
  let oldD=p.d,oldSpeed=p.speed,drive=gas?13.5*Math.max(0,1-(p.rearOmega*WHEEL_RADIUS/68)**2)+(boosting?8.3:0):0;
 let resist=.60+.00205*p.speed*p.speed+(offroad>0?Math.min(1,offroad)*(.45+p.speed*.065+.0015*p.speed*p.speed):0)+(p.wipeout>0?14:0);
 if(leanMode){
- p.throttle=lerp(p.throttle,gas&&!brake?1:0,1-Math.exp(-dt*(gas?11:24)));
+ p.throttle=lerp(p.throttle,gas?1:0,1-Math.exp(-dt*(gas?11:24)));
  p.brakePressure=lerp(p.brakePressure,brake?1:0,1-Math.exp(-dt*(brake?16:28)));
  drive*=p.throttle
 }
@@ -21432,7 +21550,7 @@ let nose=p.pitch-Math.atan(gradient(p));drive*=clamp(1-2.4*Math.max(0,nose+.18*p
  let omega=p.frontOmega+p.rearOmega;
  tireDrive(p,dt,drive,airborne?0:leanMode?(p.brakePressure>.02?p.brakePressure:0):brake?1:0,traction,resist);
  p.rotorKick=p.grounded?0:clamp((p.frontOmega+p.rearOmega-omega)*WHEEL_INERTIA/134,-.027,.027);
-ride(dt,steer*combatControl(p,steer),traction,brake);if(!wreck)dynamics(p,dt,oldD,oldSpeed,true);if(!wreck&&Math.abs(p.x)>165)returnToRoad();if(p.grounded&&(offroad>.06||Math.abs(p.tireSlip)>2.4||p.skid>.32)&&p.speed>9&&Math.random()<dt*27)emitParticles(p,2,false);}for(let v of particles){v.life-=dt;v.x+=v.dx*dt;v.y+=v.dy*dt;v.z+=v.dz*dt;v.dy-=(v.blast==='smoke'?-1.2:v.blast?2:v.blood?9.81:v.sparks?14:3.5)*dt;
+ride(dt,steer*combatControl(p,steer),traction,brake);if(!wreck)dynamics(p,dt,oldD,oldSpeed,true);if(!course?.driftPad&&!wreck&&Math.abs(p.x)>165)returnToRoad();if(p.grounded&&(offroad>.06||Math.abs(p.tireSlip)>2.4||p.skid>.32)&&p.speed>9&&Math.random()<dt*27)emitParticles(p,2,false);}for(let v of particles){v.life-=dt;v.x+=v.dx*dt;v.y+=v.dy*dt;v.z+=v.dz*dt;v.dy-=(v.blast==='smoke'?-1.2:v.blast?2:v.blood?9.81:v.sparks?14:3.5)*dt;
  if(v.blood&&v.y<=field(v.x,-v.z)+.012){
  let stretch=clamp(Math.hypot(v.dx,v.dz)*.085,0,1.8);
  stamp(bloodSkids,{x:v.x,z:v.z,a:Math.atan2(v.dx,v.dz),w:v.size*1.65,l:v.size*(2+stretch)},420);
@@ -21510,7 +21628,7 @@ if(course?.city)City.step(dt);
 trafficStep(dt);worldContacts();updateExplosions();
 if(driven){
  syncDriver();
- if(!finishRun){
+ if(!finishRun&&!course?.driftPad){
   if(results.startCar&&(driven.recovery>0||driven.disabled||driven.tumble||driven.exploded||Object.keys(driven.missing||{}).length>=2)){
    driven.recovery=(driven.recovery||0)+dt;
    if(driven.recovery>2.5)recoverSupercar(driven.d);
@@ -21524,6 +21642,7 @@ if(driven&&p.d>=length&&notice<=0)noticeText('RETURN TO THE ROAD');
 if(foot)return;
 // Let collision handlers finish before replacing the mounted bike with debris.
 if(!wreck&&p.health<=0)eject(p,Math.sign(p.side)||1,p.speed);
+if(course?.driftPad)return;
 if(!wreck&&p.d>=length)noticeText('RETURN TO ROAD  ·  R RESET');else if(!wreck&&notice<=0&&(Math.abs(p.x)>11||Math.cos(p.heading)<0))noticeText(course?.city&&p.alt>hill(p.d)+4&&p.x>11?'ROOFTOPS · STEER LEFT TO EXIT':(Math.cos(p.heading)<0?'WRONG WAY':p.x>0?'ROAD LEFT':'ROAD RIGHT')+'  ·  R RESET');
 }
 
@@ -21583,8 +21702,16 @@ let dabTarget=p.grounded&&!wreck?clamp(p.bar*5||0,-1,1)*clamp((32-Math.abs(p.spe
 p.balanceDab=lerp(p.balanceDab||0,dabTarget,1-Math.exp(-dt*3.5));
 let d=p.d,shake=crash?Math.sin(performance.now()*.058)*crash*.38:0,back=(wreck?10.5:7.8)+(boosting?.32:0),air=Math.max(0,p.alt-hill(d));
 let viewHeading=p.heading;
-if(wreck)viewHeading=p.camera;else if(!p.grounded&&Math.hypot(p.speed,p.side)>2)viewHeading+=Math.atan2(p.side,p.speed);
-let slowTarget=clamp((12-Math.abs(p.speed))/10,0,1)*(p.grounded&&!wreck?1:0);
+// Chase the direction of travel, not the rotating chassis, during a slide.
+const travelSpeed=Math.hypot(p.speed,p.side);
+const travelSlip=Math.atan2(p.side,p.speed);
+if(wreck)viewHeading=p.camera;
+else if(!driven&&!foot){
+ const sliding=Math.abs(travelSlip)>.32||Math.abs(p.spinRate||0)>1.5||!p.grounded;
+ if(sliding&&travelSpeed>2)viewHeading=p.heading+travelSlip;
+ else if(sliding)viewHeading=p.camera;
+}
+let slowTarget=clamp((12-travelSpeed)/10,0,1)*(p.grounded&&!wreck?1:0);
 let slowView=p.cameraSlowView=lerp(p.cameraSlowView??slowTarget,slowTarget,1-Math.exp(-dt*4));
 if(!wreck&&!foot)followTurn(p,viewHeading,dt,slowView);
 let dir=Math.sin(p.camera),forward=Math.cos(p.camera),x=center(d)+p.x;
@@ -21671,7 +21798,7 @@ if(course?.city&&(!foot||driven)&&!wreck){
  targetY-=3.2*slopeAhead;
 }
 if(course?.jungle&&!foot&&!wreck&&silverbacks.some(g=>g.riding)){eyeY+=.86;targetY+=.22}
-let rough=course?.city?0:clamp((Math.abs(p.x)-5)/3,0,1);
+let rough=course?.driftPad||course?.city?0:clamp((Math.abs(p.x)-5)/3,0,1);
 camY=lerp(camY,eyeY,1-Math.exp(-dt*(follow?15:lerp(9,3.5,rough))));
 lookY=lerp(lookY,targetY,1-Math.exp(-dt*(follow?16:lerp(10,4,rough))));
 camY=Math.max(camY,field(ex,ed)+.65);
@@ -21817,8 +21944,8 @@ function updateAudio(){
  let t=audio.currentTime,run=sound&&mode==='race'&&!wreck&&(!foot||driven);
  mix.gain.setTargetAtTime(sound&&mode==='race'?.7:0,t,.016);
  const grinding=run&&elapsed-grindLast<=.10; if(grindGain){grindGain.gain.setTargetAtTime(grinding?clamp(grindSpeed/45,.15,.85):0,t,.035);grindToneGain.gain.setTargetAtTime(grinding?.055:0,t,.035);grindFilter.frequency.setTargetAtTime(1700+Math.min(1800,grindSpeed*30)+180*Math.sin(t*47),t,.025);}
- let skid=run?p.skid||0:0,dirt=Math.abs(p.x)>5.9;
- let gravel=run&&p.grounded?clamp((Math.abs(p.x)-5.65)/.65,0,1)*clamp(Math.abs(p.speed)/18,0,1):0;
+ let skid=run?p.skid||0:0,dirt=!course?.driftPad&&Math.abs(p.x)>5.9;
+ let gravel=run&&p.grounded&&!course?.driftPad?clamp((Math.abs(p.x)-5.65)/.65,0,1)*clamp(Math.abs(p.speed)/18,0,1):0;
  gravelGain.gain.setTargetAtTime(gravel*2.1,t,.045);
  gravelCrunchGain.gain.setTargetAtTime(gravel*2.2,t,.06);
  gravelFilter.frequency.setTargetAtTime(38+Math.min(65,Math.abs(p.speed)*1.1),t,.08);
@@ -22178,7 +22305,7 @@ function fireGun(e){
  }
  let material=kind==='car'?(target.wheel?'rubber':fittings.get(index)?.type==='glass'?'glass':'metal'):kind==='body'?'body':kind==='ground'||kind==='scenery'?'road':'metal';impactVoice(material,.4,Math.min(.18,best/340));
  if(kind==='truck')return;
- if(kind==='ground'){let lo=Math.max(0,best-.15),hi=best;for(let j=0;j<10;j++){let t=(lo+hi)/2,x=origin[0]+dir[0]*t,d=-(origin[2]+dir[2]*t);if(origin[1]+dir[1]*t>contactHeight(x,d))lo=t;else hi=t;}let x=origin[0]+dir[0]*hi,d=-(origin[2]+dir[2]*hi);end[0]=x;end[1]=contactHeight(x,d)+.035;end[2]=-d;groundShots.push({x,d,road:Math.abs(x-center(d))<5.9,angle:Math.random()*6.283});if(groundShots.length>160)groundShots.shift();}
+ if(kind==='ground'){let lo=Math.max(0,best-.15),hi=best;for(let j=0;j<10;j++){let t=(lo+hi)/2,x=origin[0]+dir[0]*t,d=-(origin[2]+dir[2]*t);if(origin[1]+dir[1]*t>contactHeight(x,d))lo=t;else hi=t;}let x=origin[0]+dir[0]*hi,d=-(origin[2]+dir[2]*hi);end[0]=x;end[1]=contactHeight(x,d)+.035;end[2]=-d;groundShots.push({x,d,road:course?.driftPad||Math.abs(x-center(d))<5.9,angle:Math.random()*6.283});if(groundShots.length>160)groundShots.shift();}
 
  if(kind==='body'){let {q,r}=obj,n=q.doll.points[index];for(let k=0;k<3;k++)n.vel[k]+=dir[k]*Math.min(12,J*n.inv);bloodSpray(q,index,15,dir,false,true);if(!r.debris&&!r.dead){r.health=Math.max(0,r.health-45);r.stun=.7;r.vx+=dir[0]*1.2;if(r.health<=0){creditDown(r,results.self);eject(r,Math.sign(dir[0])||1);r.dead=true;knockouts++;noticeText(r.name+' SHOT OFF BIKE!')}}}
  else {if(kind==='fragment'){wakePile(obj);let mass=Math.max(1,obj.mass||10);obj.vx+=dir[0]*J/mass;obj.vy+=dir[1]*J/mass;obj.vz+=dir[2]*J/mass;if(index){let mount=target.mount;if(mount&&mount!=='frame'&&obj.name==='frame'&&index.debris){shed(index,obj,mount,obj.rot||I);let part=index.debris.find(q=>q.name===mount);if(part){part.vx+=dir[0]*9;part.vy+=dir[1]*9+2;part.vz+=dir[2]*9;}}bikeShot(index)}}if(kind==='bike'){obj.vx+=dir[0]*5.2;obj.speed=Math.max(0,obj.speed-dir[2]*5.2);obj.frontOmega=obj.speed/.43;obj.rearOmega=obj.speed/.43;obj.stun=Math.max(obj.stun||0,.85);obj.leanV=(obj.leanV||0)+dir[0]*1.8;
@@ -22237,8 +22364,8 @@ window.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase();if(mode==='editor'){editorKeys(e,k);return}
  if(/^[1-5]$/.test(k)&&course?.physicsTest&&mode==='race'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();testSpawn(Number(k));return}
  if(k==='p'&&course?.physicsTest&&mode==='race'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();toggleDebug();return}
- if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.171 · AO '+(aoOn?'ON':'OFF');return}
- if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.171 · SHADOWS '+(shadow?'ON':'OFF');return}
+ if(k==='o'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){aoOn=!aoOn;document.getElementById('gameVersion').textContent='v0.3.211 · AO '+(aoOn?'ON':'OFF');return}
+ if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){shadow=shadow?null:availableShadow;document.getElementById('gameVersion').textContent='v0.3.211 · SHADOWS '+(shadow?'ON':'OFF');return}
  if(k==='f'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return;
  if(k==='e'&&!e.repeat){openEditor();return}if(accepted.includes(k)){e.preventDefault();keyDown(k)}});function releaseKey(k){keys.delete(k);if(k==='j'||k==='k')endStrike(k==='j'?-1:1)}
 window.addEventListener('keyup',e=>releaseKey(e.key.toLowerCase()));window.addEventListener('blur',clearInputs);
