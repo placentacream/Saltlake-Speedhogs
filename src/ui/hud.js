@@ -53,7 +53,9 @@ function updateHud() {
     label.style.display = 'block';
     label.textContent = race.p.body.hangSide > 0 ? 'A / ←  PULL LEFT' : 'D / →  PULL RIGHT';
   }
-  $('speed').innerHTML = Math.round(Math.hypot(race.p.speed, race.p.side) * 3.6) + '<span>KM/H</span>';
+  const vertical = race.p.wallContact || race.p.wallAir ? race.p.vy : 0;
+  $('speed').innerHTML =
+    Math.round(Math.hypot(race.p.speed, race.p.side, vertical) * 3.6) + '<span>KM/H</span>';
   $('rank').textContent = track.course?.openGround ? '∞' : rank();
   $('distance').textContent = track.course?.openGround
     ? Math.round(Math.hypot(race.p.x, race.p.d)) + ' m from start'

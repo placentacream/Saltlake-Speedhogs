@@ -20,6 +20,8 @@ Races and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Bac
 
 The bike, car, rider and controls are the same as in a race. On the bike, **Shift** accelerates, **A / D** steer, **S** brakes and **N** gives you nitro. In the air, use **W / S** for pitch and **A / D** to spin. Countersteer to slow a rotation. **Space** shifts your weight back at speed or lets you vault a car. There is no stationary hop. Landings use the same suspension, damage and crash rules as the road.
 
+The outer walls curve up to vertical lips. Ride straight at a wall for vertical air, or approach at an angle to travel along the lip. If you clear the lip by 10 m horizontally, you get a push back towards the centre of the park.
+
 The park measures distance, airtime and rotation from the vehicle’s motion. Completed turns count in each direction. Your best jump distance is stored in this browser. There are no rivals, finish line or timer to beat.
 
 ## Riders and vehicles
