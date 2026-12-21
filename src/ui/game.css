@@ -207,6 +207,9 @@ canvas {
   gap: 8px;
   z-index: 2;
 }
+.actions #physicsRide {
+  border-color: #ffbf52;
+}
 .actions button {
   background: #0c1825a0;
   border: 1px solid #ffffff40;
@@ -289,6 +292,7 @@ button {
     pointer-events: none;
     top: calc(var(--top) + 51px);
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 4px;
   }
   .actions button,
@@ -1254,10 +1258,18 @@ body.award-open #aimMark {
   }
 }
 @media (pointer: coarse) and (orientation: portrait), (max-width: 650px) and (orientation: portrait) {
+  /* The race buttons take two rows on a narrow phone. */
+  #physicsDebug,
+  #testSpawns:not([hidden]) {
+    top: calc(var(--top) + 132px);
+  }
+  #physicsDebug:not([hidden]) ~ #testSpawns:not([hidden]) {
+    top: calc(var(--top) + 245px);
+  }
   #physicsDebug:not([hidden]) ~ #hud .prompt {
-    top: calc(var(--top) + 252px);
+    top: calc(var(--top) + 292px);
   }
   body:has(#testSpawns:not([hidden])) #physicsDebug[hidden] ~ #hud .prompt {
-    top: calc(var(--top) + 145px);
+    top: calc(var(--top) + 185px);
   }
 }

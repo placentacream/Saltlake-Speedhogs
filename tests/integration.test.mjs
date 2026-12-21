@@ -82,7 +82,7 @@ test('the garage saves a rider and keeps the chosen vehicle when leaving the liv
   assertClean();
 });
 
-test('test spawns, debug instruments, both physics options, gamepad and drift pad remain accessible', async (t) => {
+test('test spawns, debug instruments, weapon keys, both physics options, gamepad and drift pad remain accessible', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     width: 720,
@@ -96,14 +96,17 @@ test('test spawns, debug instruments, both physics options, gamepad and drift pa
   assert.equal(await page.locator('#physicsDebug').isVisible(), true);
   await page.keyboard.press('p');
   assert.equal(await page.locator('#physicsDebug').isVisible(), false);
-  for (const key of ['1', '2', '3', '4']) await page.keyboard.press(key);
+  for (const key of ['6', '7', '8', '9']) await page.keyboard.press(key);
   const counts = () => page.evaluate(() => [playtest.race.traffic.length, playtest.race.rivals.length]);
   assert.deepEqual(await counts(), [2, 2]);
-  await page.keyboard.press('5');
+  await page.keyboard.press('0');
   assert.deepEqual(await counts(), [0, 0]);
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('physicsAB').click());
   assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), true);
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics A · Original');
+  await page.evaluate(() => document.getElementById('physicsRide').click());
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
   await page.evaluate(() => document.getElementById('toTitle').click());
   assert.equal(await page.locator('#testSpawns').isVisible(), false);
   await page.evaluate(() => menuTest.launch('pad'));
@@ -128,7 +131,7 @@ test('test spawns, debug instruments, both physics options, gamepad and drift pa
     ];
   });
   assert.ok(pad[0] > 3);
-  assert.deepEqual(pad.slice(1), ['Drift Pad', false, 0]);
+  assert.deepEqual(pad.slice(1), ['Drift Pad', true, 0]);
   assertClean();
 });
 

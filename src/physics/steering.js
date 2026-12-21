@@ -5,6 +5,8 @@ import { pathAt } from '../world/path.js';
 import { center, slope } from '../world/terrain.js';
 import { tyreTrack } from '../render/tracks.js';
 import { eject } from './ejection.js';
+import { equipNumber } from '../race/controller.js';
+import { changingSeat } from '../race/walking.js';
 import { noticeText } from '../ui/hud.js';
 import { BIKE_MASS, WHEELBASE } from './suspension.js';
 
@@ -28,12 +30,31 @@ function spill(r, side, force) {
     if (Math.abs(r.d - race.p.d) < 5) noticeText(r.name + ' SPUN OUT');
   }
 }
-const physicsAB = $('physicsAB');
+const physicsAB = $('physicsAB'),
+  physicsRide = $('physicsRide');
 function togglePhysicsAB() {
-  race.legacyPhysics = !race.legacyPhysics;
-  physicsAB.textContent = race.legacyPhysics ? 'Physics A · Original' : 'Physics B · Current';
+  if (race.p) {
+    race.p.tyreSound = 0;
+    race.p.rearFlex = undefined;
+  }
+  for (const r of [race.p, ...(race.rivals || [])]) if (r) r.relaxF = r.relaxR = r.forkRate = 0;
+  // Carve is the default. The v0.3.243 handling (1) is only used by the tests.
+  race.physicsVariant = race.physicsVariant === 2 ? 0 : 2;
+  race.legacyPhysics = race.physicsVariant === 0;
+  physicsAB.textContent = race.legacyPhysics ? 'Physics A · Original' : 'Physics C · Carve';
+  physicsRide.textContent = race.legacyPhysics ? 'PHYSICS A' : 'PHYSICS C';
+  physicsRide.setAttribute('aria-label', physicsRide.textContent + ' — switch physics');
 }
 physicsAB.addEventListener('click', togglePhysicsAB);
+physicsRide.addEventListener('click', (e) => {
+  togglePhysicsAB();
+  e.currentTarget.blur();
+});
+$('grenadeBtn').onclick = (e) => {
+  e.stopPropagation();
+  if (race.mode === 'race' && !race.driven && !race.foot?.fall && !changingSeat()) equipNumber(4);
+  e.currentTarget.blur();
+};
 function ride(dt, input, grip, brake) {
   steerBike(race.p, dt, input, grip, brake, true);
 }
@@ -335,6 +356,8 @@ function legacy_steerBike(p, dt, input, grip, brake, player) {
 }
 function steerBike(p, dt, input, grip, brake, player) {
   if (race.legacyPhysics && player) return legacy_steerBike(p, dt, input, grip, brake, player);
+  // Carve slows the turn-in at speed and lets the rear tyre load up gradually.
+  const carve = player && race.physicsVariant === 2;
   p.breakaway = Math.max(0, (p.breakaway || 0) - dt * (p.breakaway > 0.85 ? 0.5 : 1.9));
   p.impactLoad = (p.impactLoad || 0) * Math.exp(-dt * 6);
 
@@ -374,7 +397,11 @@ function steerBike(p, dt, input, grip, brake, player) {
   let leanAccel = 9.81 * Math.tan(clamp(rollDemand, -0.97, 0.97));
   p.bar +=
     (input - p.bar) *
-    (1 - Math.exp(-dt * (input === 0 ? 30 : input * p.bar < 0 ? 25 + 10 * fast : 14 + 12 * fast)));
+    (1 -
+      Math.exp(
+        -dt *
+          (input === 0 ? 30 : input * p.bar < 0 ? 25 + (carve ? 5 : 10) * fast : 14 + (carve ? 5 : 12) * fast)
+      ));
   input = p.bar;
   let steerLimit = Math.atan((1.6 * 14) / (v * v + 32)) + (0.105 * v * v) / (v * v + 270);
   // Correct slip angle under load while allowing the tyres to saturate.
@@ -386,7 +413,8 @@ function steerBike(p, dt, input, grip, brake, player) {
   if (!raw) input = clamp(-1.45 * w + 0.22 * u, -0.48, 0.48);
   let steering = input * steerLimit;
   if (blend) {
-    let targetYaw = p.bar * Math.min(1.55, lerp(28, 52, fast) / Math.max(7, v));
+    let targetYaw =
+      p.bar * Math.min(1.55, (lerp(28, 52, fast) * (carve ? 1 - 0.38 * fast : 1)) / Math.max(7, v));
     let geometry = Math.atan2(1.6 * targetYaw, v);
     let slipDemand = ((0.054 + 0.025 * fast) * leanAccel) / 13;
     let feedback = (0.12 + 0.09 * fast) * (targetYaw - w) + 0.009 * u;
@@ -443,7 +471,8 @@ function steerBike(p, dt, input, grip, brake, player) {
     let camber = -Math.sin(p.lean) * blend;
     F = clamp(F + front * 0.27 * camber, -front, front);
     R = clamp(
-      (rear * Math.tanh((27 - 20.5 * fast) * b) * (brake ? 0.61 : 1)) / (1 + 0.003 * Math.abs(p.tireSlip)) +
+      (rear * Math.tanh((27 - (carve ? 23 : 20.5) * fast) * b) * (brake ? 0.61 : 1)) /
+        (1 + 0.003 * Math.abs(p.tireSlip)) +
         rear * 0.3 * camber,
       -rear,
       rear
@@ -507,11 +536,30 @@ function steerBike(p, dt, input, grip, brake, player) {
   const drift = p.grounded ? Math.max(p.breakaway, catchWeight ? 0 : p.slide, free) : 0;
   F *= 1 - 0.87 * p.breakaway;
   if (!catchWeight) R *= 1 - 0.26 * saturation * driveUse;
-  if (player)
+  if (player) {
+    let squeal = 0;
+    if (carve) {
+      const lateral = ur * ur;
+      const strength =
+        p.grounded && p.rearLoad > 0
+          ? ((0.74 * lateral) / (lateral + 10)) * clamp(p.rearLoad / 700, 0, 1)
+          : 0;
+      squeal = p.tyreSound = lerp(
+        p.tyreSound || 0,
+        strength,
+        1 - Math.exp(-dt * (strength > (p.tyreSound || 0) ? 25 : 14))
+      );
+    }
     tyreTrack(
       dt,
-      Math.max(brake && Math.abs(p.speed) > 9 ? 0.36 : 0, drift, catchWeight * clamp(rearSlip / 7, 0, 1))
+      Math.max(
+        brake && Math.abs(p.speed) > 9 ? 0.36 : 0,
+        drift,
+        catchWeight * clamp(rearSlip / 7, 0, 1),
+        squeal
+      )
     );
+  }
   // Sliding friction falls with slip. Rear grip recovers as drive force falls.
   const loose = clamp((1 - grip) / 0.28, 0, 1);
   const scrub = free * (0.72 + 0.08 * loose);
@@ -532,14 +580,25 @@ function steerBike(p, dt, input, grip, brake, player) {
     clamp((motion - 4) / 5, 0, 1) *
     clamp(v / 5, 0, 1) *
     (p.grounded && !catchWeight ? 1 : 0);
-  R = lerp(R, rearCapacity * Math.tanh(12 * b) * 0.84, coast);
+  const coasting = lerp(R, rearCapacity * Math.tanh(12 * b) * 0.84, coast);
+  if (carve && p.grounded && p.rearLoad > 0 && rearCapacity > 0 && !catchWeight) {
+    // The rear tyre carcass takes about 0.6 m of travel to follow a change in demand.
+    const demand = R / rearCapacity,
+      decay = Math.exp((-dt * (Math.abs(v) + 6)) / 0.6);
+    p.rearFlex = demand + ((p.rearFlex ?? demand) - demand) * decay;
+    R = lerp(coasting, rearCapacity * p.rearFlex, fast);
+  } else {
+    p.rearFlex = undefined;
+    R = coasting;
+  }
   const frontSide = F * lerp(1, Math.cos(p.steer), Math.max(edge, reverseLock));
   let lat = frontSide + R;
   if (p.grounded) {
     w += dt * ((0.83 * frontSide - 0.77 * R) / 0.58 - 0.42 * w * contact * (1 - 0.83 * free * powered));
     if (race.leanMode && raw) {
       let authority = clamp((p.frontLoad + p.rearLoad) / 2403, 0, 1) * (1 - drift * 0.99) * (1 - catchWeight);
-      let yawGoal = p.bar * Math.min(1.55, lerp(28, 52, fast) / Math.max(7, v));
+      let yawGoal =
+        p.bar * Math.min(1.55, (lerp(28, 52, fast) * (carve ? 1 - 0.38 * fast : 1)) / Math.max(7, v));
       w += dt * authority * clamp((yawGoal - w) * lerp(18, 30, fast), -17, 17);
     }
     if (motion < 4 && !catchWeight)

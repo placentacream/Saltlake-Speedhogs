@@ -119,19 +119,22 @@
       </div>
     </div>
     <div id="testSpawns" role="group" aria-label="Test vehicles" hidden>
-      <button data-spawn="1"><span class="shortcut">1 · </span>Moving rider</button>
-      <button data-spawn="2"><span class="shortcut">2 · </span>Moving car</button>
-      <button data-spawn="3"><span class="shortcut">3 · </span>Parked car</button>
-      <button data-spawn="4"><span class="shortcut">4 · </span>Stopped rider</button>
-      <button data-spawn="5"><span class="shortcut">5 · </span>Clear spawns</button>
+      <button data-spawn="1"><span class="shortcut">6 · </span>Moving rider</button>
+      <button data-spawn="2"><span class="shortcut">7 · </span>Moving car</button>
+      <button data-spawn="3"><span class="shortcut">8 · </span>Parked car</button>
+      <button data-spawn="4"><span class="shortcut">9 · </span>Stopped rider</button>
+      <button data-spawn="5"><span class="shortcut">0 · </span>Clear spawns</button>
     </div>
     <div class="actions">
       <button id="debugToggle" hidden aria-pressed="true" title="Toggle physics diagnostics (P)">
         DEBUG ON
       </button>
 
-      <button id="editRace">EDIT<span class="shortcut"> [E]</span></button
+      <button id="grenadeBtn" title="Equip grenades · Left click to throw · Q quick throw">
+        GRENADE<span class="shortcut"> [5]</span></button
+      ><button id="editRace">EDIT<span class="shortcut"> [E]</span></button
       ><button id="handling" title="Switch steering (H)">LEAN</button
+      ><button id="physicsRide" title="Switch Physics A/C" aria-label="Switch Physics A/C">PHYSICS C</button
       ><button id="resetRoad" title="Return to the road (+3 seconds)">
         RESET<span class="shortcut"> TO ROAD [R]</span></button
       ><button id="pause" aria-label="Pause race">PAUSE</button>
@@ -219,27 +222,27 @@
                 fill="var(--paper)"
               />
             </svg>
-            <span>Start race</span><i></i>
+            <span>Start race</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" id="freeMenu">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 20H17V9Q13 19 2 20Z" fill="currentColor" stroke="none" />
               <path d="M4 15Q12 14 13 5M10 8l3-4 3 3M20 4v6m-3-3h6" stroke-width="2" />
             </svg>
-            <span>Free mode</span><i></i>
+            <span>Free mode</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" data-go="garage">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 21V8l9-5 9 5v13H3ZM7 21V11h10v10M7 14h10M7 17h10" stroke-width="2" />
             </svg>
-            <span>Garage</span><i></i>
+            <span>Garage</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" id="editMenu">
             <svg viewBox="0 0 24 24">
               <path d="M4 5h5M4 12h5M4 19h5M2 5h.2M2 12h.2M2 19h.2" stroke-width="2.5" />
               <path fill="currentColor" stroke="none" d="M9 19l1-5L19 3l4 3-9 12zM20 2l1-1 4 3-1 1z" />
             </svg>
-            <span>Course editor</span><i></i>
+            <span>Course editor</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" data-go="controls">
             <svg viewBox="0 0 24 24">
@@ -247,7 +250,7 @@
                 d="M7 5c-2.9 0-4 3-5 8s-.6 7 1.6 7c1.6 0 4.5-4 4.5-4h7.8s3 4 4.6 4c2.1 0 2.5-2 1.5-7s-2.1-8-5-8zM5.5 10.5h5M8 8v5m7-2h.3m2.5-2h.3"
               />
             </svg>
-            <span>Controls</span><i></i>
+            <span>Controls</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" data-go="options">
             <svg viewBox="0 0 24 24">
@@ -256,7 +259,7 @@
               />
               <circle cx="12" cy="12" r="3.5" />
             </svg>
-            <span>Options</span><i></i>
+            <span>Options</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
         </nav>
       </div>
@@ -308,7 +311,8 @@
             </button>
           </div>
           <div class="race-links">
-            <button data-route="physics">Physics Test</button><button data-route="pad">Drift Pad</button
+            <button data-route="long">100 km Straight</button
+            ><button data-route="physics">Physics Test</button><button data-route="pad">Drift Pad</button
             ><button id="courseGarage">Garage</button>
           </div>
           <div class="race-tips">
@@ -347,7 +351,7 @@
         <button id="restartRace" hidden>Restart race</button>
         <button id="pauseControls">Controls</button>
         <button id="toTitle">Main menu</button>
-        <button id="physicsAB">Physics B · Current</button>
+        <button id="physicsAB">Physics C · Carve</button>
       </section>
     </div>
     <div id="studio" hidden>

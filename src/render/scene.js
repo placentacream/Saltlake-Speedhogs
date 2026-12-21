@@ -17,7 +17,7 @@ import {
   ust,
   uvp,
 } from './context.js';
-import { graphics, race, track } from '../state.js';
+import { blastSites, graphics, race, track } from '../state.js';
 import { I, PI, clamp, lerp, model, mul, ortho, perspective, view } from '../math.js';
 import { ball, clipFor, cube, draw, outside, rock, rod } from './mesh.js';
 import { pathPoint, routeView } from '../world/path.js';
@@ -26,7 +26,10 @@ import { road, scenery } from '../world/scenery.js';
 import { silverbacks } from '../race/passengers.js';
 import { drawLoose, inDebrisRange } from '../physics/wrecks.js';
 import { bike } from './bike.js';
-import { instanceExt } from './batching.js';
+import { flushParts, instanceExt } from './batching.js';
+import { cutScene, drawBlastSites } from './craters.js';
+import { drawVapor, plume } from './vapor.js';
+import { drawGrenades } from '../race/grenades.js';
 import { car, carHeight } from './car.js';
 import { drawHauler, haulers } from '../race/haulage.js';
 import { renderAwards } from './podium.js';
@@ -136,7 +139,8 @@ function render(dt, shot) {
   const matrix = mul(projection, view(eye, target));
   graphics.gunMatrix = matrix;
   graphics.gunEye = eye;
-  if (race.p.gun) {
+  const aiming = race.p.gun || race.p.grenade;
+  if (aiming) {
     if (race.foot && !race.driven && race.foot.controllerSight) {
       const gap = race.foot.view - (race.foot.cameraView ?? race.foot.view);
       const yaw = Math.atan2(Math.sin(gap), Math.cos(gap));
@@ -150,8 +154,8 @@ function render(dt, shot) {
     }
     updateSight();
   }
-  aimMark.style.display =
-    race.p.gun && race.mode === 'race' && !race.wreck && !changingSeat() ? 'block' : 'none';
+  aimMark.style.borderColor = race.p.grenade ? '#ffb634' : 'white';
+  aimMark.style.display = aiming && race.mode === 'race' && !race.wreck && !changingSeat() ? 'block' : 'none';
   if (graphics.shadow) {
     const shadowBegin = performance.now();
     let focus = [x + dir * 23, baseY, -d - forward * 23],
@@ -219,16 +223,28 @@ function render(dt, shot) {
   gl.uniform3fv(ue, pathPoint(eye));
   gl.uniform4f(uAO, race.p.x, -race.p.d, 0, 0);
   updateBikeAO();
+  cutScene(1);
   if (race.park) drawPark(vp, eye, race.p);
   else if (!track.course?.city) road(d, reverseView);
   graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
   try {
     scenery(d, reverseView);
+    // Vehicles queued with the scenery must not have crater holes cut in them.
+    if (blastSites.length) flushParts();
+    cutScene(0);
     drawTraffic(150, 320);
   } finally {
     graphics.batchCity = false;
   }
-  if (track.course?.city) road(d, reverseView);
+  if (blastSites.length) flushParts();
+  if (track.course?.city) {
+    cutScene(1);
+    road(d, reverseView);
+    if (blastSites.length) flushParts();
+    cutScene(0);
+  }
+  drawBlastSites();
+  drawGrenades();
   drawFires();
   if (race.p.gun && !race.wreck && !changingSeat() && playerBody() && !playerBody().doll.points[11].island) {
     let a = playerBody().doll.points[11].pos,
@@ -265,15 +281,16 @@ function render(dt, shot) {
         let smoke = v.blast === 'smoke',
           age = 1 - v.life / v.max,
           sz = v.size * (0.6 + age * 2);
-        puff(
-          I,
-          smoke ? '514b45' : age < 0.25 ? 'fff0a0' : age < 0.6 ? 'ff9a28' : 'b83b12',
+        plume(
           v.x,
           v.y,
           v.z,
-          sz,
-          sz,
-          sz
+          1.34 * sz,
+          1.54 * sz,
+          age,
+          smoke ? 0.28 * (1 - age) ** 3 : 1.22 * (1 - age) ** 2,
+          0.85 * (1 - age * age),
+          v.max * 38
         );
         continue;
       }
@@ -288,6 +305,7 @@ function render(dt, shot) {
       );
     }
   });
+  drawVapor(vp);
   drawJungleMist(vp, eye, d);
   if (graphics.passStats) graphics.passStats.mainMs = performance.now() - mainBegin;
 }
@@ -406,7 +424,8 @@ export function raceCamera(dt) {
     baseY = race.foot.y;
     // Blend back to the bike along the shortest arc when mounting.
     const orbit = race.foot.frontView && !race.foot.mounting ? PI : 0;
-    race.foot.orbit = race.p.gun ? 0 : lerp(race.foot.orbit || 0, orbit, 1 - Math.exp(-dt * 9));
+    race.foot.orbit =
+      race.p.gun || race.p.grenade ? 0 : lerp(race.foot.orbit || 0, orbit, 1 - Math.exp(-dt * 9));
     // Camera trails character yaw; controller sight leads the camera during turns.
     const viewTarget = race.foot.view + race.foot.orbit;
     if (!Number.isFinite(race.foot.cameraView)) race.foot.cameraView = race.p.camera;

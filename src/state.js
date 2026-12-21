@@ -1,5 +1,7 @@
 // Mutable values shared across the simulation, renderer and editor.
 const cleanupDistance = 500;
+// Craters live here because the height sampler can run while modules load.
+const blastSites = [];
 const graphics = {
   skinEnabled: false,
   aoOn: true,
@@ -77,6 +79,8 @@ const race = {
   lastTime: 0,
   sound: true,
   legacyPhysics: false,
+  // 0 is the original handling, 1 the v0.3.243 handling and 2 Carve.
+  physicsVariant: 2,
   leanMode: true,
   nextEntry: 1,
   driven: null,
@@ -95,4 +99,4 @@ const controller = {
   padGas: 0,
   padImpact: 0,
 };
-export { cleanupDistance, controller, graphics, race, studioState, telemetry, track, workshop };
+export { blastSites, cleanupDistance, controller, graphics, race, studioState, telemetry, track, workshop };

@@ -94,7 +94,7 @@ function diagFrame(t, raw, steps, phys, renderMs, inputMs, hudMs, total, passes)
     : null;
   const row = {
     motion,
-    physicsMode: race.legacyPhysics ? 'A' : 'B',
+    physicsMode: ['A', 'B', 'C'][race.physicsVariant],
     passes,
     wreckParts,
     wreckSleeping,

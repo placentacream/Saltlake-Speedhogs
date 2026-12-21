@@ -152,6 +152,7 @@ body:not([data-park]) #parkHud,
   [data-park] .actions {
     bottom: auto;
     top: calc(var(--top) + 47px);
+    left: calc(var(--left) + 84px); /* leave room for the speed */
     right: var(--right);
   }
   /* Leave the condition meters with the shared touch controls. */

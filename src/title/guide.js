@@ -40,8 +40,11 @@ const keyboard = {
   fight: [
     ['J or left click', 'Strike left'],
     ['K or right click', 'Strike right'],
-    ['M', 'Cycle melee weapon'],
-    ['G', 'Draw or holster pistol'],
+    ['1 / 2', 'Fists / Machete'],
+    ['3 / 4', 'Spiked bat / Pistol'],
+    ['5', 'Equip grenades'],
+    ['Left click / Q', 'Throw selected / Quick grenade'],
+    ['M / G', 'Cycle melee / Toggle pistol'],
     ['Aim and click', 'Fire'],
     'Hold a strike and release to charge it. Weapons work on the bike and on foot. Dodge red helicopter targeting marks.',
   ],

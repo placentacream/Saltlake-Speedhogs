@@ -446,14 +446,30 @@ function bikeImpactRaw(x, y, z, j, nx, ny, nz) {
   race.p.lost ??= {};
   let pieces;
   for (let [name, cx, cy, cz, mass, limit] of [
-    ['frontguard', 0, 0.74, -0.82, 1.8, 1800],
+    ['plate', 0, 0.76, 1.1, 0.6, 680],
+    ['lamp', 0, 0.97, -0.78, 0.95, 990],
+    ['shield', 0.39, 0.44, 0.58, 0.65, 820],
+    ['coverL', -0.244, 0.77, 0.14, 1.15, 1340],
+    ['coverR', 0.244, 0.77, 0.14, 1.15, 1340],
+    ['signalL', -0.26, 0.92, 0.87, 0.2, 620],
+    ['signalR', 0.26, 0.92, 0.87, 0.2, 620],
+    ['pegL', -0.35, 0.47, 0.23, 0.55, 1650],
+    ['pegR', 0.35, 0.47, 0.23, 0.55, 1650],
+    ['tank', 0, 0.93, -0.26, 11, Infinity],
+    ['seat', 0, 0.92, 0.48, 4, Infinity],
+    ['frontguard', 0, 0.74, -0.82, 1.8, 1550],
     ['nose', 0, 1, -0.68, 3, 2550],
     ['tail', 0, 0.9, 0.9, 1, 1450],
     ['rearguard', 0, 0.71, 0.78, 2, 2050],
     ['exhaust', 0.31, 0.39, 0.57, 5, 2900],
   ]) {
     if (race.p.lost[name]) continue;
-    let load = j * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / 0.45);
+    let load = j * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / 0.31);
+    if (load > 115) {
+      const damage = (race.p.crush ??= {});
+      damage[name + 'Dent'] = Math.min(1, (damage[name + 'Dent'] || 0) + ((load - 115) / 1350) ** 1.4);
+      damage[name + 'Side'] = Math.sign(x - cx) || Math.sign(-nx) || 1;
+    }
     race.p.mountWork[name] = (race.p.mountWork[name] || 0) + load * load;
     if (race.p.mountWork[name] < limit * limit) continue;
     if (!pieces) {

@@ -10,7 +10,8 @@ import { cancelStrike, changingSeat, syncWalkCamera, toggleBike, toggleWalkCamer
 import { bunnyPoop, bunnySelected } from './simulation.js';
 import { playerHeadlights } from '../render/sky.js';
 import { fireGun } from './weapons.js';
-import { keyboardHeld, padHeld } from './controller.js';
+import { equipNumber, keyboardHeld, padHeld } from './controller.js';
+import { tossGrenade } from './grenades.js';
 import { editorKeys, openEditor } from '../editor/studio.js';
 
 const availableShadow = graphics.shadow;
@@ -79,6 +80,7 @@ function keyDown(k) {
     }
     if (race.foot && (k === 'm' || k === 'g')) cancelStrike();
     if (k === 'n' && race.mode === 'race' && !race.wreck && race.p.nitro > 0) race.boosting = true;
+    if (k === 'm' || k === 'g') race.p.grenade = false;
     if (k === 'g') {
       race.p.gun = !race.p.gun;
       syncPistol();
@@ -113,7 +115,7 @@ $('resetRoad').addEventListener('click', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 // A second finger can fire while the first holds Gas. Suppress the synthetic mouse shot.
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch' && race.mode === 'race' && race.p.gun) {
+  if (e.pointerType === 'touch' && race.mode === 'race' && (race.p.gun || race.p.grenade)) {
     e.preventDefault();
     fireGun(e);
   }
@@ -121,7 +123,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('mousedown', (e) => {
   if (race.mode === 'race' && (e.button === 0 || e.button === 2)) {
     e.preventDefault();
-    if (race.p.gun && e.button === 0) fireGun(e);
+    if ((race.p.gun || race.p.grenade) && e.button === 0) fireGun(e);
     else beginStrike(e.button === 0 ? -1 : 1);
   }
 });
@@ -141,22 +143,32 @@ window.addEventListener('keydown', (e) => {
     if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
     return;
   }
+  if (k === 'q' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    tossGrenade();
+    return;
+  }
   if (k === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     toggleWalkCamera();
     return;
   }
+  // 1 to 5 choose a weapon. Physics Test also spawns vehicles with 6 to 0.
+  const digit = /^(Digit|Numpad)[0-9]$/.test(e.code) ? e.code.slice(-1) : k;
   if (
-    /^[1-5]$/.test(k) &&
-    track.course?.physicsTest &&
-    race.mode === 'race' &&
-    !e.repeat &&
+    /^[0-9]$/.test(digit) &&
     !e.ctrlKey &&
     !e.metaKey &&
-    !e.altKey
+    !e.altKey &&
+    !e.target?.isContentEditable &&
+    !e.target?.matches?.('input,select,textarea')
   ) {
-    e.preventDefault();
-    testSpawn(Number(k));
-    return;
+    const slot = Number(digit) || 10;
+    if (slot <= 5 || track.course?.physicsTest) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (slot > 5) testSpawn(slot - 5);
+      else if (!race.driven && !race.foot?.fall && !race.finishRun && !changingSeat()) equipNumber(slot - 1);
+      return;
+    }
   }
   if (
     k === 'p' &&
@@ -207,7 +219,7 @@ const touchPad = document.querySelector('.touch');
 const pistolButton = touchPad.querySelector('[data-k="g"]');
 function syncPistol() {
   controller.triggerArmed = false;
-  if (race.p.gun && race.foot) race.foot.frontView = false;
+  if ((race.p.gun || race.p.grenade) && race.foot) race.foot.frontView = false;
   syncWalkCamera();
   pistolButton.setAttribute('aria-pressed', String(!!race.p.gun));
 }

@@ -1,11 +1,15 @@
 import { City } from '../world/city.js';
-import { graphics, race, track } from '../state.js';
-import { I, PI, clamp } from '../math.js';
+import { blastSites, graphics, race, track } from '../state.js';
+import { contactHeight } from '../physics/suspension.js';
+import { blastSurface, craterEdge, scar } from '../physics/craters.js';
+import { brokenSlab } from '../render/craters.js';
+import { clearVapor, plume } from '../render/vapor.js';
+import { I, PI, clamp, model } from '../math.js';
 import { flame, part, sphereMesh } from '../render/mesh.js';
 import { center, hill, rand } from '../world/terrain.js';
 import { scorchMarks } from '../world/scenery.js';
 import { eject } from '../physics/ejection.js';
-import { breakPanel, loose } from '../physics/bodywork.js';
+import { breakPanel, loose, scatter } from '../physics/bodywork.js';
 import { carFrame, carHeight, fittings } from '../render/car.js';
 import { audio, impactBuffers, impactGain, noiseBuffer } from './sound.js';
 import { haulers, truckKick } from './haulage.js';
@@ -38,6 +42,7 @@ function explosionAudio(x, z) {
 // World coordinates use negative Z along the road. Apply one impulse per blast,
 // independent of frame rate. A ragdoll receives the same kick at every joint.
 function blastWave(x, y, z, radius, source) {
+  const crater = scar(x, y, -z, radius);
   function wave(X, Y, Z, reach = 0) {
     const dx = X - x,
       dz = Z - z,
@@ -128,6 +133,46 @@ function blastWave(x, y, z, radius, source) {
   if (track.course?.city) City.blast(wave, source);
   const near = wave(race.p.worldX ?? race.p.x, race.p.alt + 1, -race.p.d, radius * 0.55);
   if (near) race.crash = Math.max(race.crash, 0.45 * near.power);
+  if (crater) throwRubble(crater, x, y, z);
+}
+// Throw slabs of whatever the blast broke: road, footpath, soil or masonry.
+function throwRubble(crater, x, y, z) {
+  const wall = track.course?.city && City.solidWall(x, -z, y, crater.size * 0.6);
+  if (crater.radius < 0.45 && !wall) return;
+  for (let j = 0; j < 16; j++) {
+    const theta = crater.phase + ((j + Math.random() * 0.65) * Math.PI) / 8,
+      dx = Math.cos(theta),
+      dd = Math.sin(theta);
+    const masonry = wall && (j % 3 === 0 || crater.radius < 0.45);
+    const reach = masonry
+      ? 0
+      : crater.radius * craterEdge(theta, crater.phase) * (0.38 + 0.54 * Math.random());
+    const X = x + dx * reach,
+      D = -z + dd * reach;
+    const size =
+      (j % 3 === 0 ? 0.51 + 0.31 * Math.random() : 0.19 + 0.26 * Math.random()) *
+      Math.min(1.15, crater.size / 4);
+    const Y = masonry ? y + Math.random() * 0.7 : contactHeight(X, D, crater.base) + size * 0.5 + 0.14;
+    const material = blastSurface(X, D);
+    const col = masonry ? '9a9fa5' : material === 4 ? '484c52' : material === 5 ? '85898e' : '686c71';
+    const thick = size * (0.27 + 0.26 * Math.random()),
+      wide = size * (0.58 + 0.29 * Math.random());
+    const mass = 110 * size * wide * thick;
+    const speed = ((5.2 + Math.random() * 6.6) * Math.sqrt(crater.size / 4)) / (1 + 0.035 * mass);
+    const lift = speed * (0.53 + Math.random() * 0.55);
+    const spin = () => (Math.random() - 0.5) * 19;
+    const g = brokenSlab((j + Math.floor(crater.phase * 7)) % 18);
+    scatter(
+      [{ g, col, m: model(X, Y, -D, size, thick, wide, theta) }],
+      null,
+      [dx * speed, lift, -dd * speed],
+      [spin(), spin(), spin()],
+      mass
+    );
+    const chunk = loose.debris[loose.debris.length - 1];
+    chunk.bounce = 0.24 + Math.random() * 0.14;
+    chunk.blastChunk = true;
+  }
 }
 
 // A tapered, curling flame with a bright base and a wind-blown tip.
@@ -173,11 +218,22 @@ function detonate(t) {
       breakPanel(t, i, b);
     }
   }
-  blastWave(x, y, z, air ? 19 : 14, t);
+  blastWave(x, y, z, t.grenade ? 12 : air ? 19 : 14, t);
   if (Math.abs(t.d - playerDistance()) > 175) return;
   explosionAudio(x, z);
-  const scale = air ? 1.4 : 1;
-  fires.push({ t, start: race.elapsed, duration: air ? 16 : 10, scale, x, y, z });
+  const scale = t.grenade ? 0.87 : air ? 1.4 : 1;
+  // A crater already shows the scorched ground, so skip the flat scorch mark.
+  const cratered = blastSites.some((b) => b.x === x && b.d === -z && b.radius > 0);
+  fires.push({
+    t,
+    start: race.elapsed,
+    marked: !!t.grenade || cratered,
+    duration: t.grenade ? 1.3 : air ? 16 : 10,
+    scale,
+    x,
+    y,
+    z,
+  });
   if (fires.length > 14) fires.shift();
   for (let i = 0; i < 48; i++) {
     const theta = Math.random() * 2 * PI,
@@ -199,7 +255,7 @@ function detonate(t) {
       blast: spark ? null : 'fire',
     });
   }
-  if (Math.abs(t.d - playerDistance()) < 38)
+  if (Math.abs(t.d - playerDistance()) < 38 && !t.grenade)
     noticeText(air ? 'HELICOPTER EXPLODED' : t.cruiser ? 'PATROL CAR EXPLODED' : 'CAR EXPLODED');
 }
 
@@ -262,6 +318,7 @@ function drawFires(...a) {
   return profilePass((graphics.shadowPass ? 'shadow.' : 'main.') + 'fires', drawFiresRaw, ...a);
 }
 function drawFiresRaw() {
+  clearVapor();
   for (const f of fires) {
     const { t, scale } = f,
       age = race.elapsed - f.start;
@@ -272,7 +329,7 @@ function drawFiresRaw() {
     }
     if (age < 0.36) {
       const flash = scale * (1 - age / 0.36) ** 0.6;
-      puff(I, 'fff0a2', f.x, f.y, f.z, 3.6 * flash, 3.3 * flash, 3.6 * flash);
+      plume(f.x, f.y, f.z, 4 * flash, 3.8 * flash, age / 0.36, 1, 0.96, 2.2);
     }
     // Follow the wreck as it bounces. Offset the flame tongues so the fire
     // surrounds the hull and stays visible even when the camera is behind it.
@@ -319,15 +376,16 @@ function drawFiresRaw() {
       const rise = (age * 0.28 + rand(i + 8)) % 1;
       if (rise > age * 0.28) continue;
       const size = scale * (0.52 + rise * 0.9) * Math.min(1, (1 - rise) * 5) * fade;
-      puff(
-        I,
-        i % 2 ? '423d3c' : '595555',
+      plume(
         dx + rise * 2,
         y + scale * (2 + rise * 6),
         dz,
-        size,
-        size * 1.3,
-        size
+        size * 1.68,
+        size * 2,
+        rise,
+        0.58 * (1 - rise) ** 4,
+        0.84 * (1 - rise) * fade,
+        i * 5.35
       );
     }
   }

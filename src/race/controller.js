@@ -4,6 +4,7 @@ import { clamp } from '../math.js';
 import { controller, race, telemetry, track } from '../state.js';
 import { noticeText } from '../ui/hud.js';
 import { togglePhysicsAB } from '../physics/steering.js';
+import { tossGrenade } from './grenades.js';
 import { cancelStrike, changingSeat } from './walking.js';
 import { togglePause } from './session.js';
 import { fireGun, mouseAim, setAim } from './weapons.js';
@@ -99,14 +100,14 @@ function controllerFeedback(gp, dt) {
 
 let wheelOpen = false,
   wheelChoice = 0;
-const wheelNames = ['FISTS', 'MACHETE', 'SPIKED BAT', 'PISTOL'];
+const wheelNames = ['FISTS', 'MACHETE', 'SPIKED BAT', 'PISTOL', 'GRENADES'];
 const weaponWheel = document.createElement('div');
 weaponWheel.style.cssText =
   'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:280px;height:280px;border-radius:50%;background:#111d;border:2px solid #aaa;z-index:10001;pointer-events:none;color:white;font:bold 14px system-ui;text-align:center;box-shadow:0 0 40px #0008';
 const wheelLabels = wheelNames.map((name, i) => {
   const el = document.createElement('div');
   el.textContent = name;
-  const a = (i * Math.PI) / 2;
+  const a = (i * 2 * Math.PI) / wheelNames.length;
   el.style.cssText = `position:absolute;left:${50 + 33 * Math.sin(a)}%;top:${50 - 33 * Math.cos(a)}%;transform:translate(-50%,-50%);padding:10px;border-radius:8px;white-space:nowrap`;
   weaponWheel.append(el);
   return el;
@@ -117,13 +118,23 @@ wheelHint.style.cssText =
 wheelHint.textContent = 'SELECT WEAPON';
 weaponWheel.append(wheelHint);
 document.body.append(weaponWheel);
+// 0 fists, 1 machete, 2 spiked bat, 3 pistol, 4 grenades.
+function equipNumber(slot) {
+  if (race.foot) cancelStrike();
+  race.p.grenade = slot === 4;
+  race.p.gun = slot === 3;
+  race.p.machete = slot === 1;
+  race.p.bat = slot === 2;
+  syncPistol();
+  noticeText(wheelNames[slot]);
+}
 function updateWeaponWheel(held, x, y, commit = true) {
   if (held && !wheelOpen) {
-    wheelChoice = race.p.gun ? 3 : race.p.bat ? 2 : race.p.machete ? 1 : 0;
+    wheelChoice = race.p.grenade ? 4 : race.p.gun ? 3 : race.p.bat ? 2 : race.p.machete ? 1 : 0;
     wheelOpen = true;
   }
   if (held) {
-    if (Math.hypot(x, y) > 0.35) wheelChoice = (Math.round(Math.atan2(x, -y) / (Math.PI / 2)) + 4) % 4;
+    if (Math.hypot(x, y) > 0.35) wheelChoice = (Math.round(Math.atan2(x, -y) / ((2 * Math.PI) / 5)) + 5) % 5;
     weaponWheel.style.display = 'block';
     wheelLabels.forEach((el, i) => {
       el.style.background = i === wheelChoice ? '#f3b64b' : 'transparent';
@@ -132,14 +143,7 @@ function updateWeaponWheel(held, x, y, commit = true) {
   } else if (wheelOpen) {
     wheelOpen = false;
     weaponWheel.style.display = 'none';
-    if (commit) {
-      if (race.foot) cancelStrike();
-      race.p.gun = wheelChoice === 3;
-      race.p.machete = wheelChoice === 1;
-      race.p.bat = wheelChoice === 2;
-      syncPistol();
-      noticeText(wheelNames[wheelChoice]);
-    }
+    if (commit) equipNumber(wheelChoice);
   }
 }
 let lastDirection = null,
@@ -165,6 +169,7 @@ function pollController(dt) {
     controller.padSteer =
     controller.padGas =
       0;
+  const aimed = race.p?.gun || race.p?.grenade;
   if (gp) {
     const b = (i) => !!gp.buttons[i]?.pressed,
       val = (i) => gp.buttons[i]?.value || 0;
@@ -214,11 +219,11 @@ function pollController(dt) {
         hideCursor();
         if (!wheelOpen && race.foot && !race.driven && !changingSeat()) {
           controller.padWalkLook = ax;
-          if (race.p.gun && (ax || ay)) {
+          if (aimed && (ax || ay)) {
             race.foot.controllerSight = true;
             mouseAim[1] = clamp(mouseAim[1] + ay * dt, 0, 1);
           }
-        } else if (!wheelOpen && race.p.gun && (ax || ay)) {
+        } else if (!wheelOpen && aimed && (ax || ay)) {
           const r = canvas.getBoundingClientRect();
           setAim({
             clientX: r.left + r.width * clamp(mouseAim[0] + ax * dt, 0, 1),
@@ -226,18 +231,19 @@ function pollController(dt) {
           });
         }
       }
+      if (racing && b(12) && edge(2)) tossGrenade();
       if (edge(8)) togglePhysicsAB();
       lastDirection = direction;
       if (racing && edge(9)) togglePause();
       if (racing && race.mode === 'race') {
         controller.padSteer = axis(0) || Number(b(15)) - Number(b(14));
         const rt = val(7),
-          armedBike = race.p.gun && !race.foot && !race.driven;
-        if (!race.p.gun || wheelOpen) controller.triggerArmed = false;
+          armedBike = aimed && !race.foot && !race.driven;
+        if (!aimed || wheelOpen) controller.triggerArmed = false;
         else if (rt < 0.08) controller.triggerArmed = true;
         controller.padGas = armedBike
           ? clamp(-axis(1), 0, 1)
-          : race.p.gun && !race.driven
+          : aimed && !race.driven
             ? 0
             : rt > 0.08
               ? rt
@@ -257,19 +263,19 @@ function pollController(dt) {
         }
         if (b(4)) wanted.add(' ');
         if (b(5)) wanted.add('n');
-        if (!wheelOpen && b(2) && !race.p.gun) wanted.add('j');
+        if (!wheelOpen && b(2) && !aimed) wanted.add('j');
         if (!wheelOpen && b(1) && !backHeld) wanted.add('k');
         if (edge(3)) (keyDown('f'), releaseKey('f'));
         if (edge(10)) (keyDown('r'), releaseKey('r'));
-        if (!wheelOpen && edge(11) && !race.p.gun) {
+        if (!wheelOpen && edge(11) && !aimed) {
           keyDown('g');
           releaseKey('g');
         }
-        if (!wheelOpen && race.p.gun && !race.driven && controller.triggerArmed && rt > 0.18) {
-          {
-            const r = canvas.getBoundingClientRect();
-            fireGun({ clientX: r.left + r.width * mouseAim[0], clientY: r.top + r.height * mouseAim[1] });
-          }
+        if (!wheelOpen && aimed && !race.driven && controller.triggerArmed && rt > 0.18) {
+          const r = canvas.getBoundingClientRect();
+          // One grenade for each pull of the trigger.
+          if (race.p.grenade) controller.triggerArmed = false;
+          fireGun({ clientX: r.left + r.width * mouseAim[0], clientY: r.top + r.height * mouseAim[1] });
         }
       }
     }
@@ -301,4 +307,4 @@ function pollController(dt) {
     }
 }
 
-export { keyboardHeld, padHeld, padIndex, pollController };
+export { equipNumber, keyboardHeld, padHeld, padIndex, pollController };

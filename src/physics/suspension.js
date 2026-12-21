@@ -1,6 +1,7 @@
 import { City } from '../world/city.js';
 import { PI, clamp, lerp } from '../math.js';
-import { race, track } from '../state.js';
+import { blastSites, race, track } from '../state.js';
+import { groundCut } from './craters.js';
 import {
   cableRampHeight,
   center,
@@ -241,6 +242,10 @@ function edgeHeight(row, d, i, x) {
   return (row.heights[i] ??= roadSurface(d, x));
 }
 function contactHeight(x, d, y, solidRamp = false) {
+  const h = unbrokenGround(x, d, y, solidRamp);
+  return blastSites.length ? groundCut(x, d, h) : h;
+}
+function unbrokenGround(x, d, y, solidRamp = false) {
   if (track.course?.heightAt) return track.course.heightAt(x, d);
   if (track.course?.openGround) return 0;
   const ramp = cableRampHeight(d, x, solidRamp ? null : y);
@@ -709,6 +714,8 @@ function dynamics(r, dt, oldD, oldSpeed, player = false) {
 }
 
 function resetHeading() {
+  race.p.tyreSound = 0;
+  race.p.relaxF = race.p.relaxR = race.p.forkRate = 0;
   race.p.lastRailContact = -Infinity;
   race.p.settle = race.p.rebound = 0;
   race.p.cornerLoad = 0;
@@ -768,5 +775,6 @@ export {
   flipPivot,
   resetHeading,
   tireDrive,
+  unbrokenGround,
   wheelSuspension,
 };

@@ -69,7 +69,7 @@ function fragmentShapeRaw(q) {
       for (let k = 0; k < 14; k++)
         add(Math.cos((k * PI) / 7) * (1 - r / size[0]), 0, Math.sin((k * PI) / 7) * (1 - r / size[0]), r);
       add(0, 0, 0, r);
-    } else if (a.g === cube) {
+    } else if (a.g === cube || a.g.shard || a.g.moto) {
       let r = Math.min(...size) * 0.5;
       let axes = size.map((d) =>
         d <= 2 * r + 0.001 ? [0] : d > 0.62 ? [-0.5 + r / d, 0, 0.5 - r / d] : [-0.5 + r / d, 0.5 - r / d]

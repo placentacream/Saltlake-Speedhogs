@@ -1,6 +1,7 @@
 import { elevation, incline } from './profiles.js';
 import { gl } from '../render/context.js';
-import { cleanupDistance, graphics, race, track } from '../state.js';
+import { blastSites, cleanupDistance, graphics, race, track } from '../state.js';
+import { breachWall } from '../physics/craters.js';
 import { I, PI, clamp, cross, dot, lerp, model, mul, norm } from '../math.js';
 import {
   ball,
@@ -365,6 +366,9 @@ const City = (() => {
   // Resolve the nearest face of the expanded building footprint, including
   // the ends exposed to the cross streets. The gaps between blocks stay open.
   function wall(x, d, y, radius, bike) {
+    return blastSites.length ? breachWall(x, d, y, radius, bike) : solidWall(x, d, y, radius, bike);
+  }
+  function solidWall(x, d, y, radius, bike) {
     if (Math.abs(x) < lip - radius || Math.abs(x) > 30.5 + radius) return;
     y -= elevation(d);
     const side = Math.sign(x),
@@ -2573,6 +2577,7 @@ const City = (() => {
     platform,
     deck,
     wall,
+    solidWall,
     roadside,
     bikeSurface,
     rivalJump,

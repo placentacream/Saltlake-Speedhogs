@@ -518,3 +518,55 @@ body:has(#riderLab[open]) #game {
     transform: translateX(calc(146vw + 62vh)) skew(-22deg);
   }
 }
+
+/* The logo is one picture, held in a box of the original shape. */
+@media (min-aspect-ratio: 1001/1000) {
+  #logo {
+    aspect-ratio: 912/330;
+    position: relative;
+  }
+
+  #logo svg {
+    position: absolute;
+    left: 3%;
+    width: 88%;
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
+
+/* Pixel creepers grow over alternating corners of the menu buttons. */
+#choices .pick .creeper {
+  position: absolute;
+  pointer-events: none;
+  transform: none;
+  width: 1.7em;
+  height: 1.2em;
+  right: -0.22em;
+  bottom: -0.11em;
+  background: var(--sprig) center/contain no-repeat;
+}
+
+#choices .pick.active .creeper {
+  right: calc(-5% - 0.22em);
+}
+
+#choices .pick:nth-child(even) .creeper {
+  right: auto;
+  left: -0.23em;
+  top: -0.09em;
+  transform: rotate(180deg);
+}
+
+#choices .pick.active:nth-child(even) .creeper {
+  left: calc(-2% - 0.23em);
+}
+
+#choices .pick:nth-child(3n) .creeper {
+  width: 1.12em;
+  height: 0.82em;
+}
+
+#choices {
+  --sprig: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2034%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20d%3D%22M2%2030h11v-3h12v-4h9v-6h5V8h4V1%22%20fill%3D%22none%22%20stroke%3D%22%2310151a%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M2%2029h11v-3h12v-4h9v-6h5V7h4V1%22%20fill%3D%22none%22%20stroke%3D%22%23739332%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20fill%3D%22%230d1c12%22%20d%3D%22M25%2024h-9v-3h-4v-6h9v3h4zm6-3h6v3h7v6H34v-3h-3zM38%2015h-6v-3h-3V4h6v3h3z%22%2F%3E%3Cpath%20fill%3D%22%2349862c%22%20d%3D%22M23%2022h-6v-3h-3v-2h6v3h3zm10%201h3v3h6v2h-7v-2h-2zm3-10h-3v-3h-2V6h3v3h2z%22%2F%3E%3Cpath%20fill%3D%22%23b4d441%22%20d%3D%22M14%2017h6v2h-6zm21%208h6v2h-6zM31%206h2v4h-2z%22%2F%3E%3Cpath%20fill%3D%22%23171424%22%20d%3D%22M6%2027h4v4H6zm6%205h3v2h-3zM40%2015h3v4h-3z%22%2F%3E%3C%2Fsvg%3E');
+}

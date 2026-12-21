@@ -32,6 +32,16 @@ const physicsTest = {
   rails: false,
   items: [],
 };
+const longStraight = {
+  name: 'The Long Straight',
+  distance: 100000,
+  curves: 0,
+  hills: 0,
+  crowd: false,
+  cars: false,
+  rails: false,
+  items: [],
+};
 const driftPad = {
   name: 'Drift Pad',
   openGround: true,
@@ -84,6 +94,7 @@ export function selectCourse(id) {
   if (id === 'hills') return installCourse(originalCourse);
   if (id === 'emerald') return installCourse(emerald);
   if (id === 'physics') return installCourse(physicsTest);
+  if (id === 'long') return installCourse(longStraight);
   if (id === 'pad') return installCourse(driftPad);
   if (id === 'free') return installCourse(airpark);
   if (id === 'custom' && edition) return installCourse(edition.course);

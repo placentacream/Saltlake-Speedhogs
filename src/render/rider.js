@@ -1312,6 +1312,59 @@ function handShape(side, closed) {
   handShapes.set(key, g);
   return g;
 }
+// Hold the rider's gloves to the bars while the bike is being drawn.
+let heldBars = null;
+function drawGrippedRider(bike, front) {
+  const prior = heldBars;
+  heldBars = { bike, front, frames: {} };
+  try {
+    dollDraw(bike.body);
+  } finally {
+    heldBars = prior;
+  }
+}
+function fitGrips(body, pose) {
+  const { bike, front: F, frames } = heldBars;
+  if (bike.body !== body || body.preview || bike.debris) return;
+  const scale = kit.height / 100;
+  for (const side of [-1, 1]) {
+    const i = side < 0 ? 5 : 11,
+      hand = body.doll.points[i];
+    if (
+      !hand.pin ||
+      hand.island ||
+      hand.release ||
+      body.separated?.[i - 1] != null ||
+      bike.swing?.side === side ||
+      bike.chargeSide === side ||
+      (side === 1 && (bike.gun || bike.bat || bike.machete))
+    )
+      continue;
+    const lateral = [F[0], F[1], F[2]],
+      up = [F[4], F[5], F[6]],
+      back = [F[8], F[9], F[10]];
+    const grip = lateral.map((v, k) => F[12 + k] + side * 0.364 * v + 0.835 * up[k] + 0.375 * back[k]);
+    const bar = norm(lateral.map((v, k) => v + ((side * 0.052) / 0.168) * back[k]));
+    const aft = cross(bar, up);
+    const arm = pose[i - 1].map((v, k) => v - grip[k]),
+      tilt = clamp(Math.atan2(dot(arm, up), dot(arm, aft)), -0.25, 0.52);
+    const wrist = aft.map((v, k) => v * Math.cos(tilt) + up[k] * Math.sin(tilt)),
+      normal = cross(wrist, bar);
+    const origin = grip.map((v, k) => v + 0.084 * wrist[k] + 0.014 * normal[k]);
+    origin[1] = pose[0][1] + (origin[1] - pose[0][1]) / scale;
+    pose[i] = origin;
+    frames[i] = new Float32Array([
+      ...normal.map((v) => v * side),
+      0,
+      ...wrist,
+      0,
+      ...bar.map((v) => v * side),
+      0,
+      ...origin,
+      1,
+    ]);
+  }
+}
 function hands03(P, skin, ride, cuffs = true) {
   for (const s of [-1, 1]) {
     const i = s < 0 ? 5 : 11,
@@ -1322,10 +1375,14 @@ function hands03(P, skin, ride, cuffs = true) {
     if (Math.hypot(...Z) < 0.06) Z = cross(Math.abs(Y[1]) < 0.9 ? [0, 1, 0] : [0, 0, 1], Y);
     Z = norm(Z);
     const X = cross(Y, Z);
-    const H = mul(
+    let H = mul(
       new Float32Array([...X, 0, ...Y, 0, ...Z, 0, ...p, 1]),
       model(0, 0, 0, 1, 1, 1, ride ? 0 : s * 0.56)
     );
+    if (heldBars?.frames[i]) {
+      H = heldBars.frames[i];
+      ride = true;
+    }
     if (cuffs) {
       part(cyl, H, '382520', 0, 0.023, 0, 0.079, 0.057, 0.082);
       part(cyl, H, 'ad743a', 0, 0.004, 0, 0.08, 0.011, 0.083);
@@ -1537,6 +1594,7 @@ function dollDrawRaw(q) {
   let { points, color, coat } = q.doll,
     P = points.map((n) => n.pos);
   if (q.doll.player) {
+    if (heldBars) fitGrips(q, P);
     drawBiker(q, P);
     drawBloodMarks(q, P);
     return;
@@ -1617,4 +1675,4 @@ function dollDrawRaw(q) {
   drawBloodMarks(q, P);
 }
 
-export { dollDraw, drawBiker, drawLabBoot, fit57, hairStep, hands03, headAxes, tailor };
+export { dollDraw, drawBiker, drawGrippedRider, drawLabBoot, fit57, hairStep, hands03, headAxes, tailor };
