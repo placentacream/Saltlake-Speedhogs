@@ -1,3 +1,4 @@
+import { unfold, wallContact, recoverOvershoot } from '../park/perimeter.js';
 import { observeJump } from '../park/mode.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
@@ -123,6 +124,7 @@ function update(dt) {
       shiftTarget,
       1 - Math.exp(-dt * (airborne ? 10 : race.p.lifting ? 23 : 8))
     );
+    if (race.park) unfold(race.p);
     let oldD = race.p.d,
       oldSpeed = race.p.speed,
       drive = gas
@@ -170,7 +172,8 @@ function update(dt) {
       ? 0
       : clamp(((race.p.frontOmega + race.p.rearOmega - omega) * WHEEL_INERTIA) / 134, -0.027, 0.027);
     ride(dt, steer * combatControl(race.p, steer), traction, brake);
-    if (!race.wreck) dynamics(race.p, dt, oldD, oldSpeed, true);
+    if (!race.wreck && !(race.park && wallContact(race.p, dt, eject)))
+      dynamics(race.p, dt, oldD, oldSpeed, true);
     if (!track.course?.openGround && !race.wreck && Math.abs(race.p.x) > 165) returnToRoad();
     if (
       race.p.grounded &&
@@ -331,12 +334,7 @@ function update(dt) {
       else race.driven.recovery = 0;
     }
   }
-  const bounds = track.course?.bounds;
-  if (
-    bounds &&
-    (race.p.x < bounds.left || race.p.x > bounds.right || race.p.d < bounds.near || race.p.d > bounds.far)
-  )
-    return returnToRoad();
+  if (race.park && !race.wreck && (!race.foot || race.driven)) recoverOvershoot(race.p, race.driven);
   if (race.park) observeJump(dt);
   recordCrossings(dt, previous);
   if (race.finishRun) {

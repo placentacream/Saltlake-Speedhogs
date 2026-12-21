@@ -1,3 +1,4 @@
+import { drawPerimeter, radial } from './perimeter.js';
 import { cross, norm, PI } from '../math.js';
 import {
   bowls,
@@ -137,6 +138,7 @@ export function makePark(upload) {
           const X = x + a * cell,
             D = d + b * cell,
             k = (j + b) * columns + i + a;
+          if (radial(X + 1, D + 1)) continue;
           const l = heights[k],
             r = heights[k + 1],
             f = heights[k + 1 + columns],
@@ -259,26 +261,8 @@ export function makePark(upload) {
     lightTower(side * 38, moonshot.lip, 51);
     for (const d of [162, 310, 410, 586, 670]) lightTower(side * 227, d, 47);
     for (const d of [310, 412, 550]) lightTower(side * 31, d, 26);
-    for (let d = -64; d < 752; d += 32) {
-      const x = side * 255;
-      box(x, 19, d, 1, 4, 32, Math.abs(d) % 64 === 0 ? teal : orange);
-      box(x, 21, d, 1.15, 0.36, 32, white);
-      for (let i = 0; i < 4; i++) {
-        const D = d - 12 + 8 * i;
-        box(x + side * 5, 24, D, 7, 6, 7.8, navy);
-        box(x + side * 8, 29, D, 9, 4, 7.8, steel);
-        box(x + side * 9, 31.2, D, 10, 0.48, 7.8, side > 0 ? orange : teal);
-      }
-      flush(x, 25, d, 25);
-    }
   }
-  for (const d of [edge.near, edge.far]) {
-    for (let x = -240; x < 256; x += 32) {
-      box(x, 19, d, 32, 4, 1, Math.abs(x - 16) % 64 === 0 ? teal : orange);
-      box(x, 21, d, 32, 0.4, 1.1, white);
-    }
-    flush(0, 20, d, 269);
-  }
+  drawPerimeter(quad, flush);
   // Bright metal edges make the bowls and quarterpipes readable from above.
   for (const [cx, cd, rx, rd] of bowls) {
     function rim(i) {

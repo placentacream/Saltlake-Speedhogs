@@ -1,8 +1,8 @@
 // Airpark coordinates use the same metres as a race (world z = -d).
 // Every feature is part of one continuous, rideable concrete surface.
 import { clamp } from '../math.js';
-
-export const edge = { left: -256, right: 256, near: -80, far: 752 };
+import { edge, radial, wallHeight } from './perimeter.js';
+export { edge };
 // Open-ground courses use full grip and omit race timing and traffic.
 export const airpark = {
   bounds: edge,
@@ -61,8 +61,7 @@ const smooth = (n) => {
 
 function surface(x, d) {
   const m = moonshot;
-  const wall = Math.min(x - edge.left, edge.right - x, d - edge.near, edge.far - d);
-  let h = 18 * unit(1 - wall / 26) ** 2;
+  let h = 0;
   if (d >= m.start && d <= m.end && Math.abs(x) < m.halfWidth + m.shoulder) {
     const u = d < m.lip ? (d - m.start) / (m.lip - m.start) : (m.end - d) / (m.end - m.lip);
     h = m.height * u * u * (1 - smooth((Math.abs(x) - m.halfWidth) / m.shoulder));
@@ -88,7 +87,7 @@ function surface(x, d) {
   return h;
 }
 
-// The renderer uses exactly these triangles. Lazy construction keeps the park
+// The interior uses exactly these triangles. Lazy construction keeps the park
 // out of the opening, the races and the editor's startup path.
 export const cell = 2;
 export const columns = 1 + (edge.right - edge.left) / cell;
@@ -104,6 +103,8 @@ export function parkHeights() {
   return heights;
 }
 export function parkHeight(x, d) {
+  const r = radial(x, d);
+  if (r) return wallHeight(r);
   const a = parkHeights();
   const u = clamp((x - edge.left) / cell, 0, columns - 1);
   const v = clamp((d - edge.near) / cell, 0, rows - 1);

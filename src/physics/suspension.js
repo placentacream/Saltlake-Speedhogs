@@ -29,7 +29,7 @@ const BIKE_MASS = 245,
   WHEELBASE = 1.6;
 
 function legacy_tireDrive(r, dt, drive, brake, traction, resistance) {
-  let incline = r === race.p ? gradient(race.p) : grade(r.d),
+  let incline = r.wallContact ? 0 : r === race.p ? gradient(race.p) : grade(r.d),
     metric = r === race.p ? 1 : Math.hypot(1, incline, slope(r.d)),
     v = r.speed * metric,
     fo = r.frontOmega,
@@ -108,7 +108,7 @@ function legacy_tireDrive(r, dt, drive, brake, traction, resistance) {
 function tireDrive(r, dt, drive, brake, traction, resistance) {
   if (race.legacyPhysics && r === race.p && drive >= 0 && r.speed >= 0)
     return legacy_tireDrive(r, dt, drive, brake, traction, resistance);
-  let incline = r === race.p ? gradient(race.p) : grade(r.d),
+  let incline = r.wallContact ? 0 : r === race.p ? gradient(race.p) : grade(r.d),
     metric = r === race.p ? 1 : Math.hypot(1, incline, slope(r.d)),
     v = r.speed * metric,
     fo = r.frontOmega,
@@ -330,6 +330,7 @@ function legacy_sprungBike(r, dt) {
     sp = Math.sin(r.pitch),
     cp = Math.cos(r.pitch);
   function support(arm, prev, preload) {
+    if (r.wallAir) return { force: 0, travel: -0.105, rate: 0 };
     arm += arm > 0 ? -0.2 * (r.crush?.fork || 0) : 0.16 * (r.crush?.swingarm || 0);
     let reach = arm * cp + (r === race.p ? 0.94 * sp : 0);
     let x = r.worldX + reach * sin,
@@ -363,7 +364,13 @@ function legacy_sprungBike(r, dt) {
   r.rearTravel = b.travel;
   r.patchF = f.instant ?? r.frontLoad;
   r.patchR = b.instant ?? r.rearLoad;
-  if (!r.grounded && r.flipActive && r.body && Math.cos(r.pitch - Math.atan(gradient(r))) < 0.45) {
+  if (
+    !r.wallAir &&
+    !r.grounded &&
+    r.flipActive &&
+    r.body &&
+    Math.cos(r.pitch - Math.atan(gradient(r))) < 0.45
+  ) {
     let head = r.body.doll.points[2].pos;
     if (load > 0 || head[1] <= contactHeight(head[0], -head[2]) + 0.21) {
       r.contactSpeed = r.speed;
@@ -463,6 +470,7 @@ function sprungBike(r, dt) {
     sp = Math.sin(r.pitch),
     cp = Math.cos(r.pitch);
   function support(arm, prev, preload) {
+    if (r.wallAir) return { force: 0, travel: -0.105, rate: 0 };
     arm += arm > 0 ? -0.2 * (r.crush?.fork || 0) : 0.16 * (r.crush?.swingarm || 0);
     let reach = arm * cp + (r === race.p ? 0.94 * sp : 0);
     let x = r.worldX + reach * sin,
@@ -522,7 +530,13 @@ function sprungBike(r, dt) {
   }
   r.patchF = f.instant ?? r.frontLoad;
   r.patchR = b.instant ?? r.rearLoad;
-  if (!r.grounded && r.flipActive && r.body && Math.cos(r.pitch - Math.atan(gradient(r))) < 0.45) {
+  if (
+    !r.wallAir &&
+    !r.grounded &&
+    r.flipActive &&
+    r.body &&
+    Math.cos(r.pitch - Math.atan(gradient(r))) < 0.45
+  ) {
     let head = r.body.doll.points[2].pos;
     if (load > 0 || head[1] <= contactHeight(head[0], -head[2]) + 0.21) {
       r.contactSpeed = r.speed;
