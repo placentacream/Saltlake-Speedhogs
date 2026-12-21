@@ -158,12 +158,12 @@
   background: #242538;
   color: white;
 }
-#bikeLab #shuffleBike {
+#bikeLab :is(#savePreset, #shuffleBike) {
   height: 42px;
   color: var(--mint);
   border: 1px solid #417579;
   background: #152f3c;
-  padding: 0 18px;
+  padding: 0 12px;
 }
 #bikeLab .model {
   flex: 1;
@@ -252,7 +252,7 @@
 }
 #bikeLab nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1.3fr 1fr 1fr 0.82fr 1fr 1.1fr;
   gap: 4px;
   flex: none;
 }
@@ -414,7 +414,7 @@
     padding: 6px 14px 0;
   }
   #bikeLab #bikePreset,
-  #bikeLab #shuffleBike {
+  #bikeLab :is(#savePreset, #shuffleBike) {
     height: 34px;
     font-size: 17px;
   }
@@ -502,7 +502,7 @@
     padding: 6px 12px 0;
   }
   #bikeLab #bikePreset,
-  #bikeLab #shuffleBike,
+  #bikeLab :is(#savePreset, #shuffleBike),
   #bikeLab nav button {
     height: 32px;
     font-size: 16px;
@@ -556,5 +556,66 @@
 @media (orientation: portrait) and (max-height: 760px) {
   #bikeLab .machine {
     height: 34dvh;
+  }
+}
+
+@media (max-width: 420px), (max-width: 800px) and (orientation: landscape) {
+  #bikeLab nav button {
+    font-size: 15px;
+  }
+}
+
+#bikeLab #presetDialog {
+  border: 1px solid #55536b;
+  background: #191a2a;
+  color: var(--white);
+  padding: 22px;
+  width: min(370px, 94vw);
+  max-height: 94dvh;
+  margin: auto;
+  font: inherit;
+}
+#presetDialog::backdrop {
+  background: #080916bf;
+}
+#bikeLab #presetForm label {
+  display: block;
+  color: #c5c8da;
+  font-size: 14px;
+  margin: 14px 0 4px;
+}
+#bikeLab #presetForm :is(select, input) {
+  width: 100%;
+  height: 42px;
+  user-select: text;
+}
+#bikeLab #presetForm div {
+  margin-top: 18px;
+  display: flex;
+  gap: 6px;
+  justify-content: end;
+}
+#bikeLab #presetForm button {
+  font-size: 14px;
+  min-height: 40px;
+}
+#bikeLab #writePreset {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 800;
+}
+#bikeLab #deletePreset {
+  margin-right: auto;
+  color: #ff938b;
+  padding: 0;
+  background: transparent;
+}
+@media (max-width: 790px), (max-height: 560px) {
+  #bikeLab .presets {
+    gap: 6px;
+  }
+  #bikeLab :is(#savePreset, #shuffleBike) {
+    padding: 0 9px;
+    font-size: 14px;
   }
 }

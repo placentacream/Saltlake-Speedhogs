@@ -353,14 +353,22 @@ function updateAudio() {
     race.driven.gear = gear;
     hz = 27 + Math.min(104, (94 * speed) / gears[gear]) + throttle * 7;
   }
+  const electric = !race.driven && race.p.build?.electric;
+  const wave = electric ? 'sine' : 'sawtooth';
+  if (osc.type !== wave) osc.type = wave;
+  if (electric) hz = 86 + Math.abs(race.p.rearOmega || 0) * 4.4;
   const idle = clamp(1 - Math.abs(race.p.speed) / 14, 0, 1);
   const pulse = 1 + idle * (0.024 * Math.sin(t * 16) + 0.018 * Math.sin(t * 28.7));
   rumble.frequency.setTargetAtTime((24 + 0.33 * (hz - 36)) * pulse, t, 0.025);
-  rumbleLevel.gain.setTargetAtTime(0.24 + 0.24 * idle + 0.16 * throttle, t, 0.04);
+  rumbleLevel.gain.setTargetAtTime(electric ? 0 : 0.24 + 0.24 * idle + 0.16 * throttle, t, 0.04);
   osc.frequency.setTargetAtTime(hz * pulse, t, 0.055);
   subMotor.frequency.setTargetAtTime(hz * 0.501, t, 0.055);
   engineFilter.frequency.setTargetAtTime(140 + hz * 2 + throttle * 430, t, 0.08);
-  gain.gain.setTargetAtTime(0.068 + 0.085 * throttle, t, 0.045);
+  gain.gain.setTargetAtTime(
+    electric ? 0.075 * throttle + 0.024 * (1 - idle) : 0.068 + 0.085 * throttle,
+    t,
+    0.045
+  );
   wind.gain.setTargetAtTime(
     Math.min(
       0.18,

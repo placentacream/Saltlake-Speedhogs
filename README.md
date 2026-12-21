@@ -28,16 +28,20 @@ The park measures distance, airtime and rotation from the vehicle’s motion. Co
 
 ## Bike builder
 
-Open **Garage → Bike builder**. Start from Redline, Night Shift, Salt King, Dust Devil or Afterburner. **Shuffle** rolls a random build. Drag the preview to turn it.
+Open **Garage → Bike builder**. Choose one of nine presets, including the Boardwalk cruiser, electric Grid Runner, Bush Ranger rally bike and Slipstream drag bike. **Shuffle** rolls a random build. Drag the preview to turn it.
 
 - **Chassis** sets the frame, fork, swingarm, size and length. Longer and heavier builds turn more slowly.
-- **Drive** sets the engine, brakes and each wheel independently. Bigger engines pull harder but add weight and reduce agility.
+- **Drive** sets the engine, brakes, final drive and each wheel independently. Short gearing gives more wheel torque. Tall gearing lets the bike reach higher speeds if the motor has enough power.
 - **Body** lets you fit or remove the tank cover, front end, seat, exhaust and guards. Any combination works, even when parts overlap.
-- **Paint** changes the body, stripe, frame and rims. Choose a swatch or use the colour picker.
+- **Kit** adds wings, windscreens, luggage, lamps and protective bars or plates. Heavier equipment affects performance.
+- **Paint** changes the body, stripe, frame and rims. Add chequers, speed stripes or lightning graphics.
+- **Detail** colours the seat, pipes, lights and forks. Pick a race number from 1 to 99 or slide to zero to remove the boards.
 
 The figures update as you edit. Power and mass are game values, including an 80 kg rider in the weight. Performance bars compare the handling settings to the stock bike at 100%. Actual acceleration depends on tyre grip and wheelspin.
 
-**Save & equip** selects the motorbike and saves one build in this browser for races and Free Mode. Close the builder to discard edits. **Use stock bike** clears the saved build.
+**+ Preset** saves a named copy in one of six slots in this browser. Load it from **My bikes** in the preset list. Select an occupied slot to replace or delete it.
+
+**Save & equip** selects the current bike for races and Free Mode. Close the builder to discard unsaved edits. **Use stock bike** restores the original bike and keeps your named presets.
 
 ## Riders and vehicles
 

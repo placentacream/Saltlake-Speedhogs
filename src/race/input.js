@@ -173,13 +173,13 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'o' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.aoOn = !graphics.aoOn;
-    document.getElementById('gameVersion').textContent = 'v0.3.243 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
+    document.getElementById('gameVersion').textContent = 'v0.3.289 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
     return;
   }
   if (k === 'v' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.shadow = graphics.shadow ? null : availableShadow;
     document.getElementById('gameVersion').textContent =
-      'v0.3.243 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
+      'v0.3.289 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
     return;
   }
   if (k === 'f' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return;
