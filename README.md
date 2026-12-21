@@ -22,6 +22,8 @@ The bike, car, rider and controls are the same as in a race. On the bike, **Shif
 
 The outer walls curve up to vertical lips. Ride straight at a wall for vertical air, or approach at an angle to travel along the lip. If you clear the lip by 10 m horizontally, you get a push back towards the centre of the park.
 
+After a crash, the bike remounts on clear, flat ground near the impact and faces back into the park. Press **R** to restart at the opening ramp.
+
 The park measures distance, airtime and rotation from the vehicle’s motion. Completed turns count in each direction. Your best jump distance is stored in this browser. There are no rivals, finish line or timer to beat.
 
 ## Bike builder

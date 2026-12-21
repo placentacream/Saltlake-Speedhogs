@@ -1,3 +1,5 @@
+import { parkSpawn, placeParkBike } from '../park/respawn.js';
+import { loose } from '../physics/bodywork.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { PI, clamp, lerp } from '../math.js';
@@ -263,11 +265,9 @@ function fallenDriver(f, dt) {
 }
 // Look behind the crash site for a clear lane. Keep the wreck in the world
 // so it can finish tumbling while the replacement returns to the race.
-function recoverSupercar(distance, penalty = 3) {
-  if (race.finishRun) return;
+function clearLane(distance) {
   const base = clamp(distance, 0, track.length - 5);
-  let spawn;
-  findLane: for (const back of [0, 7, 15, 26, 39, 56])
+  for (const back of [0, 7, 15, 26, 39, 56])
     for (const x of [0, 3.6, -3.6]) {
       const d = Math.max(0, base - back),
         X = center(d) + x;
@@ -277,10 +277,14 @@ function recoverSupercar(distance, penalty = 3) {
       if (race.rivals.some((r) => !r.dead && Math.abs(r.d - d) < 5 && Math.abs(r.x - x) < 2.3)) continue;
       if (haulers.some((q) => Math.abs(q.d - d) < 12 && Math.abs(q.X - X) < 3.4)) continue;
       if (!walkClear(X, d, hill(d))) continue;
-      spawn = { x, d };
-      break findLane;
+      return { x, d };
     }
-  const { x, d } = spawn || { x: 0, d: Math.max(0, base - 10) };
+  return { x: 0, d: Math.max(0, base - 10) };
+}
+function recoverSupercar(distance, penalty = 3) {
+  if (race.finishRun) return;
+  const park = race.park && parkSpawn(race, track.course.heightAt, loose.debris);
+  const { x, d } = park || clearLane(distance);
   if (race.driven) {
     race.driven.disabled = true;
     if (!race.driven.exploded && !race.driven.tumble) race.driven.parked = true;
@@ -292,7 +296,7 @@ function recoverSupercar(distance, penalty = 3) {
     race.p.debris = null;
     race.wreck = null;
   }
-  if (!race.foot) {
+  if (!race.foot || park) {
     race.p.x = -3.9;
     race.p.d = d;
     race.p.alt = hill(d);
@@ -300,11 +304,13 @@ function recoverSupercar(distance, penalty = 3) {
     race.p.health = 100;
     race.p.grounded = true;
     race.p.wipeout = race.p.susp = race.p.suspV = 0;
+    if (park) placeParkBike(race.p, park, -3.9);
     resetHeading();
   }
   leaveSaddle(race.p.worldX, race.p.d, race.p.alt, 1);
   race.foot.blend = 1;
   const t = parkedCar(x, d, 4, 'ffc21c');
+  if (park) Object.assign(t, { alt: 0, pitch: 0, az: park.heading });
   enterCar(t);
   graphics.camX = t.X;
   graphics.camY = hill(d - 8) + 3.5;

@@ -1,3 +1,4 @@
+import { parkSpawn, placeParkBike } from '../park/respawn.js';
 import { diag, physicsBreakdown } from './metrics.js';
 import { City } from '../world/city.js';
 import { cleanupDistance, graphics, race, track } from '../state.js';
@@ -386,6 +387,7 @@ function debrisStepProfiled(r, dt) {
     race.p.health = 100;
     if (body?.pool) body.pool.released = race.elapsed;
     race.p.debris = null;
+    const spawn = race.park && parkSpawn(race, track.course.heightAt, loose.debris);
     race.wreck = null;
     Object.assign(race.p, {
       x: clamp(race.p.x, -4.6, 4.6),
@@ -410,7 +412,9 @@ function debrisStepProfiled(r, dt) {
       fallV: 0,
       wipeout: 0,
     });
+    if (spawn) placeParkBike(race.p, spawn);
     resetHeading();
+    if (spawn) race.p.heading = race.p.camera = spawn.heading;
     race.hitCooldown = 1.7;
     noticeText('BACK ON');
   }
