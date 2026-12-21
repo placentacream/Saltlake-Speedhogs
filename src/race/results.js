@@ -272,6 +272,7 @@ function finish() {
   selectReport(mine);
   results.clock = 0;
   $('awards').scrollTop = 0;
+  $('again').focus({ preventScroll: true });
 }
 function leaveAwards() {
   if (race.mode !== 'finished') return;

@@ -65,6 +65,8 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   assert.equal(await mode(page), 'paused');
   assert.equal(await focused(page), 'start');
   await press('Tab');
+  assert.equal(await focused(page), 'restartRace');
+  await press('ArrowDown');
   assert.equal(await focused(page), 'pauseControls');
   await press('Enter');
   assert.equal(await page.locator('#controls').isVisible(), true);
@@ -75,6 +77,27 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   assert.equal(await mode(page), 'race');
   await press('r');
   assert.equal(await page.evaluate(() => playtest.race.elapsed), 3);
+  await page.evaluate(() => {
+    const { race } = playtest;
+    Object.assign(race.p, { d: 500, health: 45, nitro: 11 });
+    race.rivals[0].d = 700;
+  });
+  await press('p');
+  await press('ArrowUp');
+  assert.equal(await focused(page), 'physicsAB');
+  await press('s');
+  await press('ArrowDown');
+  assert.equal(await focused(page), 'restartRace');
+  await press('Enter');
+  assert.equal(await mode(page), 'race');
+  assert.deepEqual(await initial(), ['Hill Country', 0, 0, 0, 5, true, false]);
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const { p, rivals } = playtest.race;
+      return [p.health, p.nitro, rivals[0].d];
+    }),
+    [100, 100, 8]
+  );
   await press('p');
   await click(page, '#toTitle');
   assert.equal(await phase(page), 'static');
@@ -83,6 +106,80 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   await press('ArrowRight');
   await press('Enter');
   assert.deepEqual(await initial(), ['City Circuit', 0, 0, 0, 5, true, false]);
+  assertClean();
+});
+
+test('directions navigate from the intro through the garage, free mode and pause with a controller', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    width: 568,
+    height: 320,
+  });
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focused(page), 'freeMenu');
+  await page.evaluate(async () => {
+    await menuTest.engine();
+    const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
+    const axes = [0, 0, 0, 0];
+    Object.defineProperty(navigator, 'getGamepads', {
+      value: () => [{ index: 0, buttons, axes, connected: true }],
+    });
+    window.padPress = (button) => {
+      if (button === 'stickDown') axes[1] = 0.85;
+      else buttons[button].pressed = true;
+      for (let i = 0; i < 6; i++) playtest.pollController(1 / 60);
+      axes[1] = 0;
+      if (button !== 'stickDown') buttons[button].pressed = false;
+      playtest.pollController(1 / 60);
+    };
+  });
+  const pad = (button) => page.evaluate((button) => padPress(button), button);
+  await pad(13); // Down
+  await pad(0); // A
+  assert.equal(await focused(page), 'vehicleChoice');
+  await pad(15);
+  assert.equal(await page.locator('#vehicleChoice').inputValue(), 'car');
+  await pad('stickDown');
+  assert.equal(await focused(page), 'characterChoice');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#characterChoice').inputValue(), 'bunny');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focused(page), 'buildRider');
+  await pad(1); // B
+  await pad(12);
+  await pad(0);
+  assert.equal(await mode(page), 'race');
+  await pad(9); // Start
+  assert.equal(await focused(page), 'start');
+  assert.equal(await page.locator('#restartRace').textContent(), 'Restart jump');
+  assert.ok(await page.locator('#overlay .panel').evaluate((el) => el.scrollHeight <= el.clientHeight));
+  await pad(13);
+  await pad(13);
+  await pad(0);
+  assert.equal(await page.locator('#controls').isVisible(), true);
+  await pad(1);
+  assert.equal(await focused(page), 'pauseControls');
+  await pad(12);
+  await page.evaluate(() => {
+    playtest.race.elapsed = 10;
+  });
+  await pad(0);
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const { race } = playtest;
+      return [
+        race.mode,
+        !!race.park,
+        !!race.driven,
+        race.elapsed,
+        document.getElementById('characterChoice').value,
+      ];
+    }),
+    ['race', true, true, 0, 'bunny']
+  );
+  await pad(9);
+  await pad(1);
+  assert.equal(await mode(page), 'race');
   assertClean();
 });
 
@@ -147,7 +244,11 @@ test('racing, walking, editor cancel, section testing and race completion surviv
   assert.equal(await page.locator('#awards').isVisible(), true);
   assert.match(await page.locator('#resultCourse').textContent(), /City Circuit/);
   assert.equal(await page.locator('#rostrum #game').count(), 1);
-  await click(page, '#again');
+  assert.equal(await focused(page), 'again');
+  await press('ArrowRight');
+  assert.equal(await focused(page), 'raceMenu');
+  await press('ArrowLeft');
+  await press('Enter');
   assert.equal(await mode(page), 'race');
   assert.deepEqual(await page.evaluate(() => [playtest.race.p.d, playtest.race.p.health]), [0, 100]);
   assertClean();
@@ -182,6 +283,9 @@ test('the shipped single file works offline by touch with reduced motion', async
   await page.waitForSelector('body[data-view=play]');
   assert.equal(await page.locator('#sound').count(), 0);
   assert.equal(await page.locator('.touch .gas').isVisible(), true);
+  await tap('#pause');
+  await tap('#restartRace');
+  assert.equal(await page.locator('#overlay').isVisible(), false);
   await tap('#pause');
   await tap('#toTitle');
   assert.equal(await phase(page), 'static');

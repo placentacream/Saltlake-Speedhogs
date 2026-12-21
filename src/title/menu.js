@@ -152,7 +152,7 @@ async function launch(destination) {
   }
 }
 for (const [i, btn] of picks.entries()) {
-  btn.onpointerenter = (e) => {
+  btn.onpointermove = (e) => {
     if (e.pointerType === 'mouse' && selection !== i) {
       cue('move');
       highlight(i);
@@ -201,59 +201,75 @@ arcade.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button) cue(button.id === 'backHome' ? 'back' : button.dataset.route ? 'start' : 'select');
 });
+const directions = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+const wasd = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
+
+function activeMenu() {
+  if ($('riderLab').open) return null;
+  if (!arcade.hidden) return panel ? $(panel) : home;
+  if (!$('overlay').classList.contains('hidden')) return $('overlay');
+  if (!$('awards').hidden) return $('awards');
+  return null;
+}
+
+// Keyboard and gamepad use the same selection and activate the same buttons as touch.
+export function navigateMenu(key, menu = activeMenu()) {
+  if (!menu || busy) return;
+  const move = directions[key];
+  if (!arcade.hidden && title.skipIntro() && !move) {
+    cue('select');
+    return;
+  }
+  if (key === 'Escape') {
+    if (!arcade.hidden && panel) {
+      cue('back');
+      back();
+    } else if (menu === $('overlay') && race.mode === 'paused') $('start').click();
+    else if (menu === $('awards')) $('raceMenu').click();
+    return;
+  }
+  if (key === 'e') {
+    if (menu === home) {
+      cue('select');
+      launch('editor');
+    }
+    return;
+  }
+  const buttons =
+    menu === home ? picks : [...menu.querySelectorAll('button:enabled:not([hidden]), select:enabled')];
+  if (!arcade.hidden && panel) buttons.push($('backHome'));
+  const index = menu === home ? selection : buttons.indexOf(document.activeElement);
+  const current = buttons[index] ?? buttons[0];
+  if (current instanceof HTMLSelectElement && !['ArrowUp', 'ArrowDown'].includes(key)) {
+    // Keep up/down available to leave a garage selector.
+    const count = current.options.length;
+    current.selectedIndex = (current.selectedIndex + (move || 1) + count) % count;
+    current.dispatchEvent(new Event('change', { bubbles: true }));
+    cue('move');
+  } else if (move) {
+    const next = buttons[((index < 0 ? 0 : index + move) + buttons.length) % buttons.length];
+    cue('move');
+    next.focus();
+    if (menu === home) highlight(picks.indexOf(next));
+    if (next.dataset.tab) showGuide(next.dataset.tab);
+  } else current.click();
+}
+
 window.addEventListener(
   'keydown',
   (e) => {
-    if (
-      $('riderLab').open ||
-      (e.target.tagName === 'SELECT' && e.key !== 'Escape') ||
-      arcade.hidden ||
-      e.ctrlKey ||
-      e.metaKey ||
-      e.altKey
-    )
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const menu = activeMenu();
+    if (!menu) return;
+    const lower = e.key.toLowerCase();
+    const key = wasd[lower] || (lower === 'e' ? 'e' : e.key);
+    if (!directions[key] && !['Enter', ' ', 'Escape', 'e'].includes(key)) {
+      if (!arcade.hidden) e.stopImmediatePropagation();
       return;
+    }
     e.stopImmediatePropagation();
-    const key = e.key;
-    if (busy || (e.repeat && ['Enter', ' ', 'Escape'].includes(key))) {
-      e.preventDefault();
-      return;
-    }
-    if (key === 'Tab') return;
-    if (!['Enter', ' ', 'Escape', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'e', 'E'].includes(key))
-      return;
     e.preventDefault();
-    if (title.skipIntro()) {
-      cue('select');
-      return;
-    }
-    if (key === 'Escape') {
-      if (panel) {
-        cue('back');
-        back();
-      }
-      return;
-    }
-    if (key.toLowerCase() === 'e') {
-      if (!panel) {
-        cue('select');
-        launch('editor');
-      }
-      return;
-    }
-    const buttons = panel ? [...$(panel).querySelectorAll('button,select'), $('backHome')] : picks;
-    if (key === 'Enter' || key === ' ') {
-      const focused = document.activeElement;
-      if (panel && buttons.includes(focused)) focused.click();
-      else buttons[panel ? 0 : selection].click();
-      return;
-    }
-    const i = panel ? buttons.indexOf(document.activeElement) : selection;
-    const move = ['ArrowDown', 'ArrowRight'].includes(key) ? 1 : -1;
-    const next = buttons[(i + move + buttons.length) % buttons.length];
-    cue('move');
-    next.focus({ preventScroll: false });
-    if (next.dataset.tab) showGuide(next.dataset.tab);
+    if (!e.repeat || directions[key]) navigateMenu(key, menu);
   },
   true
 );

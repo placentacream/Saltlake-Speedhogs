@@ -32,7 +32,6 @@ const physicsAB = $('physicsAB');
 function togglePhysicsAB() {
   race.legacyPhysics = !race.legacyPhysics;
   physicsAB.textContent = race.legacyPhysics ? 'Physics A · Original' : 'Physics B · Current';
-  physicsAB.blur();
 }
 physicsAB.addEventListener('click', togglePhysicsAB);
 function ride(dt, input, grip, brake) {

@@ -193,6 +193,7 @@ function loop(t) {
     $('title').textContent = 'RESTART';
     $('desc').textContent = String(err.message || err);
     $('start').textContent = 'RESTART RACE';
+    $('restartRace').hidden = true;
     $('overlay').classList.remove('hidden');
   }
 }

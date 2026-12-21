@@ -1,4 +1,5 @@
 import { canvas } from '../render/context.js';
+import { navigateMenu } from '../title/menu.js';
 import { clamp } from '../math.js';
 import { controller, race, telemetry, track } from '../state.js';
 import { noticeText } from '../ui/hud.js';
@@ -22,11 +23,12 @@ controllerCursor.textContent = '➤';
 controllerCursor.style.cssText =
   'position:fixed;z-index:10000;pointer-events:none;color:white;font:24px sans-serif;text-shadow:0 1px 4px black;display:none;transform:rotate(-35deg)';
 document.body.append(controllerCursor);
+function hideCursor() {
+  padCursor = null;
+  controllerCursor.style.display = 'none';
+}
 window.addEventListener('mousemove', (e) => {
-  if (e.isTrusted) {
-    padCursor = null;
-    controllerCursor.style.display = 'none';
-  }
+  if (e.isTrusted) hideCursor();
 });
 let padAirVy = 0,
   padEnvelope = 0,
@@ -140,6 +142,19 @@ function updateWeaponWheel(held, x, y, commit = true) {
     }
   }
 }
+let lastDirection = null,
+  backHeld = false;
+function menuDirection(b, axis) {
+  if (b(12)) return 'ArrowUp';
+  if (b(13)) return 'ArrowDown';
+  if (b(14)) return 'ArrowLeft';
+  if (b(15)) return 'ArrowRight';
+  const x = axis(0),
+    y = axis(1);
+  if (Math.max(Math.abs(x), Math.abs(y)) < (lastDirection ? 0.3 : 0.5)) return null;
+  if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'ArrowLeft' : 'ArrowRight';
+  return y < 0 ? 'ArrowUp' : 'ArrowDown';
+}
 function pollController(dt) {
   const gp = Array.from(navigator.getGamepads?.() || []).find((g) => g && g.connected);
   const wanted = new Set();
@@ -159,6 +174,8 @@ function pollController(dt) {
     };
     if (padIndex !== gp.index) {
       padPrevious = [];
+      lastDirection = null;
+      backHeld = false;
       controller.triggerArmed = false;
       padIndex = gp.index;
     }
@@ -167,8 +184,20 @@ function pollController(dt) {
       const ax = axis(2),
         ay = axis(3);
       updateWeaponWheel(race.mode === 'race' && b(12), ax, ay, race.mode === 'race');
-      if (race.mode !== 'race') {
-        if (!padCursor && (ax || ay)) padCursor = [innerWidth / 2, innerHeight / 2];
+      const racing = race.mode === 'race';
+      const direction = menuDirection(b, axis);
+      if (!b(1)) backHeld = false;
+      if (!racing) {
+        if (edge(1) || (edge(9) && race.mode === 'paused')) {
+          backHeld = b(1);
+          hideCursor();
+          navigateMenu('Escape');
+        } else if (direction && direction !== lastDirection) {
+          hideCursor();
+          navigateMenu(direction);
+        } else if (!padCursor && !ax && !ay && edge(0)) {
+          navigateMenu('Enter');
+        } else if (!padCursor && (ax || ay)) padCursor = [innerWidth / 2, innerHeight / 2];
         if (padCursor) {
           padCursor[0] = clamp(padCursor[0] + ax * 850 * dt, 0, innerWidth - 1);
           padCursor[1] = clamp(padCursor[1] + ay * 850 * dt, 0, innerHeight - 1);
@@ -182,7 +211,7 @@ function pollController(dt) {
           }
         }
       } else {
-        controllerCursor.style.display = 'none';
+        hideCursor();
         if (!wheelOpen && race.foot && !race.driven && !changingSeat()) {
           controller.padWalkLook = ax;
           if (race.p.gun && (ax || ay)) {
@@ -198,8 +227,9 @@ function pollController(dt) {
         }
       }
       if (edge(8)) togglePhysicsAB();
-      if (edge(9) && (race.mode === 'race' || race.mode === 'paused')) togglePause();
-      if (race.mode === 'race') {
+      lastDirection = direction;
+      if (racing && edge(9)) togglePause();
+      if (racing && race.mode === 'race') {
         controller.padSteer = axis(0) || Number(b(15)) - Number(b(14));
         const rt = val(7),
           armedBike = race.p.gun && !race.foot && !race.driven;
@@ -228,7 +258,7 @@ function pollController(dt) {
         if (b(4)) wanted.add(' ');
         if (b(5)) wanted.add('n');
         if (!wheelOpen && b(2) && !race.p.gun) wanted.add('j');
-        if (!wheelOpen && b(1)) wanted.add('k');
+        if (!wheelOpen && b(1) && !backHeld) wanted.add('k');
         if (edge(3)) (keyDown('f'), releaseKey('f'));
         if (edge(10)) (keyDown('r'), releaseKey('r'));
         if (!wheelOpen && edge(11) && !race.p.gun) {
@@ -251,8 +281,7 @@ function pollController(dt) {
     padPrevious = gp.buttons.map((x) => x.pressed);
   } else {
     updateWeaponWheel(false, 0, 0, false);
-    controllerCursor.style.display = 'none';
-    padCursor = null;
+    hideCursor();
     controller.padImpact = padEnvelope = 0;
     padGrounded = null;
     padAirVy = 0;

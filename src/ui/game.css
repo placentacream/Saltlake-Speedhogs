@@ -849,7 +849,7 @@ body.award-open #aimMark {
   background: #275464;
   box-shadow: inset 0 0 0 1px #7de4df;
 }
-#awards button:focus-visible {
+#awards button:focus {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }

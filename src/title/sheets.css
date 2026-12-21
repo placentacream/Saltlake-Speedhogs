@@ -155,7 +155,7 @@
   letter-spacing: 0.03em;
 }
 #arcade .tabs button[aria-pressed='true'],
-.overlay .panel #start {
+.overlay .panel button:focus {
   color: var(--paper);
   background: var(--amber);
 }
@@ -205,7 +205,7 @@ body:has(#overlay:not(.hidden)) :is(.actions, .touch, #mountBike) {
 .overlay .panel #desc {
   margin: 0 0 1.3em;
 }
-.overlay .panel #start:hover {
+.overlay .panel button:focus:hover {
   background: #ffda5c;
 }
 .overlay .panel .eyebrow {
@@ -350,9 +350,17 @@ body:has(#overlay:not(.hidden)) :is(.actions, .touch, #mountBike) {
     padding-bottom: 8px;
   }
   .overlay .panel {
-    padding: 12px 16px;
+    padding: 8px 16px;
   }
   .overlay .panel h1 {
-    font-size: 28px;
+    font-size: 26px;
+    margin: 4px 0;
+  }
+  .overlay .panel #desc {
+    margin-bottom: 6px;
+  }
+  .overlay .panel button {
+    margin-top: 4px;
+    padding-block: 0.3em;
   }
 }

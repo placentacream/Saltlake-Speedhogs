@@ -56,7 +56,7 @@ body:has(#riderLab[open]) #game {
   touch-action: manipulation;
 }
 #arcade button:focus-visible,
-.panel button:focus-visible {
+#subscreen :is(button, select):focus {
   outline: 3px solid white;
   outline-offset: 4px;
 }

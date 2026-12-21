@@ -187,6 +187,12 @@ function togglePause() {
       ? 'Session paused'
       : Math.floor(race.p.d) + ' m / ' + track.length.toLocaleString('en-US') + ' m';
     $('start').textContent = 'Resume';
+    $('restartRace').hidden = false;
+    $('restartRace').textContent = race.park
+      ? 'Restart jump'
+      : track.course.openGround
+        ? 'Restart session'
+        : 'Restart race';
     $('overlay').classList.remove('hidden');
     $('pause').textContent = 'RESUME';
     $('start').focus();
@@ -204,6 +210,7 @@ $('start').addEventListener('click', () => {
   if (race.mode === 'paused') togglePause();
   else startRace();
 });
+$('restartRace').addEventListener('click', startRace);
 $('debugToggle').addEventListener('click', toggleDebug);
 $('pause').addEventListener('click', togglePause);
 export { fresh, keys, startRace, togglePause };

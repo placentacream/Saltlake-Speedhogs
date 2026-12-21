@@ -2,11 +2,11 @@
 
 [Play Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
 
-The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Use the arrow keys and **Enter**, the mouse or touch to browse the menu. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
+The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Navigate menus with the arrow keys or **WASD**, press **Enter** to select and **Escape** to go back. On a controller use the D-pad or left stick, **A** to select and **B** to go back. Mouse and touch also work. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
 
-Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **Physics Test** and **Drift Pad** are also available on this screen.
+Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **Physics Test** and **Drift Pad** are also available on this screen.
 
-Press **Escape** to pause, switch between the original and current physics, browse the controls or return to the menu. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
+Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also switch between the original and current physics, browse the controls or return to the menu. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
 
 ## Soundtrack
 

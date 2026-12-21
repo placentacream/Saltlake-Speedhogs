@@ -7,7 +7,7 @@ const keyboard = {
     ['Y', 'Get off or get in'],
     ['X / B', 'Strike left or right'],
     ['Start', 'Pause'],
-    'Hold D-pad up and use the right stick to change weapons. Click the left stick to reset.',
+    'In menus, move with the D-pad or left stick, select with A and go back with B. Hold D-pad up and use the right stick to change weapons. Click the left stick to reset.',
   ],
   ride: [
     ['Shift', 'Accelerate'],
