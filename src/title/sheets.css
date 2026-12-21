@@ -1,0 +1,358 @@
+#subscreen,
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overscroll-behavior: contain;
+  padding: max(18px, env(safe-area-inset-top)) 5vw max(18px, env(safe-area-inset-bottom));
+  overflow: auto;
+  touch-action: pan-y;
+  background: linear-gradient(110deg, #0b091ade, #1b0f2485);
+}
+#loading {
+  z-index: 3;
+  font: var(--display);
+  text-transform: uppercase;
+  background: #140d20e6;
+}
+#loadError {
+  position: absolute;
+  z-index: 4;
+  bottom: 16px;
+  left: 5vw;
+  max-width: 90vw;
+  background: #871d23;
+  padding: 14px;
+}
+.sheet,
+.overlay .panel {
+  width: min(90vw, 490px);
+  background: linear-gradient(135deg, #211e32fa, #131222f7);
+  padding: clamp(21px, 4vh, 44px);
+  box-shadow: 0 22px 60px #0c071aa6;
+  border: 1px solid #fff3;
+  border-top: 4px solid var(--amber);
+  flex: none;
+}
+.sheet h2,
+.overlay .panel h1 {
+  margin: 0 0 0.48em;
+  text-transform: uppercase;
+  font: var(--display);
+  font-size: clamp(40px, min(7.2vh, 8.8vw), 78px);
+  letter-spacing: -0.02em;
+}
+.sheet em,
+.overlay .panel span {
+  color: var(--amber);
+}
+#arcade #backHome {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 45px;
+  padding: 10px 25px;
+  margin-top: 13px;
+  letter-spacing: 0.06em;
+  background: #131222e6;
+  border: 1px solid #fff5;
+}
+#arcade #backHome:hover {
+  color: var(--amber);
+}
+#courses {
+  width: min(91vw, 780px);
+}
+.tracks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+#arcade .course-card {
+  background: #100e1e;
+  text-align: left;
+  border: 1px solid #ffffff3d;
+  padding: 0 0 12px;
+}
+#arcade .course-card:is(:hover, :focus) {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.course-card strong {
+  font: var(--display);
+  font-size: clamp(22px, 3.7vw, 33px);
+  margin-left: 14px;
+}
+.course-card span:not(.poster) {
+  float: right;
+  margin: 6px 14px 0 0;
+  color: var(--amber);
+  font-size: 14px;
+}
+.course-card p,
+#hint,
+.panel #desc {
+  font:
+    500 15px/1.52 system-ui,
+    sans-serif;
+  color: #d6d3e2;
+  text-transform: none;
+}
+.course-card p {
+  margin: 7px 15px 0;
+}
+.poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.06;
+  background: center center/cover;
+  margin: 0 0 16px;
+}
+.race-tips {
+  margin-top: 25px;
+  text-align: center;
+  color: #d1cddb;
+  font-size: 14px;
+}
+.race-tips b,
+#guide dt {
+  color: #ffd262;
+}
+#arcade #options button,
+.overlay .panel button,
+.tabs button {
+  display: block;
+  width: 100%;
+  border: 1px solid #ffffff29;
+  background: #ffffff07;
+  text-align: left;
+  padding: 0.62em 1em;
+  margin-top: 0.3em;
+  font: var(--display);
+  font-size: clamp(20px, 3.2vh, 28px);
+}
+#arcade #options button:hover,
+.overlay .panel button:hover {
+  background: #ffffff1a;
+}
+#arcade #options button b {
+  color: var(--amber);
+  float: right;
+}
+#arcade .tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--amber);
+}
+#arcade .tabs button {
+  padding: 0.72em 0;
+  text-align: center;
+  font-size: clamp(12px, 2vw, 16px);
+  background: #fff1;
+  letter-spacing: 0.03em;
+}
+#arcade .tabs button[aria-pressed='true'],
+.overlay .panel #start {
+  color: var(--paper);
+  background: var(--amber);
+}
+#guide {
+  display: grid;
+  grid-template-columns: auto auto;
+  font-size: clamp(14px, 2vh, 18px);
+  margin: 1.25em 0 0;
+}
+#guide dt,
+#guide dd {
+  margin: 0;
+  border-bottom: 1px solid #ffffff18;
+  padding: 0.4em 0;
+}
+#guide dd {
+  text-align: right;
+}
+#hint {
+  margin: 1em 0 0;
+  font-size: 14px;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  z-index: 6;
+  background: linear-gradient(110deg, #100e20ca, #1b10234f);
+}
+.overlay.hidden,
+body:has(#overlay:not(.hidden)) :is(.actions, .touch, #mountBike) {
+  display: none !important;
+}
+.overlay .panel {
+  overflow: auto;
+  touch-action: pan-y;
+  max-height: 100%;
+  padding: clamp(18px, 4vh, 40px);
+}
+.overlay .panel h1 {
+  margin: 0.23em 0;
+}
+.overlay .panel #desc {
+  margin: 0 0 1.3em;
+}
+.overlay .panel #start:hover {
+  background: #ffda5c;
+}
+.overlay .panel .eyebrow {
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--amber);
+}
+@media (pointer: coarse) {
+  .race-tips {
+    display: none;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .tracks {
+    grid-template-columns: 100%;
+    gap: 14px;
+  }
+  .course-card p {
+    font-size: 13px;
+  }
+  .poster {
+    height: min(14vh, 39vw);
+    margin-bottom: 10px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .sheet {
+    padding: 16px;
+  }
+  .sheet h2,
+  .overlay .panel h1 {
+    font-size: 34px;
+  }
+  .poster {
+    height: min(25vh, 14vw);
+    margin-bottom: 8px;
+  }
+  .course-card p {
+    font-size: 12px;
+  }
+  #arcade #backHome {
+    min-height: 36px;
+    margin-top: 10px;
+  }
+  #arcade #options button,
+  .overlay .panel button {
+    padding: 0.4em 0.8em;
+  }
+  .overlay .panel #desc {
+    margin-bottom: 0.6em;
+  }
+}
+#cityArt {
+  background-image: url('./city.webp');
+}
+#hillArt {
+  background-image: url('./hill.webp');
+}
+.poster {
+  filter: brightness(1.14) saturate(1.24);
+  border-bottom: 1px solid #fff3;
+}
+
+/* A two-column guide keeps the Back action within reach on short screens. */
+@media (orientation: landscape) and (max-height: 550px) {
+  #subscreen {
+    padding-block: max(9px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-bottom));
+  }
+  #controls {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 4vw;
+    width: min(91vw, 800px);
+  }
+  #guide {
+    grid-column: 2;
+    grid-row: 1/4;
+    margin: 0;
+    align-self: center;
+  }
+  #guide dt,
+  #guide dd {
+    padding-block: clamp(3px, 1.15vh, 7px);
+  }
+  #hint {
+    margin-top: 0.7em;
+    font-size: 13px;
+  }
+  #arcade .tabs button {
+    letter-spacing: 0;
+    font-size: clamp(10px, 1.6vw, 14px);
+  }
+  .race-tips {
+    display: none;
+  }
+  #courses {
+    width: min(91vw, 780px);
+  }
+}
+@media (max-height: 610px) {
+  #subscreen {
+    padding-block: max(9px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-bottom));
+  }
+  .sheet {
+    padding: 15px;
+  }
+  #hint {
+    font-size: 13px;
+  }
+  #guide {
+    font-size: 13px;
+  }
+  #arcade #backHome {
+    margin-top: 9px;
+    min-height: 40px;
+    padding-block: 8px;
+  }
+  .sheet h2 {
+    font-size: 32px;
+  }
+  .race-tips {
+    display: none;
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  .poster {
+    height: 19vh;
+    margin-bottom: 5px;
+  }
+  #controls {
+    column-gap: 2.8vw;
+  }
+  .course-card p {
+    font-size: 11px;
+  }
+  .course-card strong {
+    font-size: 19px;
+  }
+  #arcade .course-card {
+    padding-bottom: 8px;
+  }
+  .overlay .panel {
+    padding: 12px 16px;
+  }
+  .overlay .panel h1 {
+    font-size: 28px;
+  }
+}

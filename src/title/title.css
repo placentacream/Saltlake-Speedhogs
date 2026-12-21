@@ -1,0 +1,520 @@
+@font-face {
+  font-family: Grid;
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2') format('woff2');
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: Barlow;
+  src: url('@fontsource/barlow/files/barlow-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+[hidden] {
+  display: none !important;
+}
+[data-view='menu'] #game,
+body:not([data-view='play'])
+  :is(#hud, .actions, #gameVersion, .touch, #mountBike, #physicsDebug, #testSpawns, #grindTimer, .flash) {
+  display: none !important;
+}
+body:has(#riderLab[open]) #game {
+  visibility: hidden;
+}
+#game {
+  outline: none;
+}
+#arcade,
+.overlay {
+  --amber: #ffba16;
+  --paper: #131222;
+  --ink: #fff8ea;
+  --body: 700 16px Barlow, system-ui, sans-serif;
+  --display: italic 800 clamp(20px, min(2.63vw, 4.6vh), 46px)/1 Grid, Impact, sans-serif;
+  --gutter: max(5.35vw, env(safe-area-inset-left));
+  font: var(--body);
+  color: var(--ink);
+}
+#arcade {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  /* First paint and the reduced-motion menu share a frame from tools/frames.mjs. */
+  background: #231426 url('./start.webp') 73% 50% / cover no-repeat;
+  user-select: none;
+  isolation: isolate;
+}
+#arcade button,
+.panel button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+#arcade button:focus-visible,
+.panel button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+#arcade svg:not(#logo svg) {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  stroke-width: 2;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#arcade .wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgba(12, 10, 23, 0.87), transparent 15%),
+    radial-gradient(ellipse 61% 98% at 2% 89%, #0b0b19e8 0%, #141022ad 41%, transparent 80%),
+    linear-gradient(108deg, #110e23a3, #210e2211 49%, transparent 64%);
+  pointer-events: none;
+}
+#home {
+  position: absolute;
+  left: var(--gutter);
+  inset-block: 0 3vh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(10px, 3.8vh, 62px);
+}
+#logo {
+  margin: 0 0 0 -3.3%;
+  width: min(48.6vw, 88vh);
+  line-height: 0;
+  filter: drop-shadow(0 0.62vh 0 #110c21a8) drop-shadow(0.2vh 1vh 1.65vh #0f071955);
+}
+#logo svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+#choices {
+  display: grid;
+  gap: clamp(5px, 1vh, 18px);
+  margin-left: min(1.4vw, 2.6vh);
+  transform: skewX(-10deg);
+}
+#choices .pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: clamp(235px, min(25.6vw, 46vh), 570px);
+  height: clamp(37px, 7vh, 96px);
+  padding: 0 0.82em;
+  gap: 0.56em;
+  isolation: isolate;
+  font: var(--display);
+  letter-spacing: 0.012em;
+  text-align: left;
+  outline: none;
+  transition:
+    transform 0.14s ease-out,
+    color 0.12s;
+}
+#choices .pick:before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: -1;
+  background: linear-gradient(100deg, #151323f0 40%, #1c182fe3 78%, #20182bad);
+  border: 1px solid #ffebe22c;
+  border-left: 4px solid #f8f0e35e;
+}
+#choices .pick:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(#811c18a6 0 25%, transparent 0 50%) right 0 top 0 / 0.9em 0.9em;
+  mask-image: linear-gradient(90deg, transparent 65%, black);
+  opacity: 0;
+  z-index: -1;
+}
+#choices .pick > * {
+  transform: skewX(10deg);
+}
+#choices .pick svg {
+  font-size: 0.82em;
+  opacity: 0.86;
+}
+#choices .pick.active {
+  --paper: #ffca1b;
+  color: #131120;
+  transform: translateX(4%);
+}
+#choices .pick.active:before {
+  inset: 0 -5% 0 -2%;
+  background: linear-gradient(100deg, #ffdb42, #ffc113 70%, #ff9807);
+  border: none;
+  box-shadow:
+    inset 0 2px 0 #fff095,
+    0 0.52vh 0 #cb410f,
+    0 0.9vh 1.2vh #100c1f85;
+}
+#choices .pick.active:after {
+  right: -5%;
+  opacity: 0.34;
+}
+#choices .pick.active i {
+  position: absolute;
+  right: 2.5%;
+  transform: skewX(10deg);
+  width: 0.73em;
+  height: 0.68em;
+  background: currentColor;
+  clip-path: polygon(
+    0 0,
+    30% 0,
+    61% 50%,
+    30% 100%,
+    0 100%,
+    31% 50%,
+    0 0,
+    42% 0,
+    72% 0,
+    100% 50%,
+    72% 100%,
+    42% 100%,
+    71% 50%,
+    42% 0
+  );
+}
+#choices .pick.active svg {
+  opacity: 1;
+}
+#choices .pick:focus-visible:before {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#instructions,
+.edition {
+  position: absolute;
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  left: var(--gutter);
+  display: flex;
+  align-items: center;
+  color: #f9f5ee;
+  font:
+    700 clamp(12px, 1.68vh, 22px) Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  gap: 1.9em;
+  letter-spacing: 0.085em;
+}
+#instructions span {
+  display: flex;
+  align-items: center;
+}
+#instructions kbd {
+  display: grid;
+  place-items: center;
+  padding: 0 0.38em;
+  min-width: 1.7em;
+  height: 1.7em;
+  background: #ffffff0d;
+  border-radius: 0.25em;
+  border: 1.5px solid #fff9;
+  box-shadow: 0 1px 0 #fff7;
+  color: #fff;
+  font:
+    700 0.95em Barlow,
+    sans-serif;
+  letter-spacing: 0.04em;
+  margin-right: 0.3em;
+}
+#instructions kbd:last-child {
+  margin-right: 0.72em;
+}
+#instructions span:first-child kbd {
+  font-family: system-ui;
+}
+.edition {
+  left: auto;
+  right: max(3.2vw, env(safe-area-inset-right));
+  font-size: clamp(11px, 1.55vh, 18px);
+  gap: 0.66em;
+  color: #e4d9ddcc;
+}
+.edition i {
+  display: block;
+  width: 2.6em;
+  height: 0.78em;
+  transform: skewX(-24deg);
+  background: linear-gradient(
+    90deg,
+    #ef3922 29%,
+    transparent 29% 35.5%,
+    #ff790e 35.5% 64.5%,
+    transparent 64.5% 71%,
+    #ffc614 71%
+  );
+}
+@media (max-aspect-ratio: 1/1) {
+  #arcade {
+    background-image: url('./portrait.webp');
+    background-position: 57% center;
+  }
+  #home {
+    inset: 0;
+    justify-content: space-between;
+    align-items: center;
+    padding: max(2.7vh, env(safe-area-inset-top)) 0 max(7vh, env(safe-area-inset-bottom));
+  }
+  #logo {
+    width: min(86vw, 48vh);
+    margin: 0;
+  }
+  #choices {
+    margin-left: 0;
+    gap: 0.76vh;
+  }
+  #choices .pick {
+    height: min(6.6vh, 13.1vw);
+    font-size: min(3.35vh, 6.4vw);
+    padding-inline: 0.76em;
+    width: min(67vw, 36vh);
+  }
+  #choices .pick.active {
+    transform: translateX(0);
+  }
+  #arcade .wash {
+    background: linear-gradient(0deg, #0a091bf7 0%, #100e216e 32%, transparent 47%);
+  }
+  #instructions {
+    display: none;
+  }
+  .edition {
+    bottom: max(1.8vh, env(safe-area-inset-bottom));
+    right: 5vw;
+  }
+}
+@media (orientation: landscape) and (max-aspect-ratio: 4/3) {
+  #choices .pick {
+    width: 32vw;
+    font-size: 3.43vw;
+    height: 7.2vh;
+  }
+  #logo {
+    width: 53vw;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #home {
+    gap: 3vh;
+    bottom: 0;
+  }
+  #choices .pick {
+    height: 8.2vh;
+    min-height: 23px;
+    width: min(35vw, 59vh);
+    font-size: min(3.26vw, 5.45vh);
+  }
+  #instructions {
+    display: none;
+  }
+  #logo {
+    width: min(46vw, 80vh);
+  }
+}
+@media (pointer: coarse) {
+  #instructions {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #choices .pick {
+    transition: none;
+  }
+}
+#choices .pick span {
+  white-space: nowrap;
+}
+#arcade #choices [data-go='courses'] svg {
+  stroke: none;
+}
+[data-view='demo'] #chase {
+  visibility: hidden;
+}
+[data-view='demo'] #game {
+  filter: saturate(1.28) contrast(1.09) brightness(1.09);
+}
+#arcade.live,
+#arcade.guide-only {
+  background: transparent;
+}
+#arcade.guide-only #chase,
+#home[hidden] ~ .edition {
+  display: none;
+}
+#arcade #skip {
+  position: absolute;
+  z-index: 5;
+  right: 4vw;
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  background: #101021bc;
+  border: 1px solid #fff7;
+  padding: 0.5em 1em;
+  min-height: 44px;
+  font-size: clamp(14px, 1.7vh, 18px);
+  letter-spacing: 0.1em;
+  transform: skew(-9deg);
+}
+#skip span {
+  color: var(--amber);
+  font-size: 1.3em;
+}
+#arcade:is([data-phase='intro'], [data-phase='title']) :is(#instructions, .edition, #choices) {
+  visibility: hidden;
+}
+#arcade[data-phase='intro'] #logo {
+  visibility: hidden;
+}
+#arcade[data-phase='intro'] .wash {
+  opacity: 0.36;
+}
+#arcade[data-phase='title'] .wash {
+  background: radial-gradient(ellipse at center, #160d23a6, #180e21e6);
+}
+#arcade[data-phase='title'] #logo {
+  transform: var(--fly);
+  animation: stamp 0.46s both;
+}
+#arcade[data-phase='title'] #logo svg {
+  animation: rumble 0.25s 0.15s;
+}
+#arcade[data-phase='home'] #logo {
+  animation: settle 0.45s cubic-bezier(0.3, 0.03, 0.11, 1) both;
+}
+#arcade[data-phase='home'] #choices .pick {
+  animation: inset 0.32s cubic-bezier(0.13, 0.84, 0.18, 1) both;
+}
+#choices .pick:nth-child(1) {
+  animation-delay: 0.16s !important;
+}
+#choices .pick:nth-child(2) {
+  animation-delay: 0.22s !important;
+}
+#choices .pick:nth-child(3) {
+  animation-delay: 0.28s !important;
+}
+#choices .pick:nth-child(4) {
+  animation-delay: 0.34s !important;
+}
+#choices .pick:nth-child(6) {
+  animation-delay: 0.46s !important;
+}
+#choices .pick:nth-child(5) {
+  animation-delay: 0.4s !important;
+}
+#arcade :is(#instructions, .edition) {
+  pointer-events: none;
+}
+#arcade[data-phase='home'] :is(#instructions, .edition) {
+  animation: fade 0.38s 0.47s both;
+}
+#rush {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+#rush:before,
+#rush:after {
+  content: '';
+  position: absolute;
+  left: calc(-36vw - 31vh);
+  top: -20vh;
+  height: 140vh;
+  width: 4vw;
+  transform: skew(-22deg);
+  background: #fff1c6;
+  box-shadow:
+    5vw 0 #ffb915,
+    13vw 0 3vw #ef511a;
+}
+#rush:after {
+  left: calc(-30vw - 31vh);
+  width: 0.8vw;
+  box-shadow:
+    26vw 0 #ffb213,
+    -9vw 0 #ef4214;
+}
+#arcade[data-phase='intro'] #rush:before {
+  animation: sweep 0.53s 0.72s;
+}
+#arcade[data-phase='intro'] #rush:after {
+  animation: sweep 0.5s 0.77s;
+}
+#arcade[data-phase='demo'] #rush:after {
+  animation: sweep 0.48s;
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: var(--fly) scale(2.5) rotate(-9deg);
+  }
+  39% {
+    opacity: 1;
+    transform: var(--fly) scale(0.93);
+  }
+  66% {
+    transform: var(--fly) scale(1.04);
+  }
+  100% {
+    transform: var(--fly);
+  }
+}
+@keyframes rumble {
+  20%,
+  60% {
+    transform: translate(-0.25vw, 0.42vh);
+  }
+  40%,
+  80% {
+    transform: translate(0.4vw, -0.3vh);
+  }
+}
+@keyframes settle {
+  from {
+    transform: var(--fly);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes inset {
+  from {
+    translate: -140% 0;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(calc(146vw + 62vh)) skew(-22deg);
+  }
+}

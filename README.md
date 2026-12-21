@@ -2,7 +2,27 @@
 
 [Play Saltlake Speedhogs](https://placentacream.github.io/Saltlake-Speedhogs/)
 
-Select **Motorbike** or **Supercar**, then pick **Speedhog**, **Bunny**, **Skye** or **My rider**. Choose **City Circuit**, **Hill Country** or **Emerald Pass** from the race menu. Hold Shift to accelerate, steer with A and D, and press S to brake.
+The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Use the arrow keys and **Enter**, the mouse or touch to browse the menu. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
+
+Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **Physics Test** and **Drift Pad** are also available on this screen.
+
+Press **Escape** to pause, switch between the original and current physics, browse the controls or return to the menu. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
+
+## Soundtrack
+
+**Saltlake Speedhogs** plays over the intro and main menu. If the browser blocks autoplay, the first tap, click or keypress starts the song. **Replay intro** restarts it.
+
+Races and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing or switching tabs preserves the current position.
+
+## Free Mode
+
+**Skyline Airpark** opens with a 64 m high ramp. Hold **Shift** or **Gas** straight ahead to clear the three rings. Explore the bowls, quarter pipes and smaller jumps, or press **R** to restart the run. You can also launch the park with `?mode=free`.
+
+The bike, car, rider and controls are the same as in a race. On the bike, **Shift** accelerates, **A / D** steer, **S** brakes and **N** gives you nitro. In the air, use **W / S** for pitch and **A / D** to spin. Countersteer to slow a rotation. **Space** shifts your weight back at speed or lets you vault a car. There is no stationary hop. Landings use the same suspension, damage and crash rules as the road.
+
+The park measures distance, airtime and rotation from the vehicle’s motion. Completed turns count in each direction. Your best jump distance is stored in this browser. There are no rivals, finish line or timer to beat.
+
+## Riders and vehicles
 
 Open **Customise rider** and choose a starting shape under **Body**. The male and female presets share every slider and outfit. Adjust height, shoulders, chest, bust, waist, abdomen, hips, seat, arms and legs. Body size changes appearance only, not collision physics.
 
@@ -24,9 +44,11 @@ Your time and place lock in the moment you cross the finish line. Throttle and n
 
 The top three racers celebrate with anyone aboard at the line. Tap a podium name to see that racer’s time, top speed, passengers, kills, knockouts and estimated property damage. You can also view your own stats if you finish outside the top three. Damage estimates use fictional repair and replacement costs. A **~** marks a projected finish time for a racer still on the course when the results opened.
 
+## Racing
+
 Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
 
-The small FPS counter beside the timer updates twice a second. On phones, City Circuit can lower the 3D resolution to 84% per side during sustained slowdowns and restore it when the frame rate recovers. The controls and HUD stay at full resolution. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
+The small FPS counter beside the timer updates twice a second. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
 
 Hill Country runs for 4 km and has two or three oncoming road trains per race. They travel in the left lane at about 60–70 km/h. Each rig weighs 57.5 tonnes with two loaded log trailers. Leave room for the second trailer when overtaking.
 
@@ -36,7 +58,7 @@ City Circuit runs straight for 4 km. After the rooftop section, the road climbs 
 
 Each City Circuit pedestrian has a 15% chance of being friendly. Walk nearby or slow down so they can approach you. They’ll say one line and follow you. Stop and wait for them to get on your bike or into your car. They’ll get out with you. You can have one companion at a time. Weapons and crashes can kill them.
 
-On both courses, a fresh bike appears at the edge of the road near the crash site two seconds after a rival drops out, if the road is clear. A pedestrian runs over, jumps onto the bike and races in their own clothes. Your companion stays with you. Police riders don’t open a place in the race.
+In races, a fresh bike appears at the edge of the road near the crash site two seconds after a rival drops out, if the road is clear. A pedestrian runs over, jumps onto the bike and races in their own clothes. Your companion stays with you. Police riders don’t open a place in the race.
 
 For the rooftop route, take the blue ramp on the right at 1,400 m. Aim towards the roof before leaving the ramp. Neither the bike nor the car gets a sideways push. Follow the turquoise roof markings, then steer left to return to the avenue.
 
@@ -64,4 +86,32 @@ A machete can sever a limb in one hit, even after a knockdown. The spiked bat hi
 
 On foot, hold **J** or **K** for at least 0.35 seconds and release to swing high. Face a fallen pedestrian’s head at close range to swing down automatically.
 
-Open `index.html` to play locally. The current build includes City Circuit directly in that file. GitHub Pages publishes updates from `main` at the same link.
+## Build and verify
+
+Use Node.js 20 or newer and Chromium with WebGL. Set `CHROMIUM` to the browser executable if it is outside the standard Linux paths. Development dependencies are pinned in the lockfile.
+
+```sh
+npm ci
+npm run build
+npm test
+npm start
+```
+
+The server listens on port 3000 by default. Set `PORT` to change it. Edit the source under `src/`, then rebuild and commit the generated `index.html` with the source. GitHub Pages can still serve the file directly.
+
+- `src/title/` contains the opening models, logo, shaders, menus and live camera sequence. Three.js supplies the opening geometry and camera math. The background demo uses the game's WebGL renderer and rider simulation. Run `npm run frames` before building when the still artwork or course thumbnails need regenerating.
+- `src/race/`, `src/physics/`, `src/render/` and `src/world/` contain racing, simulation, rendering and courses. `src/state.js` holds the shared session state. The title discards its rolling starts before a real race.
+- `src/music/` holds the four tracks, playback and shuffle logic. The build also writes a streaming copy to `.artifacts/web/`. The preview server uses this copy when available and supports byte ranges for seeking.
+- `src/park/` defines terrain, scenery, camera and jump readouts. Its course provides a height sampler to the usual tire, wheel and ground contact code. `src/race/simulation.js` runs the same 120 Hz update in races and Free Mode. The park observer reads the resulting pose after contacts and never writes to the vehicle.
+- `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
+- `src/ui/` contains the rider workshop, HUD and performance recorder. The two original Rider Studio pages, `studio.html` and `studio23.html`, are included unchanged. The optional Studio 23 request service requires its own backend. The static build does not provide that service.
+- The original standalone `city.js` is kept for compatibility. The game bundles the current city from `src/world/city.js`.
+- `npm test` checks the title and live camera sequence, keyboard, touch, controller input, rider workshop, editor, finish podium, music and standalone build. It compares motion with 210 samples from the unmodified v0.3.243 build (`d6aec84`). Separate tests check ejection, damage and recovery after a parked car impact. One replays identical inputs on the same terrain in Free Mode and Drift Pad and compares the results. Copper Pass checks cover both GPU and CPU rider rendering.
+
+## Custom builds
+
+Run `npm run pack -- examples/copper-pass.json` to build a playable edition with its own course, rider colours, bike paint and traffic palette. The command accepts an ordinary editor export too. It validates the file, starts a race in Chromium, tests the throttle, checks the rendered skin against the moving rider, captures a course thumbnail and launches the final build. The standalone game and an editable course export land in `.artifacts/copper-pass/`. The directory name comes from the input filename.
+
+Use [Copper Pass](examples/copper-pass.json) as a template. A version 1 edition wraps one editor export in `course`. Its optional fields are `rider` (name, jacket, jeans, bandana, hair), `bike` (name, paint, trim) and `traffic` (six colours). Use six hexadecimal digits per colour. These settings customise the existing models. City Circuit, Hill Country and Emerald Pass retain their original appearance and handling.
+
+The road path uses points on the editor's 640 by 400 grid. The game resamples the path to the specified distance in metres. Put jumps, cars, crates, barriers and boulders in `course.items`. The exact ranges live in [the editor validator](src/editor/validate.js). The game build includes Copper Pass in the first slot and each pack replaces that slot with its own course.
