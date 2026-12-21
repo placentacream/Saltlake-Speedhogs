@@ -129,7 +129,7 @@ window.addEventListener('mouseup', (e) => {
   if (race.mode === 'race' && (e.button === 0 || e.button === 2)) endStrike(e.button === 0 ? -1 : 1);
 });
 window.addEventListener('keydown', (e) => {
-  if ($('riderLab').open) return;
+  if ($('riderLab').open || document.getElementById('bikeLab')?.open) return;
   if (race.mode === 'finished') return;
   if (e.target?.id === 'vehicleChoice' || e.target?.id === 'characterChoice') return;
   let k = e.key.toLowerCase();

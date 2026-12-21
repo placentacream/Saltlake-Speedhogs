@@ -58,7 +58,7 @@ function loop(t) {
     race.lastTime = t;
     return;
   }
-  if ($('riderLab').open) {
+  if ($('riderLab').open || document.getElementById('bikeLab')?.open) {
     race.lastTime = t;
     return;
   }

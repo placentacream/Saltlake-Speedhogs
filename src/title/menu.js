@@ -1,3 +1,4 @@
+import { workshopKey } from '../garage/workshop.js';
 import { edition } from '../edition.js';
 import { addCourse } from './edition.js';
 import './edition.css';
@@ -205,7 +206,7 @@ const directions = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
 const wasd = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
 
 function activeMenu() {
-  if ($('riderLab').open) return null;
+  if ($('riderLab').open || document.getElementById('bikeLab')?.open) return null;
   if (!arcade.hidden) return panel ? $(panel) : home;
   if (!$('overlay').classList.contains('hidden')) return $('overlay');
   if (!$('awards').hidden) return $('awards');
@@ -214,7 +215,7 @@ function activeMenu() {
 
 // Keyboard and gamepad use the same selection and activate the same buttons as touch.
 export function navigateMenu(key, menu = activeMenu()) {
-  if (!menu || busy) return;
+  if (workshopKey(key) || !menu || busy) return;
   const move = directions[key];
   if (!arcade.hidden && title.skipIntro() && !move) {
     cue('select');

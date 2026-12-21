@@ -24,6 +24,19 @@ The outer walls curve up to vertical lips. Ride straight at a wall for vertical 
 
 The park measures distance, airtime and rotation from the vehicle’s motion. Completed turns count in each direction. Your best jump distance is stored in this browser. There are no rivals, finish line or timer to beat.
 
+## Bike builder
+
+Open **Garage → Bike builder**. Start from Redline, Night Shift, Salt King, Dust Devil or Afterburner. **Shuffle** rolls a random build. Drag the preview to turn it.
+
+- **Chassis** sets the frame, fork, swingarm, size and length. Longer and heavier builds turn more slowly.
+- **Drive** sets the engine, brakes and each wheel independently. Bigger engines pull harder but add weight and reduce agility.
+- **Body** lets you fit or remove the tank cover, front end, seat, exhaust and guards. Any combination works, even when parts overlap.
+- **Paint** changes the body, stripe, frame and rims. Choose a swatch or use the colour picker.
+
+The figures update as you edit. Power and mass are game values, including an 80 kg rider in the weight. Performance bars compare the handling settings to the stock bike at 100%. Actual acceleration depends on tyre grip and wheelspin.
+
+**Save & equip** selects the motorbike and saves one build in this browser for races and Free Mode. Close the builder to discard edits. **Use stock bike** clears the saved build.
+
 ## Riders and vehicles
 
 Open **Customise rider** and choose a starting shape under **Body**. The male and female presets share every slider and outfit. Adjust height, shoulders, chest, bust, waist, abdomen, hips, seat, arms and legs. Body size changes appearance only, not collision physics.

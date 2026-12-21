@@ -52,7 +52,7 @@ export function titleLoop({ options, engine }) {
   function sample(now) {
     if (!active || document.hidden) return;
     // The workshop renders its mannequin with the race WebGL context.
-    if (document.getElementById('riderLab').open) {
+    if (document.getElementById('riderLab').open || document.getElementById('bikeLab')?.open) {
       last = null;
       raf = requestAnimationFrame(sample);
       return;

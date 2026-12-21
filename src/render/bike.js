@@ -1,7 +1,8 @@
+import { drawBuild } from '../garage/model.js';
 import { City } from '../world/city.js';
 import { graphics, race, track } from '../state.js';
 import { I, PI, clamp, cross, dot, lerp, model, mul, norm } from '../math.js';
-import { ball, box, cyl, draw, part, rod } from './mesh.js';
+import { ball, box, cyl, draw, mesh, part, rod } from './mesh.js';
 import { center, roadPitch, terrain, yaw } from '../world/terrain.js';
 import { bladeDraw, mounted } from '../race/combat.js';
 import { dollDraw } from './rider.js';
@@ -85,6 +86,47 @@ function bikeRaw(r, isPlayer = false) {
   flipPivot(base, r);
   let air = Math.max(0, altitude - ground);
   if (r.police) City.drawOfficer(base, r);
+  const chassis = r.build ? base : stockBike(r, isPlayer, base);
+  if (r.build) drawBuild(r, base, graphics, mesh, draw, isPlayer && !race.driven && race.boosting);
+  if (r.waiting || (isPlayer && race.foot)) {
+    if (!graphics.capture) {
+      rod(base, '313944', [-0.16, 0.52, 0.26], [-0.46, 0.035, 0.41], 0.028);
+      if (isPlayer && !race.driven) {
+        dollDraw(race.foot.body);
+        if (!changingSeat()) bladeDraw();
+      }
+    }
+    return;
+  }
+  if (!r.body) mounted(r, 0);
+  if (!graphics.capture) {
+    // Cosmetic balance dab: never move physical attachment targets.
+    if (isPlayer && r.grounded && !race.wreck && r.body.doll.player) {
+      let amount = Math.abs(r.balanceDab || 0);
+      let k = Math.sign(r.balanceDab || 0),
+        i = k < 0 ? 7 : 13;
+      let pts = r.body.doll.points;
+      if (amount > 0 && pts[i + 1].pin && !r.body.separated?.[i]) {
+        let knee = pts[i].pos,
+          foot = pts[i + 1].pos;
+        [pts[i].pos, pts[i + 1].pos] = balanceLeg(pts[i - 1].pos, knee, foot, base, k, amount);
+        try {
+          dollDraw(r.body);
+        } finally {
+          pts[i].pos = knee;
+          pts[i + 1].pos = foot;
+        }
+      } else dollDraw(r.body);
+    } else dollDraw(r.body);
+    if (isPlayer) bladeDraw();
+  }
+  if (!r.build && isPlayer && !race.driven && race.boosting && !graphics.capture) {
+    ball(chassis, 'ff7534', 0.31, 0.4, 1.0, 0.11, 0.1, 0.3);
+    ball(chassis, 'f5ce65', 0.31, 0.4, 0.96, 0.065, 0.062, 0.25);
+  }
+}
+
+function stockBike(r, isPlayer, base) {
   // Artificial ground shadow meshes removed; real shadow map retained.
   let color = r.color,
     steel = (isPlayer && track.edition?.bike.trim) || 'a7b6b8',
@@ -228,42 +270,7 @@ function bikeRaw(r, isPlayer = false) {
   graphics.group = 'handlebar';
   rod(front, steel, [0, 0.56, 0.36], [0, 0.73, 0.29], 0.045);
   rod(front, steel, [-0.37, 0.73, 0.29], [0.37, 0.73, 0.29], 0.04);
-  if (r.waiting || (isPlayer && race.foot)) {
-    if (!graphics.capture) {
-      rod(base, '313944', [-0.16, 0.52, 0.26], [-0.46, 0.035, 0.41], 0.028);
-      if (isPlayer && !race.driven) {
-        dollDraw(race.foot.body);
-        if (!changingSeat()) bladeDraw();
-      }
-    }
-    return;
-  }
-  if (!r.body) mounted(r, 0);
-  if (!graphics.capture) {
-    // Cosmetic balance dab: never move physical attachment targets.
-    if (isPlayer && r.grounded && !race.wreck && r.body.doll.player) {
-      let amount = Math.abs(r.balanceDab || 0);
-      let k = Math.sign(r.balanceDab || 0),
-        i = k < 0 ? 7 : 13;
-      let pts = r.body.doll.points;
-      if (amount > 0 && pts[i + 1].pin && !r.body.separated?.[i]) {
-        let knee = pts[i].pos,
-          foot = pts[i + 1].pos;
-        [pts[i].pos, pts[i + 1].pos] = balanceLeg(pts[i - 1].pos, knee, foot, base, k, amount);
-        try {
-          dollDraw(r.body);
-        } finally {
-          pts[i].pos = knee;
-          pts[i + 1].pos = foot;
-        }
-      } else dollDraw(r.body);
-    } else dollDraw(r.body);
-    if (isPlayer) bladeDraw();
-  }
-  if (isPlayer && !race.driven && race.boosting && !graphics.capture) {
-    ball(chassis, 'ff7534', 0.31, 0.4, 1.0, 0.11, 0.1, 0.3);
-    ball(chassis, 'f5ce65', 0.31, 0.4, 0.96, 0.065, 0.062, 0.25);
-  }
+  return chassis;
 }
 
 export { bike };

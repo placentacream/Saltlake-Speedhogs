@@ -1,3 +1,4 @@
+import { selectedBike } from '../garage/builds.js';
 import { syncMusic, gameMusic } from '../music/player.js';
 import { enterPark, leavePark } from '../park/mode.js';
 import { City } from '../world/city.js';
@@ -63,13 +64,15 @@ function fresh({ demo = false } = {}) {
   $('speech').style.display = 'none';
   for (let t of race.traffic || []) if (t.shell) for (let g of t.shell.panels) if (g) gl.deleteBuffer(g.b);
   race.wreck = null;
+  const build = demo ? null : selectedBike();
   race.p = {
+    build,
     d: 0,
     x: 0,
     speed: 0,
     health: 100,
     nitro: 100,
-    color: track.edition?.bike.paint ?? palette[0],
+    color: build?.b.paint ?? track.edition?.bike.paint ?? palette[0],
     lean: 0,
     attackTimer: 0,
     attackSide: 0,

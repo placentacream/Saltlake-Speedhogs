@@ -118,6 +118,12 @@ function update(dt) {
       controller.padPitch ||
       Number(backInput && (race.legacyPhysics || !race.p.brakingOnGround)) -
         Number(keys.has('w') || keys.has('arrowup'));
+    const build = race.p.build;
+    if (build) {
+      traction *= build.grip;
+      race.p.airPitch *= build.agility;
+      steer *= build.agility;
+    }
     let shiftTarget = airborne ? 0.62 * race.p.airPitch : race.p.lifting ? 1 : 0;
     race.p.weightShift = lerp(
       race.p.weightShift || 0,
@@ -128,7 +134,8 @@ function update(dt) {
     let oldD = race.p.d,
       oldSpeed = race.p.speed,
       drive = gas
-        ? 13.5 * Math.max(0, 1 - ((race.p.rearOmega * WHEEL_RADIUS) / 68) ** 2) + (race.boosting ? 8.3 : 0)
+        ? 13.5 * Math.max(0, 1 - ((race.p.rearOmega * WHEEL_RADIUS) / (68 * (build?.gearing ?? 1))) ** 2) +
+          (race.boosting ? 8.3 : 0)
         : 0;
     let resist =
       0.6 +
@@ -153,6 +160,7 @@ function update(dt) {
         clamp(1 + Math.min(race.p.speed, race.p.rearOmega * WHEEL_RADIUS) / 4, 0, 1);
     if (controller.padGas > 0 && !controller.padBrake && !race.boosting && !keyboardHeld.has('shift'))
       drive *= controller.padGas;
+    if (build) drive *= build.drive;
     let nose = race.p.pitch - Math.atan(gradient(race.p));
     drive *= clamp(
       1 - 2.4 * Math.max(0, nose + 0.18 * race.p.pitchRate - (race.p.lifting ? 0.49 : 0.24)),
@@ -164,7 +172,15 @@ function update(dt) {
       race.p,
       dt,
       drive,
-      airborne ? 0 : race.leanMode ? (race.p.brakePressure > 0.02 ? race.p.brakePressure : 0) : brake ? 1 : 0,
+      (airborne
+        ? 0
+        : race.leanMode
+          ? race.p.brakePressure > 0.02
+            ? race.p.brakePressure
+            : 0
+          : brake
+            ? 1
+            : 0) * (build?.brake ?? 1),
       traction,
       resist
     );

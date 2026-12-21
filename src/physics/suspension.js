@@ -64,7 +64,7 @@ function legacy_tireDrive(r, dt, drive, brake, traction, resistance) {
     v = Math.max(0, v - forceExternal * h);
     fo = Math.max(0, fo - (brakeF * h) / WHEEL_INERTIA);
     let slipSpeed = ro * WHEEL_RADIUS - v;
-    let motor = torque * clamp(1 - (ro * WHEEL_RADIUS - 58) / 14, 0, 1);
+    let motor = torque * clamp(1 - ((ro * WHEEL_RADIUS) / (r.build?.gearing ?? 1) - 58) / 14, 0, 1);
     if (r === race.p && r.grounded) {
       motor = Math.min(
         motor,
@@ -149,7 +149,10 @@ function tireDrive(r, dt, drive, brake, traction, resistance) {
       (r === race.p && race.leanMode ? 0 : ((9.81 * incline) / metric) * h);
     fo = slow(fo, (brakeF * h) / WHEEL_INERTIA);
     let slipSpeed = ro * WHEEL_RADIUS - v;
-    let motor = torque * clamp(1 - (ro * WHEEL_RADIUS - 58) / 14, 0, 1);
+    let motor = torque * clamp(1 - ((ro * WHEEL_RADIUS) / (r.build?.gearing ?? 1) - 58) / 14, 0, 1);
+    // Roll off torque when a custom engine spins the rear wheel faster
+    // than the road. Keep the existing tyre friction and sliding limits.
+    if (r.build && r.grounded && motor > 0) motor *= clamp(1 - (slipSpeed - 0.8) / 4, 0, 1);
     let engineDrag = drive === 0 && !brake ? clamp(ro * 1.6, -65, 65) : 0;
     ro = clamp(
       slow(ro + ((motor - engineDrag) * h) / WHEEL_INERTIA, (brakeR * h) / WHEEL_INERTIA),
@@ -331,6 +334,7 @@ function legacy_sprungBike(r, dt) {
     cp = Math.cos(r.pitch);
   function support(arm, prev, preload) {
     if (r.wallAir) return { force: 0, travel: -0.105, rate: 0 };
+    if (r.build) arm = arm > 0 ? r.build.frontArm : -r.build.rearArm;
     arm += arm > 0 ? -0.2 * (r.crush?.fork || 0) : 0.16 * (r.crush?.swingarm || 0);
     let reach = arm * cp + (r === race.p ? 0.94 * sp : 0);
     let x = r.worldX + reach * sin,
@@ -471,6 +475,7 @@ function sprungBike(r, dt) {
     cp = Math.cos(r.pitch);
   function support(arm, prev, preload) {
     if (r.wallAir) return { force: 0, travel: -0.105, rate: 0 };
+    if (r.build) arm = arm > 0 ? r.build.frontArm : -r.build.rearArm;
     arm += arm > 0 ? -0.2 * (r.crush?.fork || 0) : 0.16 * (r.crush?.swingarm || 0);
     let reach = arm * cp + (r === race.p ? 0.94 * sp : 0);
     let x = r.worldX + reach * sin,

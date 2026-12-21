@@ -1,0 +1,560 @@
+#arcade #garage #buildRider {
+  grid-column: auto;
+  font-size: clamp(15px, 2vw, 20px);
+}
+#arcade #buildBike {
+  background: #39ddd1;
+  color: #111627;
+  font: var(--display);
+  font-size: clamp(15px, 2vw, 20px);
+  padding: 10px 2px;
+}
+#arcade #buildBike:hover {
+  background: #86f7ee;
+}
+#bikeEquipped {
+  display: block;
+  color: #83f2e2;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin-top: 10px;
+}
+#bikeLab {
+  --gold: #ffbc20;
+  --mint: #61edda;
+  --ink: #121421;
+  --white: #fff7e9;
+  background: #191a2a;
+  color: var(--white);
+  width: min(1020px, 96vw);
+  height: min(690px, 96dvh);
+  max-height: none;
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #55536b;
+  box-shadow: 0 20px 70px #0009;
+  font:
+    700 16px Barlow,
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  color-scheme: dark;
+  user-select: none;
+}
+#bikeLab[open] {
+  display: flex;
+  flex-direction: column;
+}
+#bikeLab::backdrop {
+  background: #09091dda;
+  backdrop-filter: blur(5px);
+}
+#bikeLab button,
+#bikeLab select,
+#bikeLab input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-transform: none;
+  letter-spacing: normal;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  min-height: 0;
+  position: static;
+  margin: 0;
+  background: #303249;
+  padding: 0 10px;
+}
+#bikeLab :is(button, select, input):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+#bikeLab button:hover {
+  filter: brightness(1.28);
+}
+#bikeLab header,
+#bikeLab footer,
+#bikeLab .presets,
+#bikeLab .ratingsTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#bikeLab header,
+#bikeLab footer {
+  padding: 13px 24px;
+  background: var(--ink);
+  flex: none;
+}
+#bikeLab header {
+  border-bottom: 1px solid #474158;
+}
+#bikeLab h2 {
+  font:
+    italic 800 37px/1 Grid,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+#bikeLab h2:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 0.76em;
+  margin: 0 14px 0 4px;
+  transform: skewX(-15deg);
+  background: var(--gold);
+  box-shadow: 9px 0 #f35b35;
+}
+#bikeLab h2 em {
+  color: var(--gold);
+}
+#bikeLab #labClose {
+  font-size: 23px;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+}
+#bikeLab .bench {
+  display: grid;
+  grid-template-columns: 53% 47%;
+  min-height: 0;
+  flex: 1;
+}
+#bikeLab .machine {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 36%, #46577555, transparent 65%),
+    repeating-linear-gradient(#ffffff06 0 1px, transparent 1px 31px),
+    repeating-linear-gradient(90deg, #ffffff06 0 1px, transparent 1px 31px),
+    linear-gradient(154deg, #192a40, #10121f 80%);
+  border-right: 1px solid #394152;
+}
+#bikeLab .presets {
+  padding: 20px 24px 0;
+}
+#bikeLab #bikePreset {
+  flex: 1;
+  height: 42px;
+  background: transparent;
+  border: 1px solid #7d859d;
+  font:
+    italic 800 24px Grid,
+    sans-serif;
+  text-transform: uppercase;
+}
+#bikeLab option {
+  font:
+    700 16px Barlow,
+    sans-serif;
+  background: #242538;
+  color: white;
+}
+#bikeLab #shuffleBike {
+  height: 42px;
+  color: var(--mint);
+  border: 1px solid #417579;
+  background: #152f3c;
+  padding: 0 18px;
+}
+#bikeLab .model {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+#bikeLab .model:before {
+  content: '';
+  position: absolute;
+  inset: 67% 5% 14%;
+  background: radial-gradient(ellipse, #040510e8 5%, #04051080 39%, transparent 70%);
+  transform: rotate(3deg);
+}
+#bikeLab #bikePreview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 30px);
+  touch-action: none;
+  cursor: grab;
+}
+#bikeLab #bikePreview:active {
+  cursor: grabbing;
+}
+#bikeLab .orbit {
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  color: #9baabb;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+#bikeLab .orbit button,
+#bikeLab .picker button {
+  font:
+    700 26px/1 Barlow,
+    sans-serif;
+  color: var(--gold);
+  width: 39px;
+  padding: 0;
+}
+#bikeLab .orbit button {
+  background: transparent;
+  height: 34px;
+}
+#bikeLab #bikeStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 16px 5px 20px;
+  background: #11132499;
+  border-top: 1px solid #3b3a50;
+}
+#bikeLab #bikeStats > div + div {
+  border-left: 1px solid #40455c;
+}
+#bikeLab #bikeStats small {
+  display: block;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-size: 11px;
+  color: #aabacc;
+}
+#bikeLab #bikeStats b {
+  display: block;
+  font:
+    italic 800 34px/1.2 Grid,
+    sans-serif;
+}
+#bikeLab #bikeStats em {
+  color: var(--mint);
+  font-size: 0.65em;
+}
+#bikeLab .rack {
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+}
+#bikeLab nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  flex: none;
+}
+#bikeLab nav button {
+  padding: 0;
+  height: 42px;
+  font:
+    italic 800 19px Grid,
+    sans-serif;
+  text-transform: uppercase;
+  background: #27283e;
+  color: #c3c5d8;
+}
+#bikeLab nav button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+#bikeLab #bikeParts {
+  padding: 18px 0;
+  flex: 1;
+  overflow-y: auto;
+}
+#bikeLab #bikeParts > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 28% 72%;
+  min-height: 42px;
+  margin-bottom: 7px;
+}
+#bikeLab #bikeParts label {
+  font-size: 15px;
+}
+#bikeLab #bikeParts .picker {
+  display: flex;
+  height: 41px;
+  gap: 2px;
+}
+#bikeLab .picker select {
+  flex: 1;
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+  font-size: 15px;
+  background: #25273c;
+  padding: 0 3px;
+}
+#bikeLab #bikeParts .slider {
+  grid-template-columns: 28% 59% 13%;
+}
+#bikeLab .slider input {
+  width: 100%;
+  accent-color: var(--gold);
+  padding: 0;
+}
+#bikeLab output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+#bikeLab .paints > div {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 3px;
+}
+#bikeLab .paints :is(input, button) {
+  width: 100%;
+  padding: 0;
+  height: 32px;
+  border-radius: 2px;
+}
+#bikeLab .paints button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px white,
+    inset 0 0 0 2px #15142a;
+}
+#bikeLab .paints input {
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  padding: 1px;
+}
+#bikeLab .ratingsTitle {
+  border-top: 1px solid #464559;
+  padding: 12px 0 6px;
+  font:
+    italic 800 20px Grid,
+    sans-serif;
+  color: var(--gold);
+}
+#bikeLab .ratingsTitle span {
+  font:
+    700 13px Barlow,
+    sans-serif;
+  color: #adb2c8;
+}
+#bikeLab .ratings > div {
+  display: grid;
+  grid-template-columns: 24% 61% 15%;
+  align-items: center;
+  font-size: 14px;
+  min-height: 25px;
+}
+#bikeLab .rail {
+  background: #3b3b52;
+  height: 8px;
+  position: relative;
+}
+#bikeLab .rail:after {
+  content: '';
+  width: 2px;
+  background: white;
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+}
+#bikeLab .rail i {
+  display: block;
+  height: 100%;
+}
+#bikeLab footer {
+  border-top: 1px solid #44435a;
+}
+#bikeLab #factoryBike {
+  color: #cacbdc;
+  background: transparent;
+  padding: 0;
+  height: 42px;
+}
+#bikeLab #equipBike {
+  font:
+    italic 800 22px Grid,
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--gold);
+  padding: 0 30px;
+  height: 45px;
+}
+#bikeLab #equipBike span {
+  margin-left: 16px;
+}
+@media (max-width: 790px) and (orientation: portrait) {
+  #bikeLab {
+    height: 100dvh;
+    width: 100vw;
+    border: 0;
+  }
+  #bikeLab .bench {
+    display: flex;
+    flex-direction: column;
+  }
+  #bikeLab .machine {
+    height: clamp(245px, 38dvh, 360px);
+    flex-shrink: 0;
+  }
+  #bikeLab .rack {
+    padding: 9px 14px;
+  }
+  #bikeLab .presets {
+    padding: 6px 14px 0;
+  }
+  #bikeLab #bikePreset,
+  #bikeLab #shuffleBike {
+    height: 34px;
+    font-size: 17px;
+  }
+  #bikeLab #bikeStats {
+    padding: 6px 0;
+  }
+  #bikeLab #bikeStats b {
+    font-size: 23px;
+  }
+  #bikeLab #bikeStats small {
+    font-size: 10px;
+  }
+  #bikeLab nav button {
+    height: 35px;
+    font-size: 17px;
+  }
+  #bikeLab .orbit {
+    bottom: 0;
+    font-size: 9px;
+  }
+  #bikeLab .orbit button {
+    height: 28px;
+  }
+  #bikeLab #bikeParts {
+    padding: 9px 0 0;
+  }
+  #bikeLab #bikeParts > div {
+    min-height: 34px;
+    margin-bottom: 5px;
+  }
+  #bikeLab #bikeParts .picker {
+    height: 36px;
+  }
+  #bikeLab #bikeParts label,
+  #bikeLab .picker select {
+    font-size: 14px;
+  }
+  #bikeLab .ratingsTitle {
+    padding: 5px 0 2px;
+    font-size: 16px;
+  }
+  #bikeLab .ratings > div {
+    min-height: 20px;
+    font-size: 13px;
+  }
+  #bikeLab #bikeParts .paints {
+    grid-template-columns: 19% 81%;
+  }
+  #bikeLab #bikeParts .paints button {
+    height: 30px;
+  }
+}
+@media (max-width: 790px), (max-height: 560px) {
+  #bikeLab header,
+  #bikeLab footer {
+    padding: 5px 14px;
+  }
+  #bikeLab h2 {
+    font-size: 26px;
+  }
+  #bikeLab #equipBike {
+    font-size: 18px;
+    height: 39px;
+    padding: 0 14px;
+  }
+  #bikeLab #factoryBike {
+    font-size: 14px;
+  }
+  #bikeLab #labClose {
+    height: 32px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #bikeLab {
+    height: 100dvh;
+    width: 100vw;
+  }
+  #bikeLab .bench {
+    grid-template-columns: 47% 53%;
+  }
+  #bikeLab .rack {
+    padding: 6px 12px;
+  }
+  #bikeLab .presets {
+    padding: 6px 12px 0;
+  }
+  #bikeLab #bikePreset,
+  #bikeLab #shuffleBike,
+  #bikeLab nav button {
+    height: 32px;
+    font-size: 16px;
+  }
+  #bikeLab #bikeStats {
+    padding: 5px 0;
+  }
+  #bikeLab #bikeStats b {
+    font-size: 23px;
+  }
+  #bikeLab #bikeParts {
+    padding: 5px 0 1px;
+  }
+  #bikeLab #bikeParts > div {
+    min-height: 30px;
+    margin-bottom: 2px;
+  }
+  #bikeLab #bikeParts .picker {
+    height: 30px;
+  }
+  #bikeLab .picker select,
+  #bikeLab #bikeParts label {
+    font-size: 13px;
+  }
+  #bikeLab .ratingsTitle {
+    padding: 4px 0;
+    font-size: 15px;
+  }
+  #bikeLab .ratings > div {
+    min-height: 20px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 460px), (orientation: portrait) and (max-height: 760px) {
+  #bikeLab .ratings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+  }
+  #bikeLab .ratings > div {
+    grid-template-columns: 33% 45% 22%;
+    font-size: 12px;
+  }
+  #bikeLab .ratings output {
+    font-size: 12px;
+  }
+  #bikeLab .ratingsTitle {
+    padding: 2px 0;
+  }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  #bikeLab .machine {
+    height: 34dvh;
+  }
+}
