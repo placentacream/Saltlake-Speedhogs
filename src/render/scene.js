@@ -1,3 +1,4 @@
+import { blastSites, cutScene, drawBlastSites } from '../race/throwables.js';
 import { drawPark } from '../park/world.js';
 import { parkCamera } from '../park/camera.js';
 import { contactHeight, flipPivot } from '../physics/suspension.js';
@@ -26,7 +27,7 @@ import { road, scenery } from '../world/scenery.js';
 import { silverbacks } from '../race/passengers.js';
 import { drawLoose, inDebrisRange } from '../physics/wrecks.js';
 import { bike } from './bike.js';
-import { instanceExt } from './batching.js';
+import { instanceExt, flushParts } from './batching.js';
 import { car, carHeight } from './car.js';
 import { drawHauler, haulers } from '../race/haulage.js';
 import { renderAwards } from './podium.js';
@@ -136,7 +137,7 @@ function render(dt, shot) {
   const matrix = mul(projection, view(eye, target));
   graphics.gunMatrix = matrix;
   graphics.gunEye = eye;
-  if (race.p.gun) {
+  if (race.p.gun || race.p.grenade) {
     if (race.foot && !race.driven && race.foot.controllerSight) {
       const gap = race.foot.view - (race.foot.cameraView ?? race.foot.view);
       const yaw = Math.atan2(Math.sin(gap), Math.cos(gap));
@@ -150,8 +151,11 @@ function render(dt, shot) {
     }
     updateSight();
   }
+  aimMark.style.borderColor = race.p.dynamite ? '#ff573a' : race.p.grenade ? '#ffb634' : 'white';
   aimMark.style.display =
-    race.p.gun && race.mode === 'race' && !race.wreck && !changingSeat() ? 'block' : 'none';
+    (race.p.gun || race.p.grenade) && race.mode === 'race' && !race.wreck && !changingSeat()
+      ? 'block'
+      : 'none';
   if (graphics.shadow) {
     const shadowBegin = performance.now();
     let focus = [x + dir * 23, baseY, -d - forward * 23],
@@ -219,16 +223,26 @@ function render(dt, shot) {
   gl.uniform3fv(ue, pathPoint(eye));
   gl.uniform4f(uAO, race.p.x, -race.p.d, 0, 0);
   updateBikeAO();
+  cutScene(true);
   if (race.park) drawPark(vp, eye, race.p);
   else if (!track.course?.city) road(d, reverseView);
   graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
   try {
     scenery(d, reverseView);
+    if (blastSites.length) flushParts();
+    cutScene(false);
     drawTraffic(150, 320);
   } finally {
     graphics.batchCity = false;
   }
-  if (track.course?.city) road(d, reverseView);
+  if (blastSites.length) flushParts();
+  if (track.course?.city) {
+    cutScene(true);
+    road(d, reverseView);
+    if (blastSites.length) flushParts();
+    cutScene(false);
+  }
+  drawBlastSites();
   drawFires();
   if (race.p.gun && !race.wreck && !changingSeat() && playerBody() && !playerBody().doll.points[11].island) {
     let a = playerBody().doll.points[11].pos,
@@ -406,7 +420,8 @@ export function raceCamera(dt) {
     baseY = race.foot.y;
     // Blend back to the bike along the shortest arc when mounting.
     const orbit = race.foot.frontView && !race.foot.mounting ? PI : 0;
-    race.foot.orbit = race.p.gun ? 0 : lerp(race.foot.orbit || 0, orbit, 1 - Math.exp(-dt * 9));
+    race.foot.orbit =
+      race.p.gun || race.p.grenade ? 0 : lerp(race.foot.orbit || 0, orbit, 1 - Math.exp(-dt * 9));
     // Camera trails character yaw; controller sight leads the camera during turns.
     const viewTarget = race.foot.view + race.foot.orbit;
     if (!Number.isFinite(race.foot.cameraView)) race.foot.cameraView = race.p.camera;
@@ -414,7 +429,12 @@ export function raceCamera(dt) {
     const yawGap = Math.atan2(Math.sin(viewGap), Math.cos(viewGap));
     // Controller aiming: free reticle travel before the camera begins to pan.
     // Keep the offset on release; only follow the excess outside the dead zone.
-    if (race.p.gun && race.foot.controllerSight && !race.foot.mounting && !race.foot.fall) {
+    if (
+      (race.p.gun || race.p.grenade) &&
+      race.foot.controllerSight &&
+      !race.foot.mounting &&
+      !race.foot.fall
+    ) {
       const focalX = 1 / ((Math.tan((31 * PI) / 180) * canvas.width) / Math.max(1, canvas.height));
       const deadYaw = Math.atan(0.48 / focalX); // 24% of screen width from centre
       const excess = Math.max(0, Math.abs(yawGap) - deadYaw);

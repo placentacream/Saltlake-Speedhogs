@@ -1,3 +1,4 @@
+import { grenadeStep } from './throwables.js';
 import { unfold, wallContact, recoverOvershoot } from '../park/perimeter.js';
 import { observeJump } from '../park/mode.js';
 import { City } from '../world/city.js';
@@ -51,6 +52,7 @@ function bunnyPoop() {
   );
 }
 function update(dt) {
+  grenadeStep(dt);
   const previous = race.p.d;
   updateTrailingLimit();
   stepApes(dt);

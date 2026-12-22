@@ -1261,3 +1261,40 @@ body.award-open #aimMark {
     top: calc(var(--top) + 145px);
   }
 }
+
+.actions .throwable[aria-pressed='true'] {
+  background: #ffc344;
+  color: #171421;
+  border-color: #fff1b9;
+}
+.actions #dynamiteBtn[aria-pressed='true'] {
+  background: #b52d22;
+  color: white;
+  border-color: #ffba71;
+}
+.driving .throwable {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 650px) {
+  body[data-park] .actions {
+    left: calc(var(--left) + 85px);
+    flex-wrap: wrap;
+  }
+  .actions .throwable {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 460px) and (orientation: portrait) {
+  .actions {
+    flex-wrap: wrap;
+  }
+  #physicsDebug {
+    top: calc(var(--top) + 132px);
+  }
+  #physicsDebug:not([hidden]) ~ #testSpawns:not([hidden]) {
+    top: calc(var(--top) + 245px);
+  }
+  #testSpawns:not([hidden]) {
+    top: calc(var(--top) + 132px);
+  }
+}

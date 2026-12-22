@@ -1,3 +1,4 @@
+import { blastSites, groundCut } from '../race/throwables.js';
 import { City } from '../world/city.js';
 import { PI, clamp, lerp } from '../math.js';
 import { race, track } from '../state.js';
@@ -241,6 +242,10 @@ function edgeHeight(row, d, i, x) {
   return (row.heights[i] ??= roadSurface(d, x));
 }
 function contactHeight(x, d, y, solidRamp = false) {
+  const h = unbrokenGround(x, d, y, solidRamp);
+  return blastSites.length ? groundCut(x, d, h) : h;
+}
+export function unbrokenGround(x, d, y, solidRamp = false) {
   if (track.course?.heightAt) return track.course.heightAt(x, d);
   if (track.course?.openGround) return 0;
   const ramp = cableRampHeight(d, x, solidRamp ? null : y);
@@ -632,7 +637,45 @@ function sprungBike(r, dt) {
   r.flipActive = Math.abs(r.pitch) > 1.35 || (Math.abs(command) > 0 && contact < 0.5);
   r.susp = 0;
 }
+// Rivals normally use an inexpensive centreline height. Only switch to
+// local terrain near a cut, integrating free fall instead of snapping down.
+function crossCrater(bike, dt) {
+  const x = center(bike.d) + bike.x,
+    d = bike.d;
+  if (
+    !blastSites.some(
+      (b) => b.radius && Math.abs(b.d - d) < b.radius * 1.9 && Math.abs(b.x - x) < b.radius * 1.9
+    )
+  )
+    return false;
+  const h = contactHeight(x, d, bike.alt),
+    next = bike.alt + bike.vy * dt - 4.905 * dt * dt;
+  if (next > h + 0.003) {
+    bike.grounded = false;
+    bike.alt = next;
+    bike.vy -= 9.81 * dt;
+    bike.airtime += dt;
+  } else {
+    const rise = h - next;
+    if (rise > 0.08 && bike.speed > 5) {
+      bike.speed *= Math.max(0.35, 1 - rise * 0.56);
+      bike.stun = Math.max(bike.stun || 0, 0.5);
+    }
+    bike.vy = clamp((h - bike.alt) / dt, -10, 8);
+    bike.alt = h;
+    bike.grounded = true;
+    bike.airtime = 0;
+  }
+  bike.pitch = lerp(
+    bike.pitch,
+    clamp(Math.atan2(bike.vy, Math.max(1, bike.speed)), -0.75, 0.75),
+    Math.min(1, dt * 12)
+  );
+  wheelSuspension(bike, dt);
+  return true;
+}
 function dynamics(r, dt, oldD, oldSpeed, player = false) {
+  if (!player && blastSites.length && crossCrater(r, dt)) return;
   if (track.course?.city) {
     if (!player) return City.rivalJump(r, dt);
     const oldY = r.alt;

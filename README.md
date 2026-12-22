@@ -69,6 +69,10 @@ The top three racers celebrate with anyone aboard at the line. Tap a podium name
 
 Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
 
+Press **5** for grenades or **6** for dynamite. Click to throw, or press **Q** for a quick throw. On touchscreens, select **Grenade** or **Dynamite** and tap the target. On a controller, hold D-pad up, choose with the right stick, release the D-pad and use the right trigger. In Physics Test, **Shift+6** spawns a moving rider and **7 / 8 / 9 / 0** handle the remaining test spawns.
+
+Both explosives bounce and detonate after 1.65 seconds. On level ground a dynamite blast cuts roughly 20 m across and 5.6 m deep. Throw into an existing crater to deepen it or overlap blasts to extend the trench. Riders can fall in, including you. The game keeps up to 24 blast sites. Repeated dynamite hits at the same spot share a site. Restarting the session clears the terrain.
+
 The small FPS counter beside the timer updates twice a second. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
 
 Hill Country runs for 4 km and has two or three oncoming road trains per race. They travel in the left lane at about 60–70 km/h. Each rig weighs 57.5 tonnes with two loaded log trailers. Leave room for the second trailer when overtaking.

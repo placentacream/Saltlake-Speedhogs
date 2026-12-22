@@ -1,3 +1,4 @@
+import { scar } from './throwables.js';
 import { City } from '../world/city.js';
 import { graphics, race, track } from '../state.js';
 import { I, PI, clamp } from '../math.js';
@@ -38,6 +39,7 @@ function explosionAudio(x, z) {
 // World coordinates use negative Z along the road. Apply one impulse per blast,
 // independent of frame rate. A ragdoll receives the same kick at every joint.
 function blastWave(x, y, z, radius, source) {
+  scar(x, y, -z, radius, source?.dynamite);
   function wave(X, Y, Z, reach = 0) {
     const dx = X - x,
       dz = Z - z,
@@ -173,11 +175,12 @@ function detonate(t) {
       breakPanel(t, i, b);
     }
   }
-  blastWave(x, y, z, air ? 19 : 14, t);
+  blastWave(x, y, z, t.dynamite ? 22 : t.grenade ? 12 : air ? 19 : 14, t);
   if (Math.abs(t.d - playerDistance()) > 175) return;
   explosionAudio(x, z);
-  const scale = air ? 1.4 : 1;
-  fires.push({ t, start: race.elapsed, duration: air ? 16 : 10, scale, x, y, z });
+  const scale = t.dynamite ? 1.65 : t.grenade ? 0.87 : air ? 1.4 : 1;
+  const duration = t.dynamite ? 2.1 : t.grenade ? 1.3 : air ? 16 : 10;
+  fires.push({ t, start: race.elapsed, marked: !!t.grenade, duration, scale, x, y, z });
   if (fires.length > 14) fires.shift();
   for (let i = 0; i < 48; i++) {
     const theta = Math.random() * 2 * PI,
@@ -199,7 +202,7 @@ function detonate(t) {
       blast: spark ? null : 'fire',
     });
   }
-  if (Math.abs(t.d - playerDistance()) < 38)
+  if (!t.grenade && Math.abs(t.d - playerDistance()) < 38)
     noticeText(air ? 'HELICOPTER EXPLODED' : t.cruiser ? 'PATROL CAR EXPLODED' : 'CAR EXPLODED');
 }
 

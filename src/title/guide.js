@@ -40,6 +40,10 @@ const keyboard = {
   fight: [
     ['J or left click', 'Strike left'],
     ['K or right click', 'Strike right'],
+    ['1 / 2', 'Fists / Machete'],
+    ['3 / 4', 'Spiked bat / Pistol'],
+    ['5 / 6', 'Grenade / Dynamite'],
+    ['Left click / Q', 'Throw selected explosive'],
     ['M', 'Cycle melee weapon'],
     ['G', 'Draw or holster pistol'],
     ['Aim and click', 'Fire'],
@@ -77,6 +81,7 @@ const touch = {
   fight: [
     ['L Hit / R Hit', 'Strike left or right'],
     ['Weapon', 'Cycle melee weapon'],
+    ['Grenade / Dynamite', 'Select, then tap to throw'],
     ['Pistol', 'Draw or holster'],
     ['Tap target', 'Fire'],
     keyboard.fight.at(-1),

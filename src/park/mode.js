@@ -1,6 +1,7 @@
+import { contactHeight } from '../physics/suspension.js';
 import { race } from '../state.js';
 import { $ } from '../render/context.js';
-import { hoops, parkHeight } from './layout.js';
+import { hoops } from './layout.js';
 import { observeTricks, startTricks, trickReadout, trickSummary } from './tricks.js';
 
 const bestKey = 'speedhogs.airpark.distance.1';
@@ -73,7 +74,7 @@ function label(id, value) {
 export function updateParkHud() {
   const { p, park } = race;
   const { air, last, timer } = park;
-  const height = p.wallContact ? 0 : Math.max(0, p.alt - parkHeight(p.x, p.d));
+  const height = p.wallContact ? 0 : Math.max(0, p.alt - contactHeight(p.x, p.d));
   label('parkHeight', Math.round(height) + ' m');
   const flying = air && air.time > (timer ? 0.8 : 0.17);
   label('parkAir', (flying ? air.time : timer ? last.time : 0).toFixed(1) + ' s');

@@ -107,7 +107,7 @@ test('parked car impacts, ejection, vehicle damage and recovery match v0.3.243',
         const frames = {};
         let ejection = null;
         for (let i = 1; i <= ticks.at(-1); i++) {
-          if (i === spawn) press('3');
+          if (i === spawn) press('8');
           if (i === 1010) {
             press('r');
             key('Shift');

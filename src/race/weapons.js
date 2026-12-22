@@ -1,3 +1,4 @@
+import { tossGrenade } from './throwables.js';
 import { City } from '../world/city.js';
 import { canvas } from '../render/context.js';
 import { I, PI, clamp, cross, dot, model, mul, norm } from '../math.js';
@@ -531,6 +532,7 @@ function patrolShot(h, a) {
 }
 function fireGun(e) {
   setAim(e);
+  if (race.p.grenade) return tossGrenade();
   if (
     race.wreck ||
     changingSeat() ||
