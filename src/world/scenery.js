@@ -167,7 +167,11 @@ function paintDashes(start, end) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
     graphics.bound = null;
   }
-  draw(markingGeometry, I, track.course?.emerald ? 'ffbe47' : track.course?.wild === 'salt' ? '3b4668' : 'cbbfa7');
+  draw(
+    markingGeometry,
+    I,
+    track.course?.emerald ? 'ffbe47' : track.course?.wild === 'salt' ? '3b4668' : 'cbbfa7'
+  );
 }
 const broken = new Set(),
   tracks = [],

@@ -223,7 +223,17 @@ function streetTexture(paving, unit, name) {
 const signs = { texture: gl.createTexture() };
 gl.activeTexture(gl.TEXTURE4);
 gl.bindTexture(gl.TEXTURE_2D, signs.texture);
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([40, 44, 60, 255]));
+gl.texImage2D(
+  gl.TEXTURE_2D,
+  0,
+  gl.RGBA,
+  1,
+  1,
+  0,
+  gl.RGBA,
+  gl.UNSIGNED_BYTE,
+  new Uint8Array([40, 44, 60, 255])
+);
 gl.uniform1i(gl.getUniformLocation(program, 'uSigns'), 4);
 gl.activeTexture(gl.TEXTURE0);
 streetTexture(true, 1, 'uPaving');

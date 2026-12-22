@@ -8,8 +8,8 @@ const center = (d) =>
     : track.course?.line
       ? track.course.line(d)
       : track.course?.emerald
-      ? passX(d)
-      : track.curveScale * (12 * Math.sin(d / 135) + 7 * Math.sin(d / 63) + 3 * Math.sin(d / 31));
+        ? passX(d)
+        : track.curveScale * (12 * Math.sin(d / 135) + 7 * Math.sin(d / 63) + 3 * Math.sin(d / 31));
 const slope = (d) => (track.course?.city ? 0 : center(d + 0.5) - center(d - 0.5)),
   yaw = (d) => -Math.atan(slope(d)),
   bend = (d) => center(d + 1) - 2 * center(d) + center(d - 1);
@@ -46,8 +46,8 @@ const hill = (d) =>
     : track.course?.rise
       ? track.course.rise(d)
       : track.course?.emerald
-      ? passY(d)
-      : jumpHeight(d) + track.hillScale * baseHill(d);
+        ? passY(d)
+        : jumpHeight(d) + track.hillScale * baseHill(d);
 function baseHill(d) {
   return (
     hump(d) +

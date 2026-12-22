@@ -74,8 +74,9 @@ function finishEntry(r, time, simulated = false) {
     passengers.push({ ape: true });
   return {
     name: player
-      ? { human: 'Speedhog', hog: 'Salty', bunny: 'Bunny', skye: 'Skye', custom: 'My rider' }[$('characterChoice').value] ||
-        'Speedhog'
+      ? { human: 'Speedhog', hog: 'Salty', bunny: 'Bunny', skye: 'Skye', custom: 'My rider' }[
+          $('characterChoice').value
+        ] || 'Speedhog'
       : r.name,
     player,
     time,

@@ -446,3 +446,8 @@
 .bar.boost i {
   background: linear-gradient(90deg, #1f8fff, #3df0e4);
 }
+@media (max-aspect-ratio: 1/1) {
+  #salty {
+    top: calc(var(--top, 12px) + 104px);
+  }
+}

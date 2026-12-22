@@ -28,7 +28,8 @@ function queuePart(g, m, col) {
 function addInstance(g, m, col, groupKey = null) {
   if (graphics.activePass) graphics.activePass.queued++;
   const key =
-    groupKey || (g === cube ? 'b' : g === sphere ? 's' : 'c') +
+    groupKey ||
+    (g === cube ? 'b' : g === sphere ? 's' : 'c') +
       (graphics.shadowPass ? 'depth' : col + (graphics.gloss ? '*' : ''));
   let batch = partGroups.get(key);
   if (!batch) {

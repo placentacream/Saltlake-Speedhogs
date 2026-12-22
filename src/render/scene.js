@@ -81,6 +81,8 @@ let sharpness = 1.25,
 function tuneCityScale(fps) {
   strained = fps < 48 ? Math.min(0, strained) - 1 : fps > 57 ? Math.max(0, strained) + 1 : 0;
   if (strained <= -3) {
+    // Already as soft as it goes: drop the extra passes for the rest of this visit.
+    if (sharpness <= 0.65) graphics.quality = 'fast';
     sharpness = Math.max(0.65, sharpness - 0.15);
     strained = 0;
   } else if (strained >= 16) {
@@ -94,7 +96,8 @@ function render(dt, shot) {
   let w = canvas.clientWidth,
     h = canvas.clientHeight,
     ratio =
-      Math.min(devicePixelRatio || 1, graphics.quality === 'fast' ? Math.min(1, sharpness) : sharpness) * scale;
+      Math.min(devicePixelRatio || 1, graphics.quality === 'fast' ? Math.min(1, sharpness) : sharpness) *
+      scale;
   if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
@@ -214,7 +217,15 @@ function render(dt, shot) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(program);
   if (!race.park)
-    drawSky(theme, eye, target, projection, d, jf, track.course?.emerald ? [0.25, 0.46, 0.46] : [0.29, 0.39, 0.32]);
+    drawSky(
+      theme,
+      eye,
+      target,
+      projection,
+      d,
+      jf,
+      track.course?.emerald ? [0.25, 0.46, 0.46] : [0.29, 0.39, 0.32]
+    );
   const lampOn = playerHeadlights() || theme.night;
   applyTheme(theme, {
     city: !!track.course?.city,
@@ -351,11 +362,7 @@ function beam(theme) {
     c = Math.cos(r.heading);
   const from = pathPoint(at),
     to = pathPoint([at[0] + s * 4, at[1] - 0.42, at[2] - c * 4]);
-  return headlight(
-    from,
-    norm(to.map((v, i) => v - from[i])),
-    theme.night || 0.7
-  );
+  return headlight(from, norm(to.map((v, i) => v - from[i])), theme.night || 0.7);
 }
 
 export { render, tuneCityScale };

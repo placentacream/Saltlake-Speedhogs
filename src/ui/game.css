@@ -63,6 +63,7 @@ canvas {
 }
 .position {
   text-align: center;
+  text-shadow: 0 1px 6px #000b;
   min-width: 124px;
 }
 .position .big {
@@ -79,6 +80,7 @@ canvas {
 }
 .route {
   width: min(300px, 35vw);
+  text-shadow: 0 1px 6px #000b;
   padding: 9px 0 0;
 }
 .route-data {
