@@ -218,13 +218,13 @@ void main(){
     if(abs(n.y)<.45)c*=vec3(.74,.84,.98);
   }else if(uMaterial>19.5){
     // Salt crust: polygons with raised rims, then a skin of water further out.
-    vec2 q=p/2.7+vec2(valueNoise(p*.42),valueNoise(p*.42+11.))*.55;
+    vec2 q=p/1.7+vec2(valueNoise(p*.42),valueNoise(p*.42+11.))*.55;
     float rim=hexGrid(q);
     float close=1.-smoothstep(35.,140.,vDist);
     c*=.90+.09*valueNoise(p*.9)+.06*valueNoise(p*7.)*close;
-    c*=1.-.17*(1.-smoothstep(.02,.075,rim))*close;
+    c*=1.-.1*(1.-smoothstep(.02,.09,rim))*close;
     c+=.06*(1.-smoothstep(.0,.03,rim))*close;
-    float pool=smoothstep(.42,.66,valueNoise(p*.021+3.)+.25*valueNoise(p*.09))*smoothstep(.12,.42,abs(gearUV.x));
+    float pool=smoothstep(.4,.6,valueNoise(p*.021+3.)+.25*valueNoise(p*.09))*smoothstep(.09,.2,abs(gearUV.x));
     wetness=pool*.94;
     n=normalize(mix(n,vec3((valueNoise(p*2.3)-.5)*.02,1.,(valueNoise(p*2.3+7.)-.5)*.02),pool));
     c=mix(c,c*vec3(.72,.77,.88),pool);
@@ -364,18 +364,20 @@ void main(){
   c*=1.-clamp(occ,0.,.65);
   float lit=shade(l);
   vec3 ambient=mix(uGroundLight,uSkyLight,.5+.5*n.y);
+  // After dark a soft fill from the camera keeps the nearest riders readable.
+  ambient+=vec3(.50,.50,.58)*uNight*max(dot(n,view),0.)/(1.+vDist*vDist*.007);
   vec3 refl=reflect(-view,n);
   bool asphalt=(uMaterial>.5&&uMaterial<1.5)||(uMaterial>5.5&&uMaterial<6.5);
   if(asphalt&&n.y>.7){
     gloss=.35*(1.-uNight);
     if(uWet>0.){
-      float puddle=smoothstep(.42,.68,valueNoise(p*.19)*.75+valueNoise(p*.8)*.32);
-      wetness=uWet*mix(.34,.96,puddle);
+      float puddle=smoothstep(.42,.68,valueNoise(p*.13)*.85+valueNoise(p*.5)*.2);
+      wetness=uWet*mix(.3,.85,puddle);
       vec2 w=p*1.7;
       float rough=mix(.055,.012,puddle);
       float drops=puddle*step(.92,hash(floor(p*2.6)+floor(uTime*5.)))*.05;
       refl=normalize(refl+vec3((valueNoise(w*3.+uTime)-.5)*rough+drops,0.,(valueNoise(w*3.+9.)-.5)*rough*7.));
-      c*=mix(1.,.6,uWet);
+      c*=mix(1.,.8,uWet);
     }
   }
   if(uMaterial>15.5&&uMaterial<19.5){

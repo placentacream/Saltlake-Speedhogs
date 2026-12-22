@@ -1,7 +1,8 @@
-import { graphics, track } from '../state.js';
+import { graphics, race, track } from '../state.js';
 import { I, clamp, model, mul } from '../math.js';
 import { ball, box, rod } from '../render/mesh.js';
 import { sceneTime } from '../render/theme.js';
+import { plume } from '../render/vapor.js';
 import { center, hill, rand, terrain } from './terrain.js';
 import { iceCave, lavaBridge, lavaEdge, lavaLevel, lavaWidth } from './routes.js';
 import { paint } from './finish.js';
@@ -174,7 +175,7 @@ function arch(b, d, half, h, r, lean) {
   const x = center(d),
     points = [],
     radii = [];
-  const n = 13;
+  const n = 22;
   for (let i = 0; i <= n; i++) {
     const t = i / n,
       a = Math.PI * (1 - t),
@@ -184,21 +185,21 @@ function arch(b, d, half, h, r, lean) {
     points.push([x + off, i === 0 || i === n ? ground - 2 : hill(d) * (1 - foot) + ground * foot + h * Math.sin(a) ** 0.72, -d + lean * 3 * Math.sin(a)]);
     radii.push(r * (0.72 + 0.62 * foot ** 1.4 + 0.1 * wobble(i, d)));
   }
-  b.tube(paint(red[Math.round(d) % 4], 'stone'), points, radii, { sides: 11, rough: 0.13 });
+  b.tube(paint(red[Math.round(d) % 4], 'stone'), points, radii, { sides: 15, rough: 0.13 });
 }
 const wobble = (i, k) => Math.sin(i * 2.4 + k) * 0.6 + Math.sin(i * 5.1 + k * 0.3) * 0.4;
 function hoodoo(b, d, off, h, r, tone) {
   const p = b.at(d, off),
-    n = 8,
+    n = 15,
     points = [],
     radii = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
-    points.push([p[0] + 0.3 * r * Math.sin(i + d), p[1] - 1 + (h + 1) * t, p[2] + 0.3 * r * Math.cos(i * 1.4 + d)]);
-    const neck = 1.25 - 0.75 * t + 0.2 * Math.sin(i * 2.7 + d);
-    radii.push(r * (i >= n - 1 ? 1.12 - (i === n ? 0.35 : 0) : neck));
+    points.push([p[0] + 0.3 * r * Math.sin(i / 2 + d), p[1] - 1 + (h + 1) * t, p[2] + 0.3 * r * Math.cos(i * 0.7 + d)]);
+    const neck = 1.25 - 0.75 * t + 0.2 * Math.sin(i * 1.4 + d);
+    radii.push(r * (i >= n - 2 ? 1.15 - (i === n ? 0.35 : 0) : neck));
   }
-  b.tube(paint(tone, 'stone'), points, radii, { sides: 9, rough: 0.15 });
+  b.tube(paint(tone, 'stone'), points, radii, { sides: 12, rough: 0.15 });
 }
 function mesa(b, d, off, h, r, tone) {
   const p = b.at(d, off);
@@ -775,6 +776,13 @@ export function actors(d, reverse) {
           }
         }
       }
+    }
+  }
+  if (kind === 'inferno' && !shadow && race.p?.cooking > 0) {
+    const p = race.p;
+    for (let j = 0; j < 7; j++) {
+      const age = (time * 1.7 + j / 7) % 1;
+      plume(center(p.d) + p.x + Math.sin(j * 4) * 0.7, p.alt + 0.2, -p.d + Math.cos(j * 3) * 0.8, 1.1, 2, age, 1 - age, 0.75, j);
     }
   }
   if (kind === 'inferno' && !shadow)

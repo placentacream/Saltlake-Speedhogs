@@ -28,6 +28,7 @@ import { trafficStep } from './traffic.js';
 import { recoverSupercar, syncDriver } from './driving.js';
 import { changingSeat, stepFoot } from './walking.js';
 import { updateExplosions } from './explosions.js';
+import { scorch } from './lava.js';
 import { grenadeStep } from './grenades.js';
 import { diag } from '../physics/metrics.js';
 import { keyboardHeld } from './controller.js';
@@ -397,7 +398,7 @@ function advance(dt) {
   }
   if (race.driven && race.p.d >= track.length && race.notice <= 0) noticeText('RETURN TO THE ROAD');
   if (race.foot) return;
-  // scorch
+  scorch(dt);
   // Let collision handlers finish before replacing the mounted bike with debris.
   if (!race.wreck && race.p.health <= 0) eject(race.p, Math.sign(race.p.side) || 1, race.p.speed);
   if (track.course?.openGround) return;

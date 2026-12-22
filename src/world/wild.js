@@ -4,7 +4,8 @@ import { I, cross, model, norm } from '../math.js';
 import { draw, mesh, tri } from '../render/mesh.js';
 import { signMesh } from '../render/signs.js';
 import { bend, center, hill, terrain } from './terrain.js';
-import { materials } from './finish.js';
+import { passHit } from './emerald.js';
+import { materials, soil } from './finish.js';
 import { actors, decorate } from './wild-scenery.js';
 
 // Salt Flats, Red Rock Arches, Frostbite Pass and Inferno Ridge are baked in
@@ -202,12 +203,6 @@ class Builder {
   }
 }
 
-const soil = {
-  salt: ['f3eef0', 'salt'],
-  arches: ['cf7748', 'stone'],
-  frost: ['e6effa', 'snow'],
-  inferno: ['50444b', 'basalt'],
-};
 const columns = [5.85, 6.5, 7.3, 8, 8.8, 9.8, 11, 12.5, 14, 16, 18, 20.5, 23.5, 27, 32, 38, 46, 56, 70, 90, 118, 155, 230];
 // Smooth ground each side of the road, from the same height the wheels feel.
 function groundMesh(id) {
@@ -306,6 +301,12 @@ export function wildNearby(x, d, r, visit) {
         visit(a);
       }
     }
+}
+
+export function wildBlocked(x, y, d) {
+  let hit = false;
+  wildNearby(x, d, 0.05, (a) => (hit ||= !!passHit(a, x, y, -d, 0.05)));
+  return hit;
 }
 
 function chunk(id) {

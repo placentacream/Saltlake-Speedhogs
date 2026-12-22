@@ -27,6 +27,7 @@ export function blastSurface(x, d) {
   const side = Math.abs(x - center(d));
   if (track.course?.openGround || side < 5.9) return 4;
   if (track.course?.jungle || track.course?.emerald) return 8;
+  if (track.course?.wild) return 16;
   return side < 9 ? 6 : 7;
 }
 

@@ -27,11 +27,11 @@ const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 // Launch crests: distance, height and width in metres.
-const crests = (list) => (d) => {
+const crests = (list, scale = 1) => (d) => {
   let h = 0;
   for (const [at, height, width] of list) {
     const u = (d - at) / width;
-    if (Math.abs(u) < 4) h += height * Math.exp(-u * u * 0.5);
+    if (Math.abs(u) < 4) h += scale * height * Math.exp(-u * u * 0.5);
   }
   return h;
 };
@@ -87,7 +87,7 @@ const archJumps = crests([
   [2470, 3.3, 9],
   [2860, 4.8, 12],
   [3240, 3.4, 9],
-]);
+], 0.78);
 const archClimb = profile(3600, [
   [0, 0],
   [160, 0],
@@ -156,7 +156,7 @@ const frostJumps = crests([
   [2325, 3.9, 11],
   [2640, 2.3, 8],
   [3155, 3.9, 11],
-]);
+], 0.78);
 export const frost = {
   ...base,
   name: 'Frostbite Pass',
@@ -218,7 +218,7 @@ const infernoJumps = crests([
   [2090, 3.2, 9],
   [2480, 4.3, 11],
   [2890, 3.3, 9],
-]);
+], 0.78);
 const LAVA_DROP = 1.55;
 export function lavaEdge(d) {
   if (d > lavaBridge[0] - 40 && d < lavaBridge[1] + 40) {

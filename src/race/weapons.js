@@ -1,4 +1,5 @@
 import { tossGrenade } from './grenades.js';
+import { wildBlocked } from '../world/wild.js';
 import { City } from '../world/city.js';
 import { canvas } from '../render/context.js';
 import { I, PI, clamp, cross, dot, model, mul, norm } from '../math.js';
@@ -652,7 +653,7 @@ function fireGun(e) {
   if (track.course?.city) {
     City.targetWalkers(sphere);
     City.targetHelicopter(sphere);
-  } else
+  } else if (!track.course?.wild)
     for (let i = Math.floor((shooterD - 115) / 22); i <= Math.ceil((shooterD + 115) / 22); i++)
       for (let side of [-1, 1]) {
         let off = side * (13 + rand(i * 17 + side) * 22),
@@ -682,7 +683,7 @@ function fireGun(e) {
       target = { kind: 'truck', obj: null };
       break;
     }
-    if (track.course?.city && City.shotBlocked(x, y, d)) {
+    if (track.course?.city ? City.shotBlocked(x, y, d) : track.course?.wild && wildBlocked(x, y, d)) {
       best = t;
       target = { kind: 'scenery' };
       break;

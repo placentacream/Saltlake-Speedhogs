@@ -108,7 +108,7 @@ void main(){
       float flow=min(min(abs(x-wander-.01),abs(x+.075+(.262-h)*.33+wander)),abs(x-.06-(.262-h)*.42-wander));
       float heat=smoothstep(.012,.0,flow)*(.75+.35*noise(vec2(h*70.+uTime*1.1,x*40.)));
       c+=vec3(1.5,.43,.05)*heat+vec3(.5,.10,.02)*smoothstep(.055,.0,flow);
-      c=mix(c,uHorizon,exp(-max(h,0.)*17.)*.7);
+      c=mix(c,uHorizon,clamp(exp(-max(h,0.)*22.)*1.25,0.,1.));
     }
   }
   // Three ranges, each paler with distance and dusted above the snow line.
@@ -122,7 +122,7 @@ void main(){
       vec3 rock=uPeaks*(.80-.12*f)*(1.+slope*.62);
       float snow=smoothstep(uSnowline,uSnowline+.22,y+.22*(noise(vec2(x*34.,y*17.))-.5));
       rock=mix(rock,mix(vec3(.93,.96,1.),uHorizon,.24)*(.93+slope*.5)*(1.-.45*uNight),snow*.86);
-      c=mix(rock,uHorizon+uGlowColor*pow(max(s,0.),6.)*.6,clamp(.62-.17*f+exp(-max(h,0.)*30.)*.42,0.,1.));
+      c=mix(rock,uHorizon+uGlowColor*pow(max(s,0.),6.)*.6,clamp((.62-.17*f)*(1.-.72*uVolcano)+exp(-max(h,0.)*30.)*.42,0.,1.));
     }
   }
   c=mix(c,skyBase(normalize(vec3(ray.x,.015,ray.z))),smoothstep(.012,-.02,h));

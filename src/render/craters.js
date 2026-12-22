@@ -1,4 +1,5 @@
 import { City } from '../world/city.js';
+import { materials, soil } from '../world/finish.js';
 import { gl, program } from './context.js';
 import { blastSites, graphics, race, track } from '../state.js';
 import { I } from '../math.js';
@@ -40,7 +41,7 @@ export function brokenSlab(id) {
 }
 
 export function blastMeshes(b) {
-  const bins = Array.from({ length: 16 }, () => []),
+  const bins = Array.from({ length: 17 }, () => []),
     at = (x, y, d) => pathPoint([x, y, -d]);
   function face(a, c, h, j, k) {
     tri(bins[k], a, c, h);
@@ -147,7 +148,7 @@ export function blastMeshes(b) {
     v.length
       ? [
           [
-            mesh(v),
+            i === 16 ? Object.assign(mesh(v), { mat: materials[soil[track.course.wild][1]] }) : mesh(v),
             [
               '28292b',
               '424343',
@@ -165,6 +166,7 @@ export function blastMeshes(b) {
               'a5a9ae',
               '4c5056',
               '85898f',
+              soil[track.course?.wild]?.[0],
             ][i],
           ],
         ]
