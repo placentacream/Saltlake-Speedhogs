@@ -56,11 +56,11 @@ ${SKY}
  float hash(vec2 p){return fract(sin(dot(p,vec2(47.93,83.27)))*43758.545);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);}
  void main(){
- vec2 p=(floor(uv*16.)+.5)/16.;float life=effect.x;
+ vec2 p=uv;float life=effect.x;
  vec2 q=p*2.6+vec2(effect.w,life*-2.2);float v=noise(q)*.58+noise(q*2.23+life)*.29+noise(q*4.7)*.13;
  float density=1.-length(p)+(v-.56)*1.38;
  float alpha=smoothstep(.04,.68,density)*effect.z*(1.-smoothstep(.78,1.,max(abs(p.x),abs(p.y))));
- float light=floor(7.*v+1.1*p.y)/7.;
+ float light=v+.16*p.y;
  vec3 ash=mix(vec3(.068,.076,.093),vec3(.49,.51,.55),clamp(light*.76+life*.2,0.,1.));
  float fire=clamp(effect.y*(1.1-.48*p.y+.9*(v-.5)),0.,1.);
  if(effect.y<-.5){float n=-effect.y-1.;vec3 tint=vec3(floor(n/65536.),floor(mod(n,65536.)/256.),mod(n,256.))/255.;gl_FragColor=vec4(tint*(.72+.34*light+.12*p.y)*(.45+.6*skyBase(vec3(0.,.3,-1.))),alpha);return;}
