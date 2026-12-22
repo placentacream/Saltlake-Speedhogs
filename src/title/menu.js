@@ -2,7 +2,9 @@ import { workshopKey } from '../garage/workshop.js';
 import { edition } from '../edition.js';
 import { addCourse } from './edition.js';
 import './edition.css';
-import { race } from '../state.js';
+import { graphics, race } from '../state.js';
+import { openShowroom } from '../garage/showroom.js';
+import { heckle } from '../mascot/commentary-options.js';
 import { titleMusic } from '../music/player.js';
 import { cue } from './cues.js';
 import { showGuide } from './guide.js';
@@ -15,7 +17,7 @@ const arcade = $('arcade'),
 const picks = Array.from(document.querySelectorAll('.pick'));
 const slot = 'speedhogs.options.1';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const options = { leanMode: true, motion: !reduce.matches };
+const options = { leanMode: true, motion: !reduce.matches, fullGraphics: true, heckle: true };
 try {
   const prefs = JSON.parse(localStorage.getItem(slot));
   for (const key of Object.keys(options)) if (typeof prefs?.[key] === 'boolean') options[key] = prefs[key];
@@ -60,9 +62,12 @@ $('logo').innerHTML = mark;
 if (edition) addCourse(edition);
 function sync() {
   race.leanMode = options.leanMode;
+  graphics.quality = options.fullGraphics ? 'full' : 'fast';
+  heckle.on = options.heckle;
   for (const btn of document.querySelectorAll('[data-setting]')) {
     const key = btn.dataset.setting;
-    const value = key === 'leanMode' ? (options[key] ? 'Lean' : 'Classic') : options[key] ? 'On' : 'Off';
+    const [on, off] = { leanMode: ['Lean', 'Classic'], fullGraphics: ['Full', 'Fast'] }[key] ?? ['On', 'Off'];
+    const value = options[key] ? on : off;
     btn.querySelector('b').textContent = value;
     btn.setAttribute('aria-pressed', options[key]);
   }
@@ -101,6 +106,7 @@ function switchPanel(id) {
   if (id === 'controls')
     showGuide(fromPause && race.driven ? 'drive' : fromPause && race.foot ? 'walk' : 'ride');
   if (id === 'garage') {
+    openShowroom(options.motion);
     $('buildRider').disabled = true;
     engine()
       .then(() => {
@@ -114,7 +120,7 @@ function switchPanel(id) {
   if (id)
     (
       $(id).querySelector('[data-tab][aria-pressed=true]') ||
-      $(id).querySelector('button:not(:disabled), select')
+      $(id).querySelector('button:not(:disabled, [data-mouse]), select')
     ).focus();
 }
 function back() {
@@ -131,6 +137,10 @@ async function launch(destination) {
   if (busy) return;
   busy = true;
   title.stop();
+  if (destination === 'random') {
+    const routes = Array.from(document.querySelectorAll('.course-card'), (el) => el.dataset.route);
+    destination = routes[Math.floor(Math.random() * (routes.length - 1))];
+  }
   $('loading').hidden = false;
   $('loadError').hidden = true;
   try {
@@ -237,7 +247,9 @@ export function navigateMenu(key, menu = activeMenu()) {
     return;
   }
   const buttons =
-    menu === home ? picks : [...menu.querySelectorAll('button:enabled:not([hidden]), select:enabled')];
+    menu === home
+      ? picks
+      : [...menu.querySelectorAll('button:enabled:not([hidden], [data-mouse]), select:enabled')];
   if (!arcade.hidden && panel) buttons.push($('backHome'));
   const index = menu === home ? selection : buttons.indexOf(document.activeElement);
   const current = buttons[index] ?? buttons[0];

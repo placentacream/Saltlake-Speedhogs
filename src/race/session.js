@@ -20,6 +20,7 @@ import { noticeText, updateHud } from '../ui/hud.js';
 import { leaveAwards, resetResults, results } from './results.js';
 import { resetHeading } from '../physics/suspension.js';
 import { sceneryBodies } from '../physics/contact.js';
+import { rivalLook } from '../garage/rival-bikes.js';
 import { enterCar, parkedCar } from './driving.js';
 import { leaveSaddle, updateMountButton, walkingUI } from './walking.js';
 import { audioInit, updateAudio } from './sound.js';
@@ -96,6 +97,7 @@ function fresh({ demo = false } = {}) {
     offset: [-3.3, 3.4, 0, -3, 3][i],
     name: ['VIPER', 'GHOST', 'DIESEL', 'WASP', 'ROOK'][i],
   }));
+  for (const r of race.rivals) r.look = rivalLook(r.name, r.color);
   const colors = track.edition?.traffic ?? carColors;
   race.traffic = Array.from({ length: track.course === originalCourse ? 50 : 38 }, (_, i) => {
     let on = i % 4 === 2;

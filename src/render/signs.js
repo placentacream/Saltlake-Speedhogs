@@ -29,8 +29,8 @@ function paint(face) {
   const c = canvas.getContext('2d');
   c.fillStyle = '#151426';
   c.fillRect(0, 0, size, size);
-  const font = (px, weight = 700) => {
-    c.font = 'italic ' + weight + ' ' + px + 'px "Barlow Condensed", Impact, sans-serif';
+  const font = (px, weight = 800) => {
+    c.font = 'italic ' + weight + ' ' + px + 'px Grid, Impact, sans-serif';
   };
   const text = (value, x, y, fill, edge = '#1a1122', w = 10) => {
     c.lineJoin = 'round';
@@ -91,9 +91,9 @@ function paint(face) {
     rays(400, 130, 'rgba(255,255,255,.14)');
     font(104);
     text('HOG FUEL', 26, 82, '#fff', '#0a2638', 14);
-    font(46, 600);
+    font(46);
     text('PREMIUM SLOP. 98 OINKTANE.', 28, 168, '#ffe04a', '#0a2638', 8);
-    font(32, 600);
+    font(32);
     text('NEXT TROUGH 2 KM', 28, 220, '#d8fff8', '#0a2638', 6);
     salty(372, 96, 160);
   });
@@ -174,7 +174,8 @@ function paint(face) {
 
 paint(null);
 const face = new Image();
-face.onload = () => (document.fonts?.ready ?? Promise.resolve()).then(() => paint(face));
+face.onload = () =>
+  (document.fonts?.load('italic 800 60px Grid') ?? Promise.resolve()).then(() => paint(face));
 face.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art);
 
 // A thin panel, one metre each way, with the picture on both sides.
@@ -197,7 +198,16 @@ export function signMesh(name, lit = false) {
       // Blade signs read from top to bottom.
       const u = upright ? 1 - b : a,
         v = upright ? 1 - a : 1 - b;
-      data.push((a - 0.5) * side, b - 0.5, 0.5 * side, 0, 0, side, x + (0.004 + u * 0.992) * w, y + (0.01 + v * 0.98) * h);
+      data.push(
+        (a - 0.5) * side,
+        b - 0.5,
+        0.5 * side,
+        0,
+        0,
+        side,
+        x + (0.004 + u * 0.992) * w,
+        y + (0.01 + v * 0.98) * h
+      );
     }
   const g = { b: gl.createBuffer(), n: 12, gear: true, mat: lit ? 29 : 28 };
   gl.bindBuffer(gl.ARRAY_BUFFER, g.b);

@@ -25,6 +25,7 @@ import { updateAudio } from './race/sound.js';
 import { aimMark } from './race/weapons.js';
 import { demoTest } from './title/director.js';
 
+import { wildNearby } from './world/wild.js';
 import { pathPoint } from './world/path.js';
 import { center, yaw } from './world/terrain.js';
 import { $ } from './render/context.js';
@@ -76,4 +77,5 @@ if (__TEST__)
     pathPoint,
     center,
     yaw,
+    wildNearby,
   };

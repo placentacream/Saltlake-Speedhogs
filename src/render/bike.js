@@ -87,8 +87,10 @@ function bikeRaw(r, isPlayer = false) {
   flipPivot(base, r);
   let air = Math.max(0, altitude - ground);
   if (r.police) City.drawOfficer(base, r);
-  const chassis = r.build ? base : stockBike(r, isPlayer, base);
-  if (r.build) drawBuild(r, base, graphics, mesh, draw, isPlayer && !race.driven && race.boosting);
+  // Wreckage is captured from the stock parts, so a rival's crash plays out the same.
+  const kit = r.build ? r : r.look && !graphics.capture ? { ...r, build: r.look } : null;
+  const chassis = kit ? base : stockBike(r, isPlayer, base);
+  if (kit) drawBuild(kit, base, graphics, mesh, draw, isPlayer && !race.driven && race.boosting);
   if (r.waiting || (isPlayer && race.foot)) {
     if (!graphics.capture) {
       rod(base, '313944', [-0.16, 0.52, 0.26], [-0.46, 0.035, 0.41], 0.028);

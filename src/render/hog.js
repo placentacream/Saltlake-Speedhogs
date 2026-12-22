@@ -86,7 +86,13 @@ export function drawHog(q, P, head) {
     ball(I, skin, ...P[b], 0.1, 0.1, 0.1);
     limb(b, c, 0.085, skin);
     const wrist = P[b].map((v, k) => v + (P[c][k] - v) * 0.8);
-    rod(I, '1a1122', P[b].map((v, k) => v + (P[c][k] - v) * 0.62), wrist, 0.095);
+    rod(
+      I,
+      '1a1122',
+      P[b].map((v, k) => v + (P[c][k] - v) * 0.62),
+      wrist,
+      0.095
+    );
     // Fingerless gloves on two-toed trotters.
     ball(I, boot, ...P[c], 0.092, 0.08, 0.098);
     if (side) ball(I, brass, ...wrist, 0.03, 0.1, 0.1);
@@ -102,14 +108,26 @@ export function drawHog(q, P, head) {
     rod(I, boot, shaft, P[c], 0.122);
     const toe = P[c].map((v, k) => v + front[k] * facing * 0.08 - (k === 1 ? 0.025 : 0));
     ball(I, boot, ...toe, 0.105, 0.075, 0.16);
-    ball(I, brass, ...P[c].map((v, k) => v + front[k] * facing * 0.02 + (k === 1 ? 0.03 : 0)), 0.117, 0.018, 0.117);
+    ball(
+      I,
+      brass,
+      ...P[c].map((v, k) => v + front[k] * facing * 0.02 + (k === 1 ? 0.03 : 0)),
+      0.117,
+      0.018,
+      0.117
+    );
   }
   // Curly tail.
   let last = at(P[0], 0.06, -0.22 * facing);
   for (let i = 1; i <= 9; i++) {
     const t = i / 9,
       a = i * 0.95;
-    const next = at(P[0], 0.07 + 0.055 * Math.sin(a), -(0.22 + 0.17 * t) * facing, 0.055 * Math.cos(a) - 0.05);
+    const next = at(
+      P[0],
+      0.07 + 0.055 * Math.sin(a),
+      -(0.22 + 0.17 * t) * facing,
+      0.055 * Math.cos(a) - 0.05
+    );
     rod(I, skin, last, next, 0.026 - 0.012 * t);
     last = next;
   }
@@ -125,7 +143,9 @@ export function drawHog(q, P, head) {
       I,
       teal,
       knot,
-      knot.map((v, k) => v - front[k] * facing * 0.2 + across[k] * (side * 0.07 + flutter) + up[k] * (flutter - 0.02)),
+      knot.map(
+        (v, k) => v - front[k] * facing * 0.2 + across[k] * (side * 0.07 + flutter) + up[k] * (flutter - 0.02)
+      ),
       0.03
     );
   }

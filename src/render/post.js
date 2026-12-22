@@ -1,4 +1,4 @@
-import { canvas, gl, shader } from './context.js';
+import { canvas, gl, program as sceneProgram, shader } from './context.js';
 import { graphics } from '../state.js';
 import { setUniforms } from './theme.js';
 
@@ -206,6 +206,7 @@ export function finishScene({ contrast, saturation, bloom, warmth }, speed = 0, 
   gl.depthMask(true);
   gl.enable(gl.DEPTH_TEST);
   gl.activeTexture(gl.TEXTURE0);
+  gl.useProgram(sceneProgram);
   graphics.bound = null;
   graphics.target = null;
 }

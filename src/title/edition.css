@@ -1,9 +1,6 @@
 #emeraldArt {
   background-image: url('./emerald.webp');
 }
-#garage {
-  width: min(92vw, 550px);
-}
 #arcade #buildRider {
   grid-column: 1/-1;
 }

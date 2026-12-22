@@ -1,3 +1,4 @@
+import { commentary } from '../mascot/commentary.js';
 import { updateParkHud } from '../park/mode.js';
 import { $ } from '../render/context.js';
 import { clamp } from '../math.js';
@@ -17,6 +18,7 @@ function noticeText(t) {
 }
 
 function updateHud() {
+  commentary();
   if (race.park) updateParkHud();
   const debug = $('physicsDebug');
   const testActive = !!track.course?.physicsTest && race.mode === 'race';

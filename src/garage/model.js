@@ -242,6 +242,15 @@ function assemble(t) {
       for (let i = 0; i < 4; i++)
         box(b.saddle, 0, 1.06 + i * 0.093, end - 0.198 + 0.018 * i, 0.338, 0.08, 0.104, 0, 0, 0.19);
     }
+    if (b.seat === 4) {
+      let last = [0, 1.0, end];
+      for (let i = 1; i <= 14; i++) {
+        const a = i * 0.88,
+          next = [0.085 * Math.sin(a), 1.02 + 0.07 * (1 - Math.cos(a)) + i * 0.006, end + i * 0.024];
+        tube(paint, last, next, 0.034 - i * 0.0013);
+        last = next;
+      }
+    }
     group = 'tail';
     box('ff3129', 0, b.seat === 2 ? 1.017 : 0.91, end, 0.3, 0.074, 0.065);
     box(trim, 0, 0.874, end * 0.65, 0.421 * scale, 0.041, end * 0.67);
@@ -266,7 +275,26 @@ function assemble(t) {
       for (const side of [-1, 1])
         box(paint, side * 0.257 * scale, 0.824, -0.482, 0.073, 0.377, 0.45, 0, 0, -0.32);
     }
-    if (b.nose === 4) {
+    if (b.nose === 5) {
+      // A snout, two ears and a pair of amber eyes on the front of the bike.
+      ball(paint, 0, 1.09, -0.64, 0.225 * scale, 0.21, 0.225);
+      tube(trim, [0, 1.045, -0.78], [0, 1.03, -0.93], 0.125);
+      for (const side of [-1, 1]) {
+        ball('7b2338', side * 0.047, 1.032, -0.932, 0.026, 0.04, 0.014);
+        ball(paint, side * 0.2, 1.285, -0.6, 0.075, 0.125, 0.038, side * 0.3, -side * 0.5);
+        ball('d96a72', side * 0.203, 1.282, -0.628, 0.047, 0.088, 0.022, side * 0.3, -side * 0.5);
+        tube(dark, [side * 0.108, 1.165, -0.76], [side * 0.112, 1.17, -0.843], 0.068);
+        tube(b.lamp, [side * 0.112, 1.17, -0.843], [side * 0.113, 1.171, -0.857], 0.054);
+        tube('fff6dc', [side * 0.13, 0.945, -0.8], [side * 0.165, 1.045, -0.87], 0.02);
+      }
+    } else if (b.nose === 6) {
+      // Full land-speed shell: one long needle with a belly pan.
+      ball(paint, 0, 0.93, -0.72, 0.27 * scale, 0.25, 0.62 * body);
+      ball(paint, 0, 0.6, -0.12, 0.31 * scale, 0.24, 0.78 * body);
+      ball(trim, 0, 0.93, -0.735, 0.276 * scale, 0.047, 0.63 * body);
+      ball('243749', 0, 1.15, -0.62, 0.17, 0.12, 0.25, 0, 0, -0.2);
+      tube(b.lamp, [0, 0.965, -0.72 - 0.56 * body], [0, 0.965, -0.735 - 0.585 * body], 0.062);
+    } else if (b.nose === 4) {
       box(paint, 0, 1.074, -0.693, 0.582, 0.228, 0.158, 0, 0, 0.24);
       box(dark, 0, 1.064, -0.78, 0.556, 0.133, 0.075, 0, 0, 0.24);
       for (const side of [-1, 1])
@@ -429,6 +457,24 @@ function assemble(t) {
             if ((i + j) % 2 === 0) box(trim, face, 0.88 + j * 0.07, -0.45 + i * 0.07, 0.012, 0.069, 0.069);
       } else if (b.graphic === 2) {
         for (const z of [-0.373, -0.24, -0.107]) box(trim, face, 0.95, z, 0.012, 0.215, 0.072, 0, 0, 0.36);
+      } else if (b.graphic === 4) {
+        for (let i = 0; i < 4; i++) {
+          const y = 0.875 + i * 0.05,
+            long = [0.4, 0.3, 0.36, 0.25][i];
+          box(trim, face, y, -0.475 + long / 2, 0.012, 0.042, long, 0, 0, -0.1 + i * 0.05);
+          box(
+            'ffd23a',
+            face + side * 0.004,
+            y,
+            -0.482 + long * 0.31,
+            0.01,
+            0.019,
+            long * 0.55,
+            0,
+            0,
+            -0.1 + i * 0.05
+          );
+        }
       } else {
         box(trim, face, 0.986, -0.137, 0.013, 0.046, 0.25, 0, 0, 0.29);
         box(trim, face, 0.949, -0.24, 0.013, 0.115, 0.046, 0, 0, 0.38);

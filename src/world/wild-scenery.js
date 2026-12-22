@@ -15,7 +15,15 @@ const flagTones = ['ff4c1f', '12c2b0', 'ffc336', 'ff5f9c'];
 
 function flagpole(b, d, off, tone, h = 3.4) {
   const p = b.at(d, off);
-  b.tube(paint('e9e4ea'), [[p[0], p[1] - 0.4, p[2]], [p[0], p[1] + h, p[2]]], [0.05, 0.04], { sides: 5 });
+  b.tube(
+    paint('e9e4ea'),
+    [
+      [p[0], p[1] - 0.4, p[2]],
+      [p[0], p[1] + h, p[2]],
+    ],
+    [0.05, 0.04],
+    { sides: 5 }
+  );
   // Two-sided pennant with a frozen ripple.
   const cloth = paint(tone),
     top = p[1] + h;
@@ -44,18 +52,43 @@ function tent(b, d, off, tone, size = 3.4) {
   ];
   for (let i = 0; i < 4; i++) {
     b.tube(paint('c9c5d2'), [corner(i, -0.3), corner(i, 2.3)], [0.06, 0.06], { sides: 5 });
-    b.quad(i % 2 ? cloth : white, corner(i, 2.3, 1.08), corner(i + 1, 2.3, 1.08), corner(i + 1, 2.75, 0.55), corner(i, 2.75, 0.55));
+    b.quad(
+      i % 2 ? cloth : white,
+      corner(i, 2.3, 1.08),
+      corner(i + 1, 2.3, 1.08),
+      corner(i + 1, 2.75, 0.55),
+      corner(i, 2.75, 0.55)
+    );
     b.face(i % 2 ? white : cloth, corner(i, 2.75, 0.55), corner(i + 1, 2.75, 0.55), [p[0], p[1] + 4, p[2]]);
-    b.quad(cloth, corner(i, 1.95, 1.08), corner(i + 1, 1.95, 1.08), corner(i + 1, 2.3, 1.08), corner(i, 2.3, 1.08));
-    b.quad(cloth, corner(i + 1, 1.95, 1.08), corner(i, 1.95, 1.08), corner(i, 2.3, 1.08), corner(i + 1, 2.3, 1.08));
+    b.quad(
+      cloth,
+      corner(i, 1.95, 1.08),
+      corner(i + 1, 1.95, 1.08),
+      corner(i + 1, 2.3, 1.08),
+      corner(i, 2.3, 1.08)
+    );
+    b.quad(
+      cloth,
+      corner(i + 1, 1.95, 1.08),
+      corner(i, 1.95, 1.08),
+      corner(i, 2.3, 1.08),
+      corner(i + 1, 2.3, 1.08)
+    );
   }
   b.box(paint('5a4a58'), [p[0], p[1], p[2]], size * 0.6, 0.9, 0.8);
 }
 function boulder(b, d, off, size, tone, mat) {
   const p = b.at(d, off, size * 0.28);
-  b.lump(paint(tone, mat), p, size * b.random(0.8, 1.35), size * b.random(0.6, 0.95), size * b.random(0.8, 1.35), {
-    rough: 0.2,
-  });
+  b.lump(
+    paint(tone, mat),
+    p,
+    size * b.random(0.8, 1.35),
+    size * b.random(0.6, 0.95),
+    size * b.random(0.8, 1.35),
+    {
+      rough: 0.2,
+    }
+  );
 }
 
 // Salt Flats ----------------------------------------------------------------
@@ -71,7 +104,10 @@ function streamliner(b, d, off, tone) {
     shell,
     { sides: 12 }
   );
-  b.lump(paint('1a2233', 'gloss'), [p[0] - dir * 0.2, p[1] + 0.6, p[2]], 0.75, 0.32, 0.36, { rough: 0, solid: false });
+  b.lump(paint('1a2233', 'gloss'), [p[0] - dir * 0.2, p[1] + 0.6, p[2]], 0.75, 0.32, 0.36, {
+    rough: 0,
+    solid: false,
+  });
   for (const x of [-2.2, 1.9])
     for (const z of [-0.62, 0.62])
       b.tube(
@@ -88,16 +124,32 @@ function streamliner(b, d, off, tone) {
 function saltTree(b, d, off) {
   // The roadside sculpture: a tall pole carrying great coloured spheres.
   const p = b.at(d, off);
-  b.tube(paint('c9b8a4'), [[p[0], p[1] - 1, p[2]], [p[0], p[1] + 19, p[2]]], [1.1, 0.7], { sides: 10 });
+  b.tube(
+    paint('c9b8a4'),
+    [
+      [p[0], p[1] - 1, p[2]],
+      [p[0], p[1] + 19, p[2]],
+    ],
+    [1.1, 0.7],
+    { sides: 10 }
+  );
   const tones = ['e85d3a', '37a99b', 'f0b63c', '8c5fc0', '3f86c9', 'd9527f'];
   tones.forEach((tone, i) => {
     const a = (i * TAU) / 6,
       r = 3.6 + (i % 2) * 1.2,
       y = p[1] + 15 + (i % 3) * 3;
-    b.tube(paint('c9b8a4'), [[p[0], y - 2, p[2]], [p[0] + r * Math.cos(a), y, p[2] + r * Math.sin(a)]], [0.3, 0.2], {
-      sides: 6,
-      solid: false,
-    });
+    b.tube(
+      paint('c9b8a4'),
+      [
+        [p[0], y - 2, p[2]],
+        [p[0] + r * Math.cos(a), y, p[2] + r * Math.sin(a)],
+      ],
+      [0.3, 0.2],
+      {
+        sides: 6,
+        solid: false,
+      }
+    );
     b.lump(paint(tone, 'gloss'), [p[0] + r * Math.cos(a), y, p[2] + r * Math.sin(a)], 2.2, 2.2, 2.2, {
       rough: 0,
       rows: 9,
@@ -108,7 +160,8 @@ function saltTree(b, d, off) {
 }
 function saltFlats(b) {
   const s = b.start;
-  for (const side of [-1, 1]) flagpole(b, s + 10, side * 8.6, flagTones[(b.id + (side > 0 ? 1 : 0) + 40) % 4]);
+  for (const side of [-1, 1])
+    flagpole(b, s + 10, side * 8.6, flagTones[(b.id + (side > 0 ? 1 : 0) + 40) % 4]);
   // Low pressure ridges of buckled salt.
   for (let k = 0; k < 7; k++) {
     const side = k % 2 ? 1 : -1,
@@ -141,7 +194,9 @@ function saltFlats(b) {
       streamliner(b, d + 9, side * (18 + 4 * b.random()), flagTones[(b.id + k + 42 + i) % 4]);
       for (let j = 0; j < 3; j++) {
         const p = b.at(d - 4 + j, side * (14.5 + 0.3 * j));
-        b.tube(paint(['ff4c1f', '2b2a3a', '12c2b0'][j]), [p, [p[0], p[1] + 0.95, p[2]]], [0.33, 0.33], { sides: 10 });
+        b.tube(paint(['ff4c1f', '2b2a3a', '12c2b0'][j]), [p, [p[0], p[1] + 0.95, p[2]]], [0.33, 0.33], {
+          sides: 10,
+        });
       }
     }
   }
@@ -162,7 +217,7 @@ const red = ['c8693c', 'd98350', 'b95a36', 'd8925f'];
 export const archList = [
   [330, 11.5, 13, 2.6, 0.6],
   [640, 13, 17, 3.2, -0.8],
-  [1000, 11, 12, 2.4, 0.5],
+  [1000, 12.5, 13, 2.4, 0.5],
   [1310, 14, 19, 3.6, 0.9],
   [1348, 11.5, 13, 2.6, -0.7],
   [1650, 12, 14, 2.7, 0.4],
@@ -182,7 +237,11 @@ function arch(b, d, half, h, r, lean) {
       foot = 1 - Math.sin(a);
     const off = Math.cos(a) * half * (1 + 0.16 * foot);
     const ground = terrain(d, clamp(off, -half, half));
-    points.push([x + off, i === 0 || i === n ? ground - 2 : hill(d) * (1 - foot) + ground * foot + h * Math.sin(a) ** 0.72, -d + lean * 3 * Math.sin(a)]);
+    points.push([
+      x + off,
+      i === 0 || i === n ? ground - 2 : hill(d) * (1 - foot) + ground * foot + h * Math.sin(a) ** 0.72,
+      -d + lean * 3 * Math.sin(a),
+    ]);
     radii.push(r * (0.72 + 0.62 * foot ** 1.4 + 0.1 * wobble(i, d)));
   }
   b.tube(paint(red[Math.round(d) % 4], 'stone'), points, radii, { sides: 15, rough: 0.13 });
@@ -195,7 +254,11 @@ function hoodoo(b, d, off, h, r, tone) {
     radii = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
-    points.push([p[0] + 0.3 * r * Math.sin(i / 2 + d), p[1] - 1 + (h + 1) * t, p[2] + 0.3 * r * Math.cos(i * 0.7 + d)]);
+    points.push([
+      p[0] + 0.3 * r * Math.sin(i / 2 + d),
+      p[1] - 1 + (h + 1) * t,
+      p[2] + 0.3 * r * Math.cos(i * 0.7 + d),
+    ]);
     const neck = 1.25 - 0.75 * t + 0.2 * Math.sin(i * 1.4 + d);
     radii.push(r * (i >= n - 2 ? 1.15 - (i === n ? 0.35 : 0) : neck));
   }
@@ -223,14 +286,33 @@ function mesa(b, d, off, h, r, tone) {
 function cactus(b, d, off, h) {
   const p = b.at(d, off),
     green = paint('5c7a4a', 'leaf');
-  b.tube(green, [[p[0], p[1] - 0.3, p[2]], [p[0], p[1] + h, p[2]], [p[0], p[1] + h + 0.2, p[2]]], [0.24, 0.23, 0.06], { sides: 9 });
+  b.tube(
+    green,
+    [
+      [p[0], p[1] - 0.3, p[2]],
+      [p[0], p[1] + h, p[2]],
+      [p[0], p[1] + h + 0.2, p[2]],
+    ],
+    [0.24, 0.23, 0.06],
+    { sides: 9 }
+  );
   for (const side of [-1, 1]) {
     const y = p[1] + h * (side > 0 ? 0.45 : 0.58),
       x = p[0] + side * 0.7;
-    b.tube(green, [[p[0], y, p[2]], [x, y + 0.08, p[2]], [x, y + h * 0.3, p[2]], [x, y + h * 0.3 + 0.13, p[2]]], [0.14, 0.16, 0.15, 0.04], {
-      sides: 7,
-      solid: false,
-    });
+    b.tube(
+      green,
+      [
+        [p[0], y, p[2]],
+        [x, y + 0.08, p[2]],
+        [x, y + h * 0.3, p[2]],
+        [x, y + h * 0.3 + 0.13, p[2]],
+      ],
+      [0.14, 0.16, 0.15, 0.04],
+      {
+        sides: 7,
+        solid: false,
+      }
+    );
   }
 }
 // Slot canyon: walls close in on both sides between these distances.
@@ -257,7 +339,12 @@ function canyonWall(b, side) {
     };
     for (let e = d; e < d + step; e += 2)
       for (let i = 1; i < profile.length; i++) {
-        const q = [pt(e, profile[i - 1]), pt(e, profile[i]), pt(e + 2, profile[i]), pt(e + 2, profile[i - 1])];
+        const q = [
+          pt(e, profile[i - 1]),
+          pt(e, profile[i]),
+          pt(e + 2, profile[i]),
+          pt(e + 2, profile[i - 1]),
+        ];
         b.quad(paint(red[(i + 1) % 2], 'stone'), ...(side > 0 ? q : q.reverse()));
       }
     for (const y of [0.5, 2.6, 5]) {
@@ -289,11 +376,21 @@ function redRock(b) {
       else if (kind < 0.62) cactus(b, d, off, 2 + size);
       else {
         const p = b.at(d, off, size * 0.24);
-        b.lump(paint(kind > 0.8 ? '7c8a52' : '98905a', 'leaf'), p, size * 0.8, size * 0.5, size * 0.8, { solid: false, rough: 0.3 });
+        b.lump(paint(kind > 0.8 ? '7c8a52' : '98905a', 'leaf'), p, size * 0.8, size * 0.5, size * 0.8, {
+          solid: false,
+          rough: 0.3,
+        });
       }
     }
     if ((b.id + (side > 0 ? 1 : 0)) % 2 === 0)
-      mesa(b, s + b.random(10, 38), side * b.random(85, 150), b.random(26, 58), b.random(16, 30), red[(b.id + 40) % 4]);
+      mesa(
+        b,
+        s + b.random(10, 38),
+        side * b.random(85, 150),
+        b.random(26, 58),
+        b.random(16, 30),
+        red[(b.id + 40) % 4]
+      );
   }
   // One rock that should have fallen over a long time ago.
   if (b.owns(1880)) {
@@ -313,7 +410,15 @@ const snow = paint('eef5ff', 'snow');
 function pine(b, d, off, h) {
   const p = b.at(d, off),
     lean = 0.02 * h * Math.sin(d);
-  b.tube(paint('4b3a35'), [[p[0], p[1] - 0.5, p[2]], [p[0], p[1] + h * 0.3, p[2]]], [0.045 * h, 0.035 * h], { sides: 6 });
+  b.tube(
+    paint('4b3a35'),
+    [
+      [p[0], p[1] - 0.5, p[2]],
+      [p[0], p[1] + h * 0.3, p[2]],
+    ],
+    [0.045 * h, 0.035 * h],
+    { sides: 6 }
+  );
   if (b.solidsOnly) return;
   const tone = paint(['2b5a50', '356557', '24504b'][Math.round(d * 7) % 3], 'leaf'),
     sides = 9;
@@ -331,7 +436,14 @@ function pine(b, d, off, h) {
       b.face(tone, ring(k, 1, 0), ring(k + 1, 1, 0), [x, y + top, p[2]]);
       b.face(tone, ring(k + 1, 1, 0), ring(k, 1, 0), [x, y + 0.02 * h, p[2]]);
       // Snow lies on the outer half of every other bough.
-      if ((k + t) % 2) b.quad(snow, ring(k, 0.93, 0.045 * h), ring(k + 1, 0.93, 0.045 * h), ring(k + 1, 0.42, top * 0.66), ring(k, 0.42, top * 0.66));
+      if ((k + t) % 2)
+        b.quad(
+          snow,
+          ring(k, 0.93, 0.045 * h),
+          ring(k + 1, 0.93, 0.045 * h),
+          ring(k + 1, 0.42, top * 0.66),
+          ring(k, 0.42, top * 0.66)
+        );
     }
   }
 }
@@ -365,8 +477,18 @@ function chalet(b, d, off, tone) {
       b.quad(snow, u, v, lift(v), lift(u));
       b.quad(snow, lift(u), lift(v), v, u);
     }
-    b.face(wood, [p[0] - 4, eave + 0.8, p[2] + s * 4.5], [p[0] + 4, eave + 0.8, p[2] + s * 4.5], [p[0], ridge - 0.4, p[2] + s * 4.5]);
-    b.face(wood, [p[0] + 4, eave + 0.8, p[2] + s * 4.5], [p[0] - 4, eave + 0.8, p[2] + s * 4.5], [p[0], ridge - 0.4, p[2] + s * 4.5]);
+    b.face(
+      wood,
+      [p[0] - 4, eave + 0.8, p[2] + s * 4.5],
+      [p[0] + 4, eave + 0.8, p[2] + s * 4.5],
+      [p[0], ridge - 0.4, p[2] + s * 4.5]
+    );
+    b.face(
+      wood,
+      [p[0] + 4, eave + 0.8, p[2] + s * 4.5],
+      [p[0] - 4, eave + 0.8, p[2] + s * 4.5],
+      [p[0], ridge - 0.4, p[2] + s * 4.5]
+    );
   }
   for (const [x, z, a, c] of [
     [-2.2, 4.52, 1.3, 0.06],
@@ -388,12 +510,39 @@ function snowman(b, d, off) {
   ])
     b.lump(snow, [p[0], p[1] + y, p[2]], r, r, r, { rough: 0.03, rows: 8, sides: 12 });
   // Pink snout and ears: the locals build them to look like Salty.
-  b.tube(paint('ff8fae'), [[p[0], p[1] + 2.2, p[2] + 0.34], [p[0], p[1] + 2.18, p[2] + 0.56]], [0.17, 0.15], { sides: 10, solid: false });
+  b.tube(
+    paint('ff8fae'),
+    [
+      [p[0], p[1] + 2.2, p[2] + 0.34],
+      [p[0], p[1] + 2.18, p[2] + 0.56],
+    ],
+    [0.17, 0.15],
+    { sides: 10, solid: false }
+  );
   for (const s of [-1, 1]) {
-    b.tube(paint('ff8fae'), [[p[0] + s * 0.22, p[1] + 2.5, p[2]], [p[0] + s * 0.36, p[1] + 2.88, p[2] + 0.08]], [0.14, 0.02], { sides: 5, solid: false });
-    b.lump(paint('1b1a22'), [p[0] + s * 0.16, p[1] + 2.38, p[2] + 0.35], 0.055, 0.07, 0.04, { rough: 0, solid: false });
+    b.tube(
+      paint('ff8fae'),
+      [
+        [p[0] + s * 0.22, p[1] + 2.5, p[2]],
+        [p[0] + s * 0.36, p[1] + 2.88, p[2] + 0.08],
+      ],
+      [0.14, 0.02],
+      { sides: 5, solid: false }
+    );
+    b.lump(paint('1b1a22'), [p[0] + s * 0.16, p[1] + 2.38, p[2] + 0.35], 0.055, 0.07, 0.04, {
+      rough: 0,
+      solid: false,
+    });
   }
-  b.tube(paint('12c2b0'), [[p[0], p[1] + 1.88, p[2]], [p[0], p[1] + 2.0, p[2]]], [0.42, 0.42], { sides: 12, solid: false });
+  b.tube(
+    paint('12c2b0'),
+    [
+      [p[0], p[1] + 1.88, p[2]],
+      [p[0], p[1] + 2.0, p[2]],
+    ],
+    [0.42, 0.42],
+    { sides: 12, solid: false }
+  );
 }
 function crystal(b, p, h, r, tone, mat = 'gloss', tilt = [0, 0]) {
   const tip = [p[0] + tilt[0] * h, p[1] + h, p[2] + tilt[1] * h],
@@ -419,8 +568,18 @@ function cave(b) {
     for (let i = 0; i < 12; i++) {
       b.quad(ice[(i + Math.round(d / 3)) % 2], a[i], c[i], c[i + 1], a[i + 1]);
       // The mountain over the cave, seen from outside.
-      const out = (p, t) => [center(t) + (p[0] - center(t)) * 1.5, hill(t) - 1.2 + (p[1] - hill(t) + 1.2) * 1.5, p[2]];
-      b.quad(snow, out(a[i + 1], d), out(c[i + 1], Math.min(to, d + 3)), out(c[i], Math.min(to, d + 3)), out(a[i], d));
+      const out = (p, t) => [
+        center(t) + (p[0] - center(t)) * 1.5,
+        hill(t) - 1.2 + (p[1] - hill(t) + 1.2) * 1.5,
+        p[2],
+      ];
+      b.quad(
+        snow,
+        out(a[i + 1], d),
+        out(c[i + 1], Math.min(to, d + 3)),
+        out(c[i], Math.min(to, d + 3)),
+        out(a[i], d)
+      );
     }
     for (const side of [-1, 1])
       for (const [off, y, r] of [
@@ -434,7 +593,15 @@ function cave(b) {
     const x = b.random(-7, 7),
       len = b.random(0.7, 2.4);
     const top = hill(d) - 1.6 + 10.4 * Math.sqrt(Math.max(0.1, 1 - (x / 11.4) ** 2));
-    b.tube(paint('cfe9ff', 'gloss'), [[center(d) + x, top, -d], [center(d) + x, top - len, -d]], [0.28, 0.02], { sides: 6, solid: false });
+    b.tube(
+      paint('cfe9ff', 'gloss'),
+      [
+        [center(d) + x, top, -d],
+        [center(d) + x, top - len, -d],
+      ],
+      [0.28, 0.02],
+      { sides: 6, solid: false }
+    );
     const side = b.random() < 0.5 ? -1 : 1,
       p = [center(d) + side * 9.9, hill(d) - 0.2, -d];
     const tone = b.random() < 0.6 ? '39d6ff' : '9a7bff';
@@ -448,8 +615,17 @@ function cave(b) {
     if (!b.owns(t)) continue;
     const inner = rib(t);
     for (let i = 0; i < 12; i++) {
-      const grow = (p, k, z) => [center(t) + (p[0] - center(t)) * k, hill(t) - 1.2 + (p[1] - hill(t) + 1.2) * k, p[2] - way * z];
-      const q = [grow(inner[i], 1, 0), grow(inner[i + 1], 1, 0), grow(inner[i + 1], 1.5, 4), grow(inner[i], 1.5, 4)];
+      const grow = (p, k, z) => [
+        center(t) + (p[0] - center(t)) * k,
+        hill(t) - 1.2 + (p[1] - hill(t) + 1.2) * k,
+        p[2] - way * z,
+      ];
+      const q = [
+        grow(inner[i], 1, 0),
+        grow(inner[i + 1], 1, 0),
+        grow(inner[i + 1], 1.5, 4),
+        grow(inner[i], 1.5, 4),
+      ];
       b.quad(snow, ...q);
       b.quad(snow, ...q.reverse());
     }
@@ -471,7 +647,9 @@ function frostbite(b) {
         h = b.random(5, 12),
         kind = b.random();
       const lane = side > 0 && d > lift.from - 10 && d < lift.to + 10 && Math.abs(off - lift.off) < 4;
-      const house = chalets.some(([t, o]) => Math.abs(d - t) < 11 && Math.sign(o) === side && Math.abs(off) < 40);
+      const house = chalets.some(
+        ([t, o]) => Math.abs(d - t) < 11 && Math.sign(o) === side && Math.abs(off) < 40
+      );
       if (lane || house || inCave(d) || d < 30) continue;
       if (kind < 0.88) pine(b, d, off, h);
       else boulder(b, d, off, 1.4, '77809a', 'stone');
@@ -490,7 +668,15 @@ function frostbite(b) {
     const p = b.at(d, lift.off),
       top = liftTop(d),
       steel = paint('4d5a70', 'gloss');
-    b.tube(steel, [[p[0], p[1] - 1, p[2]], [p[0], top, p[2]]], [0.3, 0.22], { sides: 8 });
+    b.tube(
+      steel,
+      [
+        [p[0], p[1] - 1, p[2]],
+        [p[0], top, p[2]],
+      ],
+      [0.3, 0.22],
+      { sides: 8 }
+    );
     b.box(steel, [p[0], top - 0.1, p[2]], 4.6, 0.25, 0.3);
   }
   // Marker poles show the edge of the road in the snow.
@@ -610,7 +796,11 @@ function infernoRidge(b) {
         [0, 0.5],
         [0.5, 1],
       ]) {
-        const chain = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + 0.95 - 0.34 * Math.sin(Math.PI * t), p[2] + (q[2] - p[2]) * t];
+        const chain = (t) => [
+          p[0] + (q[0] - p[0]) * t,
+          p[1] + (q[1] - p[1]) * t + 0.95 - 0.34 * Math.sin(Math.PI * t),
+          p[2] + (q[2] - p[2]) * t,
+        ];
         b.tube(iron, [chain(a), chain(c)], [0.055, 0.055], { sides: 5 });
       }
     }
@@ -623,13 +813,24 @@ function infernoRidge(b) {
 function deadTree(b, d, off, h) {
   const p = b.at(d, off),
     char = paint('1d181d');
-  b.tube(char, [[p[0], p[1] - 0.4, p[2]], [p[0] + 0.14 * h, p[1] + h, p[2]]], [0.17, 0.04], { sides: 6 });
+  b.tube(
+    char,
+    [
+      [p[0], p[1] - 0.4, p[2]],
+      [p[0] + 0.14 * h, p[1] + h, p[2]],
+    ],
+    [0.17, 0.04],
+    { sides: 6 }
+  );
   for (let k = 0; k < 4; k++) {
     const t = 0.4 + k * 0.15,
       a = k * 2.3 + d,
       l = h * 0.34;
     const q = [p[0] + 0.14 * h * t, p[1] + h * t, p[2]];
-    b.tube(char, [q, [q[0] + l * Math.cos(a), q[1] + l * 0.7, q[2] + l * Math.sin(a)]], [0.07, 0.015], { sides: 4, solid: false });
+    b.tube(char, [q, [q[0] + l * Math.cos(a), q[1] + l * 0.7, q[2] + l * Math.sin(a)]], [0.07, 0.015], {
+      sides: 4,
+      solid: false,
+    });
   }
 }
 function lavaFall(b, d, side) {
@@ -644,10 +845,15 @@ function lavaFall(b, d, side) {
     [9, 6],
   ]) {
     const p = [x + side * (far + 8), base - 2, -d + k];
-    b.tube(paint(ash[Math.abs(k) % 3], 'basalt'), [p, [p[0], base + top * 0.6, p[2]], [p[0] + side, base + top + (k ? 4 : -0.6), p[2]]], [w + 1.5, w, w * 0.8], {
-      sides: 9,
-      rough: 0.13,
-    });
+    b.tube(
+      paint(ash[Math.abs(k) % 3], 'basalt'),
+      [p, [p[0], base + top * 0.6, p[2]], [p[0] + side, base + top + (k ? 4 : -0.6), p[2]]],
+      [w + 1.5, w, w * 0.8],
+      {
+        sides: 9,
+        rough: 0.13,
+      }
+    );
   }
   const lip = [
     [9, top],
@@ -658,7 +864,11 @@ function lavaFall(b, d, side) {
   ];
   for (let i = 1; i < lip.length; i++)
     for (let j = 0; j < 4; j++) {
-      const pt = ([o, y], k) => [x + side * (far + o), base + y, -d + (k - 2) * (1.7 + 0.12 * (top - y) * 0.4)];
+      const pt = ([o, y], k) => [
+        x + side * (far + o),
+        base + y,
+        -d + (k - 2) * (1.7 + 0.12 * (top - y) * 0.4),
+      ];
       const q = [pt(lip[i - 1], j), pt(lip[i - 1], j + 1), pt(lip[i], j + 1), pt(lip[i], j)];
       b.quad(melt, ...q);
       b.quad(melt, ...q.reverse());
@@ -673,7 +883,11 @@ function ribs(b, d, half, h) {
         radii = [];
       for (let i = 0; i <= 7; i++) {
         const a = (i / 7) * 1.36;
-        points.push([center(t) + side * (half * Math.cos(a) + 0.6), terrain(t, side * half) - 1 + h * Math.sin(a), -t]);
+        points.push([
+          center(t) + side * (half * Math.cos(a) + 0.6),
+          terrain(t, side * half) - 1 + h * Math.sin(a),
+          -t,
+        ]);
         radii.push(1.25 * (1 - i / 7) ** 0.8 + 0.03);
       }
       b.tube(paint('1c1924', 'gloss'), points, radii, { sides: 7, rough: 0.05 });
@@ -754,7 +968,11 @@ export function actors(d, reverse) {
       first = Math.max(lift.from, d - (shadow ? 40 : 70)),
       last = Math.min(lift.to, d + (shadow ? 90 : 330));
     if (last > first) {
-      const on = (t, k) => [center(t) + lift.off + k * 2.1, liftTop(t) + 0.1 - 0.5 * Math.sin((Math.PI * ((t - lift.from) % lift.gap)) / lift.gap), -t];
+      const on = (t, k) => [
+        center(t) + lift.off + k * 2.1,
+        liftTop(t) + 0.1 - 0.5 * Math.sin((Math.PI * ((t - lift.from) % lift.gap)) / lift.gap),
+        -t,
+      ];
       if (!shadow)
         for (let t = Math.floor((first - lift.from) / 20) * 20 + lift.from; t < last; t += 20)
           for (const k of [-1, 1]) if (t + 20 <= lift.to) rod(I, '39435a', on(t, k), on(t + 20, k), 0.035);
@@ -782,7 +1000,17 @@ export function actors(d, reverse) {
     const p = race.p;
     for (let j = 0; j < 7; j++) {
       const age = (time * 1.7 + j / 7) % 1;
-      plume(center(p.d) + p.x + Math.sin(j * 4) * 0.7, p.alt + 0.2, -p.d + Math.cos(j * 3) * 0.8, 1.1, 2, age, 1 - age, 0.75, j);
+      plume(
+        center(p.d) + p.x + Math.sin(j * 4) * 0.7,
+        p.alt + 0.2,
+        -p.d + Math.cos(j * 3) * 0.8,
+        1.1,
+        2,
+        age,
+        1 - age,
+        0.75,
+        j
+      );
     }
   }
   if (kind === 'inferno' && !shadow)
@@ -805,7 +1033,16 @@ export function actors(d, reverse) {
         const h = up * age - 5.4 * age * age;
         if (h < -0.3) continue;
         const size = 0.4 * (1 - age * 0.35);
-        ball(I, j % 3 ? 'ff8c24' : 'fff0a2', x + v * age * Math.cos(a), y + h, -t + v * age * Math.sin(a), size, size * 1.3, size);
+        ball(
+          I,
+          j % 3 ? 'ff8c24' : 'fff0a2',
+          x + v * age * Math.cos(a),
+          y + h,
+          -t + v * age * Math.sin(a),
+          size,
+          size * 1.3,
+          size
+        );
       }
     }
 }

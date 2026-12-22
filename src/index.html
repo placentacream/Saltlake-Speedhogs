@@ -8,6 +8,7 @@
     />
     <title>Saltlake Speedhogs — 3D Moto Racer</title>
     <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#131222" />
     <!--styles-->
   </head>
   <body data-view="menu">
@@ -15,7 +16,7 @@
     <canvas id="game" tabindex="-1"></canvas>
     <div
       id="gameVersion"
-      aria-label="Game version 0.3.289"
+      aria-label="Game version 0.4.000"
       style="
         position: fixed;
         bottom: 3px;
@@ -30,7 +31,7 @@
         text-shadow: 0 1px 3px #000;
       "
     >
-      v0.3.289
+      v0.4.000
     </div>
     <div
       id="grindTimer"
@@ -70,6 +71,7 @@
         </div>
       </section>
       <div id="speech"></div>
+      <div id="salty" hidden aria-hidden="true"><i data-salty></i><b id="saltySays"></b></div>
       <div class="top">
         <div>
           <div class="wordmark">Saltlake <b>Speedhogs</b></div>
@@ -263,34 +265,50 @@
           </button>
         </nav>
       </div>
+      <div id="mascot" aria-hidden="true"></div>
       <div id="instructions" aria-hidden="true">
         <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
         <span><kbd>Enter</kbd> Select</span>
       </div>
-      <div class="edition" aria-label="Version 0.3.289"><i></i> V0.3.289</div>
+      <div class="edition" aria-label="Version 0.4.000"><i></i> V0.4.000</div>
       <div id="subscreen" hidden>
         <section id="garage" class="sheet" aria-labelledby="garageTitle" hidden>
-          <h2 id="garageTitle">Your <em>garage</em></h2>
-          <div class="raceSetup">
-            <label
-              >Vehicle<select id="vehicleChoice">
-                <option value="bike">Motorbike</option>
-                <option value="car">Supercar</option>
-              </select></label
-            >
-            <label
-              >Rider<select id="characterChoice">
-                <option value="human">Speedhog</option>
-                <option value="hog">Salty the hog</option>
-                <option value="bunny">Bunny</option>
-                <option value="skye">Skye</option>
-                <option value="custom">My rider</option>
-              </select></label
-            >
-            <button id="buildRider" type="button">CUSTOMISE RIDER</button>
-            <button id="buildBike" type="button">Bike builder</button>
+          <h2 id="garageTitle">Pick your <em>ride</em></h2>
+          <div class="showroom">
+            <div class="stand">
+              <canvas id="bikeStand" aria-label="Your bike on the turntable. Drag to rotate."></canvas>
+              <span id="bikeNew" hidden>New</span>
+              <button id="prevBike" tabindex="-1" data-mouse aria-label="Previous bike">‹</button>
+              <button id="nextBike" tabindex="-1" data-mouse aria-label="Next bike">›</button>
+            </div>
+            <div class="placard">
+              <label class="bikePick"
+                ><span id="bikeName" aria-hidden="true"></span><select id="bikeChoice" aria-label="Bike"></select
+              ></label>
+              <p id="bikeTag" aria-live="polite"></p>
+              <div id="bikeBars" aria-hidden="true"></div>
+              <div class="raceSetup">
+                <label
+                  >Vehicle<select id="vehicleChoice">
+                    <option value="bike">Motorbike</option>
+                    <option value="car">Supercar</option>
+                  </select></label
+                >
+                <label
+                  >Rider<select id="characterChoice">
+                    <option value="human">Speedhog</option>
+                    <option value="hog">Salty the hog</option>
+                    <option value="bunny">Bunny</option>
+                    <option value="skye">Skye</option>
+                    <option value="custom">My rider</option>
+                  </select></label
+                >
+                <button id="buildRider" type="button">CUSTOMISE RIDER</button>
+                <button id="buildBike" type="button">Bike builder</button>
+              </div>
+              <small id="bikeEquipped"></small>
+            </div>
           </div>
-          <small id="bikeEquipped"></small>
           <div class="race-links">
             <button id="garageCourses">Choose course</button><button data-route="free">Free mode</button>
           </div>
@@ -310,6 +328,30 @@
               <span class="poster" id="emeraldArt"></span><strong>Emerald Pass</strong><span>3.2 km</span>
               <p>Jungle switchbacks, silverbacks and a beach sprint.</p>
             </button>
+            <button class="course-card" data-route="neon">
+              <span class="poster new" id="neonArt"></span><strong>Neon Nights</strong><span>4 km</span>
+              <p>The city after dark, in the rain, with everything lit up.</p>
+            </button>
+            <button class="course-card" data-route="salt">
+              <span class="poster new" id="saltArt"></span><strong>Salt Flats</strong><span>5 km</span>
+              <p>Flat out at dawn past land-speed cars and a flying pig.</p>
+            </button>
+            <button class="course-card" data-route="arches">
+              <span class="poster new" id="archesArt"></span><strong>Red Rock Arches</strong><span>3.6 km</span>
+              <p>Big desert jumps under stone arches at sunset.</p>
+            </button>
+            <button class="course-card" data-route="frost">
+              <span class="poster new" id="frostArt"></span><strong>Frostbite Pass</strong><span>3.8 km</span>
+              <p>Slippery mountain roads, an ice cave and northern lights.</p>
+            </button>
+            <button class="course-card" data-route="inferno">
+              <span class="poster new" id="infernoArt"></span><strong>Inferno Ridge</strong><span>3.4 km</span>
+              <p>A volcano is erupting. Stay out of the lava.</p>
+            </button>
+            <button class="course-card" data-route="random">
+              <span class="poster" id="randomArt" data-salty></span><strong>Hog’s choice</strong><span>?</span>
+              <p>Let Salty pick a course for you.</p>
+            </button>
           </div>
           <div class="race-links">
             <button data-route="long">100 km Straight</button
@@ -324,6 +366,8 @@
           <h2 id="optionTitle">Options</h2>
           <button data-setting="leanMode">Steering <b>Lean</b></button>
           <button data-setting="motion">Title motion <b>On</b></button>
+          <button data-setting="fullGraphics">Graphics <b>Full</b></button>
+          <button data-setting="heckle">Salty’s call-outs <b>On</b></button>
           <button id="replay">Replay intro <b>»</b></button>
         </section>
         <section class="sheet" id="controls" aria-labelledby="controlsTitle" hidden>

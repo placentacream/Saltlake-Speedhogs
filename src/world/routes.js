@@ -27,14 +27,16 @@ const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 // Launch crests: distance, height and width in metres.
-const crests = (list, scale = 1) => (d) => {
-  let h = 0;
-  for (const [at, height, width] of list) {
-    const u = (d - at) / width;
-    if (Math.abs(u) < 4) h += scale * height * Math.exp(-u * u * 0.5);
-  }
-  return h;
-};
+const crests =
+  (list, scale = 1) =>
+  (d) => {
+    let h = 0;
+    for (const [at, height, width] of list) {
+      const u = (d - at) / width;
+      if (Math.abs(u) < 4) h += scale * height * Math.exp(-u * u * 0.5);
+    }
+    return h;
+  };
 const swell = (d, x, k) => Math.sin(d / 37 + x / 19 + k) * 0.6 + Math.sin(d / 83 - x / 31 + k * 2) * 0.4;
 
 const base = { curves: 1, hills: 1, crowd: true, cars: true, rails: false, items: [] };
@@ -72,22 +74,26 @@ export const salt = {
     [5600, 0],
   ]),
   rise: (d) => saltJumps(d),
-  ground: (d, a, side, road) => road * (1 - smooth(9, 26, a)) + 0.05 * swell(d, a * side, 1) * smooth(8, 20, a),
+  ground: (d, a, side, road) =>
+    road * (1 - smooth(9, 26, a)) + 0.05 * swell(d, a * side, 1) * smooth(8, 20, a),
 };
 
 // Red sandstone at sunset, with blind crests and long jumps under the arches.
-const archJumps = crests([
-  [205, 2.7, 8.5],
-  [465, 3.4, 9],
-  [760, 4.1, 10.5],
-  [1130, 3.2, 8.5],
-  [1475, 4.4, 11],
-  [1790, 3, 8],
-  [2145, 4.2, 10.5],
-  [2470, 3.3, 9],
-  [2860, 4.8, 12],
-  [3240, 3.4, 9],
-], 0.78);
+const archJumps = crests(
+  [
+    [205, 2.7, 8.5],
+    [465, 3.4, 9],
+    [760, 4.1, 10.5],
+    [1130, 3.2, 8.5],
+    [1475, 4.4, 11],
+    [1790, 3, 8],
+    [2145, 4.2, 10.5],
+    [2470, 3.3, 9],
+    [2860, 4.8, 12],
+    [3240, 3.4, 9],
+  ],
+  0.78
+);
 const archClimb = profile(3600, [
   [0, 0],
   [160, 0],
@@ -148,15 +154,18 @@ const frostClimb = profile(3800, [
   [3560, -12],
   [4400, -12],
 ]);
-const frostJumps = crests([
-  [330, 2.6, 8.5],
-  [905, 3.6, 10],
-  [1240, 2.6, 8.5],
-  [1870, 2.4, 8],
-  [2325, 3.9, 11],
-  [2640, 2.3, 8],
-  [3155, 3.9, 11],
-], 0.78);
+const frostJumps = crests(
+  [
+    [330, 2.6, 8.5],
+    [905, 3.6, 10],
+    [1240, 2.6, 8.5],
+    [1870, 2.4, 8],
+    [2325, 3.9, 11],
+    [2640, 2.3, 8],
+    [3155, 3.9, 11],
+  ],
+  0.78
+);
 export const frost = {
   ...base,
   name: 'Frostbite Pass',
@@ -209,25 +218,34 @@ const infernoClimb = profile(3400, [
   [3100, 18],
   [4200, 18],
 ]);
-const infernoJumps = crests([
-  [255, 2.9, 8.5],
-  [560, 3.5, 9.5],
-  [930, 3.2, 9],
-  [1180, 2.8, 8.5],
-  [1720, 3.9, 10.5],
-  [2090, 3.2, 9],
-  [2480, 4.3, 11],
-  [2890, 3.3, 9],
-], 0.78);
+const infernoJumps = crests(
+  [
+    [255, 2.9, 8.5],
+    [560, 3.5, 9.5],
+    [930, 3.2, 9],
+    [1180, 2.8, 8.5],
+    [1720, 3.9, 10.5],
+    [2090, 3.2, 9],
+    [2480, 4.3, 11],
+    [2890, 3.3, 9],
+  ],
+  0.78
+);
 const LAVA_DROP = 1.55;
 export function lavaEdge(d) {
   if (d > lavaBridge[0] - 40 && d < lavaBridge[1] + 40) {
-    const near = Math.min(smooth(lavaBridge[0] - 40, lavaBridge[0], d), smooth(lavaBridge[1] + 40, lavaBridge[1], d));
+    const near = Math.min(
+      smooth(lavaBridge[0] - 40, lavaBridge[0], d),
+      smooth(lavaBridge[1] + 40, lavaBridge[1], d)
+    );
     return 15 - 8 * near + 1.3 * Math.sin(d / 23) * (1 - near);
   }
   return 15 + 3.2 * Math.sin(d / 47) + 1.3 * Math.sin(d / 19);
 }
-export const lavaWidth = (d) => 22 + 9 * Math.sin(d / 71 + 1) + 40 * smooth(lavaBridge[0] - 60, lavaBridge[0], d) * smooth(lavaBridge[1] + 60, lavaBridge[1], d);
+export const lavaWidth = (d) =>
+  22 +
+  9 * Math.sin(d / 71 + 1) +
+  40 * smooth(lavaBridge[0] - 60, lavaBridge[0], d) * smooth(lavaBridge[1] + 60, lavaBridge[1], d);
 export const inferno = {
   ...base,
   name: 'Inferno Ridge',
@@ -256,7 +274,7 @@ export const inferno = {
   ground(d, a, side, road) {
     const edge = lavaEdge(d),
       far = edge + lavaWidth(d);
-    const channel = smooth(edge - 2.6, edge + 1.8, a) * (1 - smooth(far - 3, far + 7, a));
+    const channel = smooth(Math.max(6.2, edge - 2.6), edge + 1.8, a) * (1 - smooth(far - 3, far + 7, a));
     const rocky = 0.7 * swell(d, a * side, side * 2) * smooth(8.5, 13, a);
     const wall = 17 * smooth(far + 2, far + 44, a) * (0.75 + 0.4 * swell(d, a * side, 5));
     const bed = infernoClimb(d) - LAVA_DROP - 1.1;

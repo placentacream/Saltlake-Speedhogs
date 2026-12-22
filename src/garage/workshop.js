@@ -153,6 +153,7 @@ export function initWorkshop() {
     $('bikeEquipped').textContent = 'Equipped bike · ' + buildName(selectedBike()?.b);
   };
   refresh();
+  document.addEventListener('bikeequipped', refresh);
   trigger.onclick = () => {
     draft = { ...(selectedBike()?.b || presets[0][1]) };
     dialog.showModal();
@@ -189,7 +190,7 @@ export function initWorkshop() {
     const saved = equip(build);
     $('vehicleChoice').value = 'bike';
     $('vehicleChoice').dispatchEvent(new Event('change', { bubbles: true }));
-    refresh();
+    document.dispatchEvent(new Event('bikeequipped'));
     if (!saved) $('bikeEquipped').textContent += ' · this session only';
     dialog.close();
   }

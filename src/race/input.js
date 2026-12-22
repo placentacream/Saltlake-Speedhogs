@@ -11,6 +11,7 @@ import { bunnyPoop, bunnySelected } from './simulation.js';
 import { playerHeadlights } from '../render/sky.js';
 import { fireGun } from './weapons.js';
 import { equipNumber, keyboardHeld, padHeld } from './controller.js';
+import { oink } from '../mascot/oink.js';
 import { tossGrenade } from './grenades.js';
 import { editorKeys, openEditor } from '../editor/studio.js';
 
@@ -54,6 +55,7 @@ function keyDown(k) {
     }
     if (k === 'b') {
       if (race.mode === 'race' && bunnySelected()) bunnyPoop();
+      else if (race.mode === 'race') oink();
       keys.add(k);
       return;
     }
@@ -185,13 +187,13 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'o' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.aoOn = !graphics.aoOn;
-    document.getElementById('gameVersion').textContent = 'v0.3.289 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
+    document.getElementById('gameVersion').textContent = 'v0.4.000 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
     return;
   }
   if (k === 'v' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.shadow = graphics.shadow ? null : availableShadow;
     document.getElementById('gameVersion').textContent =
-      'v0.3.289 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
+      'v0.4.000 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
     return;
   }
   if (k === 'f' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return;

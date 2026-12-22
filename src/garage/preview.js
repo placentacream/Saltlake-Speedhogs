@@ -3,7 +3,7 @@ import { visitBike, vertices } from './model.js';
 
 // The preview is drawn only on edits, resize or drag. It owns its GL state
 // so the title camera and a running game never inherit workshop settings.
-export function showroom(canvas) {
+export function showroom(canvas, stage = false) {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: true });
   if (!gl) throw Error('WebGL unavailable');
   const program = gl.createProgram();
@@ -57,6 +57,7 @@ export function showroom(canvas) {
   gl.enable(gl.DEPTH_TEST);
   let build,
     angle = -0.32,
+    spinning = false,
     drag;
   function render() {
     if (!build || !canvas.clientWidth || !canvas.clientHeight) return;
@@ -83,7 +84,7 @@ export function showroom(canvas) {
     );
     const center = model(0, -0.709, (build.frontArm - build.rearArm) / 2);
     gl.uniformMatrix4fv(vp, false, mul(ortho(-x, x, -y, y, 0.1, 20), mul(camera, center)));
-    visitBike({ build }, I, ({ shape, color }, m) => {
+    const emit = ({ shape, color }, m) => {
       if (!buffers.has(shape)) {
         const buffer = gl.createBuffer(),
           data = vertices(shape);
@@ -99,7 +100,15 @@ export function showroom(canvas) {
       gl.uniform3f(tint, (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
       gl.uniformMatrix4fv(transform, false, m);
       gl.drawArrays(gl.TRIANGLES, 0, count);
-    });
+    };
+    if (stage) {
+      const mid = (build.rearArm - build.frontArm) / 2,
+        r = size * 0.585;
+      emit({ shape: 'cyl', color: '2c2743' }, model(0, -0.035, mid, r, 0.03, r));
+      emit({ shape: 'cyl', color: 'ff8f1f' }, model(0, -0.075, mid, r * 1.025, 0.018, r * 1.025));
+      emit({ shape: 'cyl', color: '171427' }, model(0, -0.13, mid, r * 0.96, 0.04, r * 0.96));
+    }
+    visitBike({ build }, I, emit);
   }
   canvas.onpointerdown = (e) => {
     drag = e.clientX;
@@ -114,11 +123,30 @@ export function showroom(canvas) {
   canvas.onlostpointercapture = () => {
     drag = null;
   };
+  // The turntable only turns while someone can see it.
+  function turnSlowly(last) {
+    requestAnimationFrame((now) => {
+      if (!canvas.getClientRects().length) {
+        spinning = false;
+        return;
+      }
+      if (drag == null && !document.querySelector('dialog[open]')) {
+        angle += Math.min(0.05, (now - last) / 1000) * 0.55;
+        render();
+      }
+      turnSlowly(now);
+    });
+  }
   new ResizeObserver(render).observe(canvas);
   return {
     show(t) {
       build = t;
       render();
+    },
+    spin() {
+      if (spinning) return;
+      spinning = true;
+      turnSlowly(performance.now());
     },
     turn(delta) {
       angle += delta;

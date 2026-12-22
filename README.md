@@ -4,7 +4,7 @@
 
 The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Navigate menus with the arrow keys or **WASD**, press **Enter** to select and **Escape** to go back. On a controller use the D-pad or left stick, **A** to select and **B** to go back. Mouse and touch also work. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
 
-Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
+Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Salty the hog**, **Bunny**, **Skye** or **My rider**. Your bike sits on the turntable: use **← / →** or the arrows beside it to swap it for another one. Use **↑ / ↓** to move between garage controls. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country**, **Emerald Pass**, **Neon Nights**, **Salt Flats**, **Red Rock Arches**, **Frostbite Pass** or **Inferno Ridge**. **Hog’s choice** picks one for you. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
 
 Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button switch between **Carve**, the usual handling, and **Original**. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
 
@@ -26,15 +26,23 @@ After a crash, the bike remounts on clear, flat ground near the impact and faces
 
 The park measures distance, airtime and rotation from the vehicle’s motion. Completed turns count in each direction. Your best jump distance is stored in this browser. There are no rivals, finish line or timer to beat.
 
+## Salty
+
+**Salty** is the club mascot, a biker hog in a leather lid. Pick Salty as your rider in the **Garage**. Salty also shouts from the corner of the screen when you take off, take the lead or wreck. Turn that off with **Options → Salty’s call-outs**. Press **B** in a race to oink.
+
+## Graphics
+
+Each course has its own sky, light, haze and weather. **Options → Graphics** switches between **Full** and **Fast**. Fast turns off glow, weather and edge smoothing for older phones and laptops. Full also lowers its resolution by itself when frames take too long.
+
 ## Bike builder
 
-Open **Garage → Bike builder**. Choose one of nine presets, including the Boardwalk cruiser, electric Grid Runner, Bush Ranger rally bike and Slipstream drag bike. **Shuffle** rolls a random build. Drag the preview to turn it.
+Open **Garage → Bike builder**. Choose one of thirteen presets, including Salty’s own Road Hog, the Salt Rocket land-speed needle, the Boardwalk cruiser, electric Grid Runner, Bush Ranger rally bike and Slipstream drag bike. **Shuffle** rolls a random build. Drag the preview to turn it.
 
 - **Chassis** sets the frame, fork, swingarm, size and length. Longer and heavier builds turn more slowly.
 - **Drive** sets the engine, brakes, final drive and each wheel independently. Short gearing gives more wheel torque. Tall gearing lets the bike reach higher speeds if the motor has enough power.
 - **Body** lets you fit or remove the tank cover, front end, seat, exhaust and guards. Any combination works, even when parts overlap.
 - **Kit** adds wings, windscreens, luggage, lamps and protective bars or plates. Heavier equipment affects performance.
-- **Paint** changes the body, stripe, frame and rims. Add chequers, speed stripes or lightning graphics.
+- **Paint** changes the body, stripe, frame and rims. Add chequers, speed stripes, lightning or flames.
 - **Detail** colours the seat, pipes, lights and forks. Pick a race number from 1 to 99 or slide to zero to remove the boards.
 
 The figures update as you edit. Power and mass are game values, including an 80 kg rider in the weight. Performance bars compare the handling settings to the stock bike at 100%. Actual acceleration depends on tyre grip and wheelspin.
@@ -76,6 +84,16 @@ The small FPS counter beside the timer updates twice a second. At racing speed, 
 Hill Country runs for 4 km and has two or three oncoming road trains per race. They travel in the left lane at about 60–70 km/h. Each rig weighs 57.5 tonnes with two loaded log trailers. Leave room for the second trailer when overtaking.
 
 Emerald Pass descends through the jungle to the beach at 2,352 m. Follow the tyre tracks between the red and turquoise flags for the final 848 m. Sunbathers and beach umbrellas line the course. The packed sand retains the road’s grip.
+
+Neon Nights is the City Circuit after dark and in the rain.
+
+Salt Flats runs for 5 km. The salt beside the road is nearly as fast as the road itself, so overtake wherever you like.
+
+Red Rock Arches climbs and falls for 3.6 km through natural arches and a narrow canyon between 2,185 m and 2,405 m.
+
+Frostbite Pass is 3.8 km of snow and ice with less grip than tarmac. The ice cave runs from 1,490 m to 1,625 m.
+
+Inferno Ridge is a 3.4 km road between two rivers of lava. Riding into the lava damages the bike and costs you a three-second reset. The narrowest part is the bridge from 1,290 m to 1,500 m.
 
 City Circuit runs straight for 4 km. After the rooftop section, the road climbs 68 m from 2,120 m to the crest at 2,540 m. It then drops 156 m over the next 820 m and levels out at 3,360 m. Watch for cross traffic, oncoming cars and pedestrians. Street lights and traffic signals can break loose in a crash. Pedestrians who survive a knockdown get up and run for the footpath. Use the striped ramps to jump over crossings or land on shop awnings.
 

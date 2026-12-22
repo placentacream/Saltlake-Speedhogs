@@ -1,0 +1,448 @@
+/* Garage: a turntable on the left, everything about the bike on the right. */
+#garage {
+  width: min(94vw, 1120px);
+}
+.showroom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 1fr);
+  gap: clamp(14px, 2.4vw, 34px);
+}
+.stand {
+  position: relative;
+  min-height: clamp(200px, 48vh, 460px);
+  border: 1px solid #ffffff2b;
+  background:
+    radial-gradient(ellipse 62% 30% at 50% 76%, #ff8f1f3d, transparent),
+    radial-gradient(ellipse at 50% 34%, #4b3f86 0%, #241d45 48%, #100d20 100%);
+  overflow: hidden;
+}
+.stand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(112deg, transparent 0 58px, #ffffff08 58px 116px);
+}
+#bikeStand {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+#arcade .stand button {
+  position: absolute;
+  top: 50%;
+  width: 46px;
+  height: 64px;
+  margin-top: -32px;
+  padding: 0 0 6px;
+  font:
+    700 46px/1 Barlow,
+    sans-serif;
+  color: #fff;
+  background: #0f0c1ecc;
+  border: 1px solid #ffffff3d;
+}
+#arcade .stand button:hover {
+  color: var(--paper);
+  background: var(--amber);
+}
+#prevBike {
+  left: 10px;
+}
+#nextBike {
+  right: 10px;
+}
+#bikeNew,
+.poster.new::after {
+  content: 'New';
+  position: absolute;
+  top: 10px;
+  left: 0;
+  padding: 3px 14px 3px 10px;
+  font:
+    italic 800 17px/1.1 Grid,
+    Impact,
+    sans-serif;
+  text-transform: uppercase;
+  color: #14101f;
+  background: var(--amber);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.placard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bikePick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--amber);
+  padding-bottom: 6px;
+}
+.bikePick span {
+  font: var(--display);
+  font-size: clamp(27px, 3.6vw, 46px);
+  color: #fff;
+  text-transform: uppercase;
+}
+.bikePick::after {
+  content: '▾';
+  color: var(--amber);
+  font-size: 24px;
+}
+/* The real control sits on top of the big name. */
+.bikePick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 17px;
+}
+.bikePick select option {
+  color: #111;
+}
+.bikePick:focus-within {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+#bikeTag {
+  margin: 10px 0 12px;
+  min-height: 2.8em;
+  font:
+    500 15px/1.4 Barlow,
+    system-ui,
+    sans-serif;
+  text-transform: none;
+  color: #dcd8ea;
+}
+#bikeBars {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+#bikeBars > div {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  font:
+    600 14px/1 Barlow,
+    sans-serif;
+  color: #cfcadf;
+}
+#bikeBars > div > div {
+  height: 11px;
+  background: #ffffff1f;
+  transform: skewX(-20deg);
+}
+#bikeBars i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff4c1f, #ffc336);
+  transition: width 0.28s ease-out;
+}
+.placard .raceSetup {
+  margin-top: auto;
+}
+#courses .poster {
+  position: relative;
+}
+#neonArt {
+  background-image: url('../title/neon.webp');
+}
+#saltArt {
+  background-image: url('../title/salt.webp');
+}
+#archesArt {
+  background-image: url('../title/arches.webp');
+}
+#frostArt {
+  background-image: url('../title/frost.webp');
+}
+#infernoArt {
+  background-image: url('../title/inferno.webp');
+}
+#randomArt {
+  background: radial-gradient(circle at 50% 60%, #ffc336, #ff5a1f);
+  overflow: hidden;
+}
+#randomArt img {
+  position: absolute;
+  height: 118%;
+  left: 50%;
+  top: 4%;
+  transform: translateX(-50%);
+}
+@media (orientation: landscape) and (min-width: 851px) and (min-height: 520px) {
+  #courses .tracks {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+  }
+  #courses .course-card strong {
+    font-size: clamp(16px, 1.75vw, 23px);
+  }
+  #courses .poster {
+    margin-bottom: 10px;
+    aspect-ratio: 2.1;
+  }
+  #courses .course-card p {
+    margin-top: 5px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+}
+@media (orientation: landscape) and (max-height: 700px) and (min-height: 520px) {
+  #courses .course-card p {
+    display: none;
+  }
+}
+/* Phones on their side swipe through one row of courses. */
+@media (orientation: landscape) and (max-height: 519px) {
+  #courses .tracks {
+    grid-auto-columns: 27%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 5px;
+    scrollbar-width: thin;
+  }
+  #subscreen {
+    touch-action: pan-x pan-y;
+  }
+  .stand {
+    min-height: 44vh;
+  }
+  #bikeTag,
+  #bikeEquipped {
+    display: none;
+  }
+  .bikePick {
+    margin-bottom: 7px;
+  }
+  .bikePick span {
+    font-size: 24px;
+  }
+  #bikeBars {
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+  #bikeBars > div {
+    font-size: 12px;
+  }
+  #bikeBars > div > div {
+    height: 7px;
+  }
+}
+@media (orientation: portrait), (max-width: 760px) and (min-height: 520px) {
+  .showroom {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .stand {
+    min-height: 0;
+    height: min(29vh, 330px);
+  }
+  #bikeTag {
+    margin: 7px 0 9px;
+    min-height: 0;
+  }
+  #bikeBars {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 18px;
+    margin-bottom: 10px;
+  }
+  #bikeBars > div {
+    grid-template-columns: 66px 1fr;
+    font-size: 13px;
+  }
+  #arcade .expanded .poster.new::after {
+    top: 6px;
+    font-size: 13px;
+    padding: 2px 11px 2px 7px;
+  }
+}
+
+/* Salty on the title screen. */
+#mascot {
+  position: absolute;
+  z-index: 1;
+  right: 10vw;
+  bottom: -1vh;
+  width: min(20vw, 34vh);
+  pointer-events: none;
+  filter: drop-shadow(0 10px 24px #0009);
+  transform-origin: 50% 100%;
+  animation: salty-breathe 3.4s ease-in-out 400;
+}
+#arcade #mascot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#mascot .ear {
+  transform-box: fill-box;
+  transform-origin: 100% 70%;
+  animation: salty-ear 5.3s ease-in-out 400;
+}
+#mascot .ear.right {
+  transform-origin: 0 70%;
+  animation-name: salty-ear-right;
+  animation-delay: 0.7s;
+}
+#mascot .eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: salty-blink 4.6s linear 400;
+}
+#arcade:has(#subscreen:not([hidden])) #mascot,
+#arcade[data-phase='intro'] #mascot,
+#arcade[data-phase='title'] #mascot,
+#arcade.guide-only #mascot {
+  visibility: hidden;
+}
+@keyframes salty-breathe {
+  50% {
+    transform: scale(1.012, 1.022) rotate(-0.6deg);
+  }
+}
+@keyframes salty-ear {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0);
+  }
+  90%,
+  96% {
+    transform: rotate(-11deg);
+  }
+  93% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes salty-ear-right {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0);
+  }
+  90%,
+  96% {
+    transform: rotate(11deg);
+  }
+  93% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes salty-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #mascot {
+    bottom: calc(max(7vh, env(safe-area-inset-bottom)) + 6 * min(6.6vh, 13.1vw) + 5 * 0.76vh - 3px);
+    right: 16.5vw;
+    width: min(32vw, 17vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mascot,
+  #mascot * {
+    animation: none;
+  }
+}
+
+/* Salty during a race. */
+#salty {
+  position: absolute;
+  top: 92px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+}
+#salty[hidden] {
+  display: none;
+}
+#salty i {
+  width: clamp(54px, 6.4vw, 86px);
+  z-index: 1;
+}
+#salty img {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 3px 8px #0009);
+}
+#salty b {
+  margin-left: -9px;
+  padding: 9px 20px 9px 19px;
+  font:
+    italic 800 clamp(16px, 1.75vw, 26px) / 1 Grid,
+    Impact,
+    sans-serif;
+  color: #17111f;
+  background: linear-gradient(95deg, #ffc336, #ff8a1f);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+}
+#salty.pop {
+  animation: salty-pop 0.34s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+@keyframes salty-pop {
+  0% {
+    transform: translateX(-70px) scale(0.7);
+    opacity: 0;
+  }
+}
+@media (max-width: 760px), (max-height: 520px) {
+  #salty {
+    top: calc(var(--top, 12px) + 50px);
+    left: var(--left, 12px);
+  }
+  #salty b {
+    padding: 6px 14px;
+  }
+}
+
+/* Race display */
+.wordmark,
+.position .big,
+.speed,
+.prompt,
+#spring {
+  font-family: Grid, Impact, sans-serif;
+  font-weight: 800;
+}
+.wordmark {
+  letter-spacing: 0;
+}
+.speed {
+  letter-spacing: -0.02em;
+}
+.speed span {
+  letter-spacing: 0;
+}
+#hud .meta,
+.route-data,
+.timer,
+.meterrow,
+.position small,
+.speed span {
+  font-family: Barlow, system-ui, sans-serif;
+}
+.bar {
+  transform: skewX(-22deg);
+  border-radius: 0;
+}
+.bar i {
+  background: linear-gradient(90deg, #ff4c1f, #ffc336);
+}
+.bar.boost i {
+  background: linear-gradient(90deg, #1f8fff, #3df0e4);
+}

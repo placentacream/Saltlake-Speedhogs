@@ -77,7 +77,15 @@ class Builder {
     if (solid) {
       const X = (Math.abs(c) * w + Math.abs(s) * l) / 2,
         Z = (Math.abs(s) * w + Math.abs(c) * l) / 2;
-      this.solids.push({ box: true, minX: x - X, maxX: x + X, minY: y, maxY: y + h, minZ: z - Z, maxZ: z + Z });
+      this.solids.push({
+        box: true,
+        minX: x - X,
+        maxX: x + X,
+        minY: y,
+        maxY: y + h,
+        minZ: z - Z,
+        maxZ: z + Z,
+      });
     }
     if (this.solidsOnly) return;
     const pt = (a, b, k) => [x + a * w * c + b * l * s, y + k * h, z - a * w * s + b * l * c];
@@ -98,7 +106,8 @@ class Builder {
   // A tapering tube through the points. Rough tubes read as weathered rock.
   tube(paint, points, radii, { sides = 8, rough = 0, solid = true, flat = 1, facets = 0 } = {}) {
     if (solid)
-      for (let i = 1; i < points.length; i++) this.capsule(points[i - 1], points[i], radii[i - 1] * 0.96, radii[i] * 0.96);
+      for (let i = 1; i < points.length; i++)
+        this.capsule(points[i - 1], points[i], radii[i - 1] * 0.96, radii[i] * 0.96);
     if (this.solidsOnly) return;
     const rings = points.map((p, i) => {
       const a = points[Math.max(0, i - 1)],
@@ -166,7 +175,15 @@ class Builder {
     for (const k of [-0.36, 0.36]) {
       const x = p[0] + k * w * Math.cos(turn),
         z = p[2] - k * w * Math.sin(turn) - 0.2;
-      this.tube(legs, [[x, p[1] - 1.5, z], [x, p[1] + 2.6 + h, z]], [0.17, 0.17], { sides: 6 });
+      this.tube(
+        legs,
+        [
+          [x, p[1] - 1.5, z],
+          [x, p[1] + 2.6 + h, z],
+        ],
+        [0.17, 0.17],
+        { sides: 6 }
+      );
     }
     this.sign(name, [p[0], p[1] + 2.4 + h / 2, p[2]], w, h, turn);
   }
@@ -195,15 +212,25 @@ class Builder {
       if (d < 60 || d > track.length - 40 || Math.abs(turn) < 0.0075) continue;
       const off = -Math.sign(turn) * 9.4,
         p = this.at(d, off);
-      this.tube({ col: '3a3440', mat: materials.matte }, [[p[0], p[1] - 0.5, p[2]], [p[0], p[1] + 1.9, p[2]]], [0.07, 0.07], {
-        sides: 5,
-      });
+      this.tube(
+        { col: '3a3440', mat: materials.matte },
+        [
+          [p[0], p[1] - 0.5, p[2]],
+          [p[0], p[1] + 1.9, p[2]],
+        ],
+        [0.07, 0.07],
+        {
+          sides: 5,
+        }
+      );
       this.sign('bends', [p[0], p[1] + 1.65, p[2] + 0.12], turn > 0 ? 1.15 : -1.15, 1.15);
     }
   }
 }
 
-const columns = [5.85, 6.5, 7.3, 8, 8.8, 9.8, 11, 12.5, 14, 16, 18, 20.5, 23.5, 27, 32, 38, 46, 56, 70, 90, 118, 155, 230];
+const columns = [
+  5.85, 6.5, 7.3, 8, 8.8, 9.8, 11, 12.5, 14, 16, 18, 20.5, 23.5, 27, 32, 38, 46, 56, 70, 90, 118, 155, 230,
+];
 // Smooth ground each side of the road, from the same height the wheels feel.
 function groundMesh(id) {
   const data = [],
@@ -236,7 +263,10 @@ function groundMesh(id) {
       });
       if (last)
         for (let k = 1; k < row.length; k++) {
-          const q = side > 0 ? [last[k - 1], last[k], row[k], row[k - 1]] : [last[k], last[k - 1], row[k - 1], row[k]];
+          const q =
+            side > 0
+              ? [last[k - 1], last[k], row[k], row[k - 1]]
+              : [last[k], last[k - 1], row[k - 1], row[k]];
           data.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
         }
       last = row;
@@ -297,7 +327,8 @@ export function wildNearby(x, d, r, visit) {
       for (const a of bin) {
         if (x + r < a.minX || x - r > a.maxX || z + r < a.minZ || z - r > a.maxZ) continue;
         // A shape in several cells is visited once, from the first that is in reach.
-        if (Math.max(i0, Math.floor(a.minX / cell)) !== i || Math.max(j0, Math.floor(a.minZ / cell)) !== j) continue;
+        if (Math.max(i0, Math.floor(a.minX / cell)) !== i || Math.max(j0, Math.floor(a.minZ / cell)) !== j)
+          continue;
         visit(a);
       }
     }

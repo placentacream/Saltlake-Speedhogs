@@ -136,11 +136,19 @@ test('directions navigate from the intro through the garage, free mode and pause
   const pad = (button) => page.evaluate((button) => padPress(button), button);
   await pad(13); // Down
   await pad(0); // A
+  assert.equal(await focused(page), 'bikeChoice');
+  await pad(15);
+  assert.equal(await page.locator('#bikeName').textContent(), 'Road Hog');
+  await pad(14);
+  assert.equal(await page.locator('#bikeName').textContent(), 'Club Stock');
+  await pad(13);
   assert.equal(await focused(page), 'vehicleChoice');
   await pad(15);
   assert.equal(await page.locator('#vehicleChoice').inputValue(), 'car');
   await pad('stickDown');
   assert.equal(await focused(page), 'characterChoice');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#characterChoice').inputValue(), 'hog');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#characterChoice').inputValue(), 'bunny');
   await page.keyboard.press('ArrowDown');

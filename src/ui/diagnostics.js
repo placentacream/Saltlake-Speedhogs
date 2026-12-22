@@ -47,7 +47,7 @@ document.getElementById('diagSave').onclick = () => {
       ? diag.rows.slice(diag.write).concat(diag.rows.slice(0, diag.write))
       : diag.rows.slice();
   const report = {
-    version: '0.3.289',
+    version: '0.4.000',
     started: new Date(diag.started).toISOString(),
     userAgent: navigator.userAgent,
     hardwareConcurrency: navigator.hardwareConcurrency,
