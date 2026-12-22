@@ -6,6 +6,7 @@ import { markingGeometry, surfaceCache } from '../world/scenery.js';
 import { contactRows } from '../physics/suspension.js';
 import { graphics, studioState, track } from '../state.js';
 import { $, gl } from '../render/context.js';
+import { routes } from '../world/routes.js';
 import { airpark } from '../park/layout.js';
 import { setRiderStyle } from '../render/rider.js';
 
@@ -91,6 +92,8 @@ export function selectCourse(id) {
     .querySelector('.wordmark')
     .replaceChildren(crew.length ? (crew.length === 2 ? crew[0] + ' · ' : '') : 'Saltlake ', highlight);
   if (id === 'city') return installCourse({ ...City.base, city: true });
+  if (id === 'neon') return installCourse({ ...City.base, name: 'Neon Nights', look: 'neon', city: true });
+  if (routes[id]) return installCourse(routes[id]);
   if (id === 'hills') return installCourse(originalCourse);
   if (id === 'emerald') return installCourse(emerald);
   if (id === 'physics') return installCourse(physicsTest);

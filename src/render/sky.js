@@ -1,7 +1,7 @@
-import { an, ap, canvas, gl, program, shader } from './context.js';
-import { PI, clamp, model, view } from '../math.js';
+import { an, ap, gl, program, shader } from './context.js';
+import { clamp, model } from '../math.js';
 import { graphics, race, track } from '../state.js';
-import { pathPoint, routeView } from '../world/path.js';
+import { pathPoint } from '../world/path.js';
 import { center, jungleInland, rand, terrain } from '../world/terrain.js';
 import { carFrame, styleOf } from './car.js';
 import { countDraw } from './profiling.js';
@@ -289,69 +289,4 @@ function drawJungleMist(vp, eye, d) {
   gl.enableVertexAttribArray(an);
   graphics.bound = null;
 }
-let coastSky = null;
-function drawCoastSky(eye, target, f, d) {
-  if (!coastSky) {
-    const pr = gl.createProgram();
-    gl.attachShader(
-      pr,
-      shader(
-        gl.VERTEX_SHADER,
-        `attribute vec2 a;varying vec2 uv;void main(){uv=a;gl_Position=vec4(a,0.,1.);}`
-      )
-    );
-    gl.attachShader(
-      pr,
-      shader(
-        gl.FRAGMENT_SHADER,
-        `precision highp float;varying vec2 uv;uniform vec3 forward,right,up;uniform vec2 scale;uniform float inland;
- float rnd(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*4375.85);}
-float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1,1)),f.x),f.y);}
-float ridge(float a,float k){return .065+.065*abs(sin(a*3.+k))+.037*sin(a*7.+k*2.)+.028*noise2(vec2(a*23.,k))+.017*noise2(vec2(a*67.,k))+.008*noise2(vec2(a*173.,k));}
-void main(){vec3 ray=normalize(forward+right*uv.x*scale.x+up*uv.y*scale.y);float h=floor(ray.y*330.)/330.;float a=floor(atan(ray.x,-ray.z)*330.)/330.;vec2 q=vec2(a,h);vec3 horizon=vec3(.96,.64,.42),zenith=vec3(.28,.39,.55);vec3 c=mix(horizon,zenith,smoothstep(0.,.65,h));vec3 sun=normalize(vec3(-.48,.14,-.86));float sd=length(vec3(sin(a)*cos(h),sin(h),-cos(a)*cos(h))-sun);c+=vec3(.29,.12,.025)*exp(-sd*sd*9.);c=mix(c,vec3(1.,.91,.65),step(sd,.044));float cloud=noise2(q*vec2(12.,55.))*.65+noise2(q*vec2(31.,105.))*.25+noise2(q*vec2(85.,190.))*.1;float band=smoothstep(.05,.13,h)*(1.-smoothstep(.33,.57,h));c=mix(c,vec3(.61,.37,.39),step(.57,cloud)*band*.55);c=mix(c,vec3(.98,.67,.46),step(.69,cloud)*band*.6);float land=smoothstep(-.7,.15,ray.x);float r1=ridge(a,1.4)*land-.018;float r2=ridge(a,3.1)*land*.76-.025;float r3=ridge(a,5.7)*land*.53-.03;float tex=noise2(q*vec2(105.,90.));float canopy=noise2(vec2(a*240.,3.))* .009;vec3 farC=vec3(.373,.408,.377)+vec3(.07)*tex;vec3 midC=vec3(.29,.36,.28)+vec3(.055)*tex;vec3 nearC=vec3(.17,.28,.20)+vec3(.055)*tex;c=mix(c,farC,step(h,r1));c=mix(c,midC,step(h,r2));c=mix(c,nearC,step(h,r3+canopy));float haze=1.-smoothstep(-.035,.035,abs(h));c=mix(c,vec3(.65,.57,.43),haze*.78);float dither=(mod(floor(a*330.)+floor(h*330.),2.)-.5)*.018;c=floor(clamp(c+dither,0.,1.)*40.+.5)/40.;c=mix(c,inland<0.?vec3(.25,.46,.46):vec3(.29,.39,.32),abs(inland));gl_FragColor=vec4(c,1.);}`
-      )
-    );
-    gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
-      console.error(gl.getProgramInfoLog(pr));
-      return;
-    }
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    coastSky = { pr, buf, a: gl.getAttribLocation(pr, 'a') };
-  }
-  const q = coastSky; // Extract the exact world-space camera rotation used by the scene, ignoring translation.
-  const V = routeView(view(eye, target), d),
-    F = [-V[2], -V[6], -V[10]],
-    R = [V[0], V[4], V[8]],
-    U = [V[1], V[5], V[9]];
-  gl.useProgram(q.pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, q.buf);
-  gl.enableVertexAttribArray(q.a);
-  gl.vertexAttribPointer(q.a, 2, gl.FLOAT, false, 0, 0);
-  for (const [k, v] of [
-    ['forward', F],
-    ['right', R],
-    ['up', U],
-  ])
-    gl.uniform3fv(gl.getUniformLocation(q.pr, k), v);
-  const t = Math.tan(((62 + (race.boosting ? 6 : 0)) * PI) / 360);
-  gl.uniform2f(gl.getUniformLocation(q.pr, 'scale'), (t * canvas.width) / canvas.height, t);
-  gl.uniform1f(gl.getUniformLocation(q.pr, 'inland'), f);
-  const c = gl.isEnabled(gl.CULL_FACE);
-  gl.disable(gl.CULL_FACE);
-  gl.disable(gl.DEPTH_TEST);
-  gl.depthMask(false);
-  (countDraw(3), gl.drawArrays(gl.TRIANGLES, 0, 3));
-  gl.depthMask(true);
-  gl.enable(gl.DEPTH_TEST);
-  if (c) gl.enable(gl.CULL_FACE);
-  gl.disableVertexAttribArray(q.a);
-  gl.useProgram(program);
-  gl.enableVertexAttribArray(ap);
-  gl.enableVertexAttribArray(an);
-  graphics.bound = null;
-}
-
-export { drawCoastSky, drawJungleMist, playerHeadlights };
+export { drawJungleMist, playerHeadlights };

@@ -5,7 +5,9 @@ import { elevation, incline, beachStart, passCover, passX, passY, seaLevel, shor
 const center = (d) =>
   track.path3 || track.course?.city
     ? 0
-    : track.course?.emerald
+    : track.course?.line
+      ? track.course.line(d)
+      : track.course?.emerald
       ? passX(d)
       : track.curveScale * (12 * Math.sin(d / 135) + 7 * Math.sin(d / 63) + 3 * Math.sin(d / 31));
 const slope = (d) => (track.course?.city ? 0 : center(d + 0.5) - center(d - 0.5)),
@@ -41,7 +43,9 @@ function jumpHeight(d) {
 const hill = (d) =>
   track.course?.city
     ? elevation(d)
-    : track.course?.emerald
+    : track.course?.rise
+      ? track.course.rise(d)
+      : track.course?.emerald
       ? passY(d)
       : jumpHeight(d) + track.hillScale * baseHill(d);
 function baseHill(d) {
@@ -113,6 +117,10 @@ function terrain(d, x) {
   if (track.course?.openGround) return 0;
   if (track.course?.physicsTest) return 0;
   if (track.course?.city) return elevation(d);
+  if (track.course?.ground) {
+    const a = Math.abs(x);
+    return track.course.ground(d, a, x < 0 ? -1 : 1, hill(d)) + dirtBumps(d, x) * (track.course.verge ?? 1);
+  }
   if (track.course?.emerald) {
     if (d >= beachStart) {
       const beach = -0.025 - 0.05 * clamp((Math.abs(x) - 5.9) / 3.1, 0, 1);

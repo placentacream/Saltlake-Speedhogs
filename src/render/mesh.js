@@ -3,6 +3,7 @@ import { graphics, race, track } from '../state.js';
 import { I, PI, cross, model, mul, norm } from '../math.js';
 import { pathMatrix } from '../world/path.js';
 import { addInstance } from './batching.js';
+import { currentTheme } from './theme.js';
 import { countDraw } from './profiling.js';
 
 function mesh(data) {
@@ -93,9 +94,62 @@ function cylinderMesh(sides = 12) {
   }
   return mesh(d);
 }
+// Weathered shapes for cliffs and foliage. Each keeps close to the unit sphere,
+// so the ellipsoids used for collisions still match what is on screen.
+function lumpMesh(seed, rows, cols, shape, mat) {
+  const data = [],
+    point = (r, c) => {
+      const a = (PI * r) / rows,
+        b = (2 * PI * (c % cols)) / cols + (r % 2) * 0.12;
+      return shape([Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)], b, seed);
+    };
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const a = point(r, c),
+        b = point(r + 1, c),
+        e = point(r + 1, c + 1),
+        f = point(r, c + 1);
+      if (r < rows - 1) tri(data, a, e, b);
+      if (r > 0) tri(data, a, f, e);
+    }
+  const g = mesh(data);
+  g.mat = mat;
+  return g;
+}
+const wobble = (a, b, seed) =>
+  Math.sin(a * 3 + seed) * 0.5 + Math.sin(b * 5 + seed * 2.3) * 0.3 + Math.sin(a * 11 + b * 7 + seed) * 0.2;
+const crags = [1, 2, 3, 4].map((seed) =>
+  lumpMesh(
+    seed * 1.9,
+    15,
+    26,
+    ([x, y, z], b, s) => {
+      // Ledges step in towards a flat top, cut by vertical gullies.
+      const ledge = Math.round(y * 4.5) / 4.5,
+        level = y * 0.45 + ledge * 0.55;
+      const wide = Math.sqrt(Math.max(0, 1 - Math.min(0.97, Math.abs(ledge)) ** 2.6));
+      const flat = Math.hypot(x, z) || 1;
+      const r = wide * (0.97 + 0.055 * wobble(b, ledge * 2, s) - 0.075 * Math.abs(Math.sin(b * 4 + s)) ** 6);
+      return Math.abs(y) > 0.995 ? [0, y * 0.93, 0] : [(x / flat) * r, level * 0.96, (z / flat) * r];
+    },
+    22
+  )
+);
+const foliage = [1, 2, 3].map((seed) =>
+  lumpMesh(
+    seed * 2.7,
+    7,
+    11,
+    ([x, y, z], b, s) => {
+      const r = 0.93 + 0.17 * wobble(b, y * 3, s);
+      return [x * r, y * r, z * r];
+    },
+    26
+  )
+);
 const cube = cubeMesh(),
-  sphere = sphereMesh(),
-  cyl = cylinderMesh(),
+  sphere = sphereMesh(12, 18),
+  cyl = cylinderMesh(18),
   rock = sphereMesh(4, 7),
   dynamic = { b: gl.createBuffer(), n: 0 };
 const colors = new Map();
@@ -145,6 +199,26 @@ const specialMaterials = new Set([
   'a79771',
 ]);
 
+// Awning edges, rooftop markers, lamp heads and signal lenses glow after dark.
+const neon = new Set([
+  'ffbd46',
+  '53cfc3',
+  '69f3eb',
+  'faf4cd',
+  'ffe7a1',
+  'ffe594',
+  'ff3026',
+  'ffbb15',
+  '22ff98',
+  '68ffee',
+  'fffacf',
+  'fe392e',
+  'ff292f',
+  '37baff',
+  'c93229',
+  'ffb326',
+]);
+
 function draw(g, m, col) {
   if (graphics.riderStretch) m = mul(graphics.riderStretch, m);
   if (graphics.capture) {
@@ -170,7 +244,7 @@ function draw(g, m, col) {
   if (
     graphics.batchCity &&
     (g === cube || g === sphere || g === cyl) &&
-    (graphics.shadowPass || !specialMaterials.has(col))
+    (graphics.shadowPass || !(specialMaterials.has(col) || (neon.has(col) && currentTheme().night)))
   ) {
     addInstance(g, m, col);
     return;
@@ -194,7 +268,11 @@ function draw(g, m, col) {
     gl.uniform3fv(uc, rgb(col));
     gl.uniform1f(
       umat,
-      g.moto
+      g.mat != null
+        ? g.mat
+        : neon.has(col) && currentTheme().night
+          ? 27
+          : g.moto
         ? col === '1b1d24' || col === '191d24'
           ? 17
           : g.moto === 'pipe' || col === 'a7b6b8'
@@ -238,7 +316,9 @@ function draw(g, m, col) {
                                     ? 3
                                     : col === '8d8068' || col === 'a79771'
                                       ? 2
-                                      : 0
+                                      : graphics.gloss
+                                        ? 19
+                                        : 0
     );
   }
   (countDraw(g.n), gl.drawArrays(gl.TRIANGLES, 0, g.n));
@@ -284,10 +364,12 @@ export {
   ball,
   box,
   clipFor,
+  crags,
   cube,
   cubeMesh,
   cyl,
   draw,
+  foliage,
   mesh,
   outside,
   part,

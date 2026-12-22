@@ -136,8 +136,8 @@ function advance(dt) {
             race.p.alt > hill(race.p.d) + City.deck - 0.46 &&
             City.platform(race.p.x, race.p.d)
           ? 0
-          : Math.max(0, Math.abs(race.p.x) - 5.45),
-      traction = race.p.grounded ? Math.max(0.72, 1 - offroad * 0.15) : 0.075;
+          : Math.max(0, Math.abs(race.p.x) - 5.45) * (track.course?.loose ?? 1),
+      traction = race.p.grounded ? Math.max(0.72, 1 - offroad * 0.15) * (track.course?.grip ?? 1) : 0.075;
     if (race.p.wipeout > 0) {
       gas = false;
       steer *= 0.55;
@@ -397,6 +397,7 @@ function advance(dt) {
   }
   if (race.driven && race.p.d >= track.length && race.notice <= 0) noticeText('RETURN TO THE ROAD');
   if (race.foot) return;
+  // scorch
   // Let collision handlers finish before replacing the mounted bike with debris.
   if (!race.wreck && race.p.health <= 0) eject(race.p, Math.sign(race.p.side) || 1, race.p.speed);
   if (track.course?.openGround) return;

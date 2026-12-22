@@ -26,6 +26,7 @@ import { aimMark } from './race/weapons.js';
 import { demoTest } from './title/director.js';
 
 import { pathPoint } from './world/path.js';
+import { center, yaw } from './world/terrain.js';
 import { $ } from './render/context.js';
 export { pollController };
 export { playDemo } from './title/director.js';
@@ -73,4 +74,6 @@ if (__TEST__)
     haulers,
     pollController,
     pathPoint,
+    center,
+    yaw,
   };

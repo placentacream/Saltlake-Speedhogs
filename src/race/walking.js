@@ -2,6 +2,7 @@ import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { PI, clamp, lerp } from '../math.js';
 import { passHit, passNearby } from '../world/emerald.js';
+import { wildNearby } from '../world/wild.js';
 import { controller, graphics, race, track } from '../state.js';
 import { center } from '../world/terrain.js';
 import { advanceSwing, mounted } from './combat.js';
@@ -136,8 +137,9 @@ function walkClear(x, d, y) {
   if (track.course?.city && City.walkBlocked(x, d, y)) return false;
   for (const q of haulers) if (truckContact(q, x, d, y, 0.31)) return false;
   let clear = true;
-  if (track.course?.emerald)
-    passNearby(x, d, 1, (a) => {
+  const nearby = track.course?.emerald ? passNearby : track.course?.wild ? wildNearby : null;
+  if (nearby)
+    nearby(x, d, 1, (a) => {
       for (const h of [0.3, 0.9, 1.5]) if (passHit(a, x, y + h, -d, 0.3)) clear = false;
     });
   roadside(

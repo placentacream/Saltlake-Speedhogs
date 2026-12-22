@@ -29,7 +29,7 @@ function cableSpan(t, k) {
 }
 function cableContact(q, magnetic = false) {
   if (track.course?.openGround) return null;
-  if (!track.course?.physicsTest && (track.course?.city || track.course?.emerald || track.course?.jungle))
+  if (!track.course?.physicsTest && (track.course?.city || track.course?.wild || track.course?.emerald || track.course?.jungle))
     return null;
   let best = null,
     boardContact = null,

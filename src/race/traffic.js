@@ -48,7 +48,7 @@ function trafficStepProfiled(dt) {
     loose.debris.length ||
     track.course?.city ||
     track.course?.physicsTest ||
-    (!track.course?.emerald && !track.course?.jungle && race.p.alt > 2.5 && Math.abs(race.p.x - 8) < 4)
+    (!track.course?.wild && !track.course?.emerald && !track.course?.jungle && race.p.alt > 2.5 && Math.abs(race.p.x - 8) < 4)
   )
     fragmentStep(dt);
   for (let i = 0; i < contactCars.length; i++) {

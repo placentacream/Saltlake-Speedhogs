@@ -1,6 +1,7 @@
 import { City } from '../world/city.js';
 import { clamp, cross, dot, norm } from '../math.js';
 import { beachStart, passHit, passNearby, passRoadside } from '../world/emerald.js';
+import { wildNearby } from '../world/wild.js';
 import { race, track } from '../state.js';
 import { cableRampProgress, center, hill, rand, terrain } from '../world/terrain.js';
 import { bendFixture, broken, cliffs, releaseFixture, stone, verge } from '../world/scenery.js';
@@ -29,6 +30,7 @@ function gradient(r) {
     b = Math.cos(r.heading) * 0.5;
   return field(r.worldX + a, r.d + b) - field(r.worldX - a, r.d - b);
 }
+const solidShapes = () => (track.course?.emerald ? passNearby : track.course?.wild ? wildNearby : null);
 const sceneryBodies = new Map();
 function roadside(x, d, visit, radius) {
   if (track.course?.openGround) return;
@@ -39,6 +41,8 @@ function roadside(x, d, visit, radius) {
     if (!broken.has(f) && Math.abs(f.mid[2] + d) < 5 && Math.abs(f.mid[0] - x) < 5)
       for (let a of f.points) visit(a);
 
+  // Open-country courses keep their own list of solid shapes.
+  if (track.course?.wild) return;
   // The beach has no countryside utility poles or cliff faces.
   if (track.course?.emerald && d >= beachStart) return;
   let offset = x - center(d);
@@ -106,8 +110,9 @@ function solidContactImpl(q, mountedBike = false) {
       N = [h.nx, 0, -h.nd];
       arm = a.arm.map((v, k) => v - N[k] * a.r);
     }
-  if (track.course?.emerald)
-    passNearby(q.x, -q.z, q.bound, (a) => {
+  const nearby = solidShapes();
+  if (nearby)
+    nearby(q.x, -q.z, q.bound, (a) => {
       for (const sample of q.samples) {
         const v = sample.arm,
           h = passHit(a, q.x + v[0], q.y + v[1], q.z + v[2], sample.r);
@@ -249,8 +254,9 @@ function solidCar(t) {
     flat = track.course?.city && !t.tumble && !t.shell;
   const c = Math.cos(t.az),
     s = Math.sin(t.az);
-  if (track.course?.emerald)
-    passNearby(t.X, t.d, 4, (a) => {
+  const nearby = solidShapes();
+  if (nearby)
+    nearby(t.X, t.d, 4, (a) => {
       for (const u of [-0.8, 0, 0.8])
         for (const v of [-1.7, 0, 1.7]) {
           const dx = u * c + v * s,
@@ -322,8 +328,9 @@ function solidRider(body) {
       n.vel[0] -= 1.08 * h.nx * vn;
       n.vel[2] += 1.08 * h.nd * vn;
     }
-  if (track.course?.emerald)
-    passNearby(body.x, -body.z, 4, (a) => {
+  const nearby = solidShapes();
+  if (nearby)
+    nearby(body.x, -body.z, 4, (a) => {
       for (const n of pts) {
         const h = passHit(a, ...n.pos, n.radius);
         if (!h) continue;

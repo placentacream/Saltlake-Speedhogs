@@ -3,9 +3,14 @@ const cleanupDistance = 500;
 // Craters live here because the height sampler can run while modules load.
 const blastSites = [];
 const graphics = {
+  // 'full' or 'fast', from Options.
+  quality: 'full',
+  target: null,
   skinEnabled: false,
   aoOn: true,
   shadowPass: false,
+  // Painted metal picks up the sky. Set while drawing cars.
+  gloss: false,
   shadow: null,
   lightVP: null,
   clipPlanes: null,

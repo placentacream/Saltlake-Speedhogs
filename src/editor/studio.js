@@ -1,5 +1,6 @@
 import { syncMusic } from '../music/player.js';
 import { City } from '../world/city.js';
+import { applyTheme, currentTheme } from '../render/theme.js';
 import { $, an, bikeAO, canvas, gl, program, uAO, ue, ul, useShadow, uvp } from '../render/context.js';
 import { I, PI, clamp, dot, model, mul, norm, perspective, view } from '../math.js';
 import { ball, box, cube, rock } from '../render/mesh.js';
@@ -431,7 +432,7 @@ function render3(t) {
   edEye[1] = Math.max(edEye[1], contactHeight(edEye[0], -edEye[2]) + 1.5);
   edView = mul(perspective((55 * PI) / 180, w / h, 0.1, 480), view(edEye, target));
   gl.viewport(0, 0, w, h);
-  gl.clearColor(0.62, 0.77, 0.81, 1);
+  gl.clearColor(...currentTheme().horizon, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(program);
   gl.enableVertexAttribArray(an);
@@ -439,6 +440,7 @@ function render3(t) {
   graphics.clipPlanes = null;
   gl.uniform4f(uAO, 0, 0, 0, 0);
   for (const u of bikeAO) gl.uniform4f(u, 0, 0, 0, 100);
+  applyTheme(currentTheme(), { city: !!track.course?.city });
   gl.uniform1f(useShadow, 0);
   gl.uniformMatrix4fv(ul, false, I);
   gl.uniformMatrix4fv(uvp, false, routeView(edView, studioState.edFocus));

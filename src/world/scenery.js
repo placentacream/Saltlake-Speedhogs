@@ -2,9 +2,10 @@ import { City } from './city.js';
 import { gl } from '../render/context.js';
 import { graphics, race, track } from '../state.js';
 import { I, clamp, cross, lerp, model, norm } from '../math.js';
-import { ball, box, cube, cyl, draw, mesh, rock, rod, tri } from '../render/mesh.js';
+import { ball, box, crags, cube, cyl, draw, foliage, mesh, rock, rod, tri } from '../render/mesh.js';
 import { pathPoint } from './path.js';
 import { beachStart, emeraldScene } from './emerald.js';
+import { wildGround, wildScene } from './wild.js';
 import {
   cableRampOffset,
   cableRampRise,
@@ -92,7 +93,7 @@ function surfaceChunk(start, end, left, right, height, col, rough = false) {
     g = surfaceCache.get(key);
   if (!g || g.start !== start) {
     let v = [],
-      asphalt = col === '383e45' || col === 'e6d1a0' || col === 'd5aa69',
+      asphalt = col === '383e45' || col === 'e4dfe4' || col === 'e6d1a0' || col === 'd5aa69',
       step = asphalt ? 0.75 : rough && right - left < 4 ? 0.375 : 3,
       span = rough
         ? Math.ceil((right - left) / (right - left < 4 ? 0.5 : 8))
@@ -133,6 +134,7 @@ function surfaceChunk(start, end, left, right, height, col, rough = false) {
       rough &&
       start < 480 &&
       (left >= 5.9 || (right <= -5.9 && (col === 'c7b47d' || col === 'e5cc91')));
+    if (col === 'e4dfe4') g.mat = 20;
     g.start = start;
     g.n = v.length / 6;
     gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
@@ -165,7 +167,7 @@ function paintDashes(start, end) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
     graphics.bound = null;
   }
-  draw(markingGeometry, I, track.course?.emerald ? 'ffbe47' : 'cbbfa7');
+  draw(markingGeometry, I, track.course?.emerald ? 'ffbe47' : track.course?.wild === 'salt' ? '3b4668' : 'cbbfa7');
 }
 const broken = new Set(),
   tracks = [],
@@ -388,7 +390,8 @@ function roadMeasured(d, reverse = false) {
   if (track.course?.openGround) drawPad(d);
   else if (track.course?.city) {
     if (!graphics.shadowPass) City.drawStreet();
-  } else if (track.course?.jungle) {
+  } else if (track.course?.wild) wildGround(d, reverse);
+  else if (track.course?.jungle) {
     for (let t = Math.floor(start / 24) * 24; t < end; t += 24) {
       if (track.course.emerald && t >= beachStart) break;
       const f = jungleInland(t + 12),
@@ -409,9 +412,11 @@ function roadMeasured(d, reverse = false) {
   }
   if (!track.course?.city && !track.course?.openGround) {
     const paved = track.course?.emerald ? Math.min(end, beachStart) : end;
-    surface(start, paved, -5.9, 5.9, 0, '383e45');
-    surface(start, paved, -5.64, -5.52, 0.025, 'e6d1a0');
-    surface(start, paved, 5.52, 5.64, 0.025, 'e6d1a0');
+    const salt = track.course?.wild === 'salt',
+      line = salt ? '3b4668' : 'e6d1a0';
+    surface(start, paved, -5.9, 5.9, 0, salt ? 'e4dfe4' : '383e45');
+    surface(start, paved, -5.64, salt ? -5.4 : -5.52, 0.025, line);
+    surface(start, paved, salt ? 5.4 : 5.52, 5.64, 0.025, line);
     if (track.course?.emerald && end > beachStart)
       surface(Math.max(start, beachStart), end, -5.9, 5.9, 0, 'd5aa69');
   }
@@ -484,6 +489,7 @@ function sceneryRaw(d, reverse = false) {
       rod(I, '68737b', [0, 0, -t], [0, 5, -t], 0.08);
     return;
   }
+  if (track.course?.wild) return wildScene(d, reverse);
   if (track.course?.emerald) return emeraldScene(d, reverse);
   if (track.course?.city) return City.draw(d, reverse);
   if (track.course?.jungle) {
@@ -609,9 +615,9 @@ function sceneryRaw(d, reverse = false) {
       if (r > 0.48) {
         let h = 2.1 + rand(i * 5 + side) * 3.7;
         draw(cyl, model(x, y + h * 0.43, z, 0.2, h * 0.86, 0.2), '765844');
-        draw(rock, model(x, y + h * 0.8, z, 1.5, h * 0.43, 1.3), '607e4d');
-        draw(rock, model(x + 0.78, y + h * 0.65, z + 0.18, 0.9, 0.9, 0.88), '486747');
-        draw(rock, model(x - 0.82, y + h * 0.66, z - 0.25, 1.0, 1.05, 0.85), '728b51');
+        draw(foliage[0], model(x, y + h * 0.8, z, 1.5, h * 0.43, 1.3, i), '607e4d');
+        draw(foliage[1], model(x + 0.78, y + h * 0.65, z + 0.18, 0.9, 0.9, 0.88, i), '486747');
+        draw(foliage[2], model(x - 0.82, y + h * 0.66, z - 0.25, 1.0, 1.05, 0.85, i), '728b51');
       } else {
         let b = stone(i, side);
         if (!broken.has(b)) draw(rock, b.parts[0].m, 'b28d65');
@@ -625,9 +631,9 @@ function sceneryRaw(d, reverse = false) {
       if (i % 2 === 0) {
         let h = 12 + rand(i * 6 + side) * 22;
         draw(
-          rock,
+          crags[Math.abs(i / 2 + side) % 4],
           model(x2, y2 + h * 0.35, z2, 15 + rand(i) * 18, h, 20 + rand(i + 1) * 18, 0.8 * rand(i)),
-          '997b68'
+          'c08a68'
         );
       }
       if (i % 3 === 0 && side === 1) {
@@ -647,9 +653,9 @@ function sceneryRaw(d, reverse = false) {
       let t = Math.floor(d / 90) * 90 + (reverse ? -1 : 1) * (170 + i * 35);
       let side = i % 2 ? -1 : 1;
       draw(
-        rock,
+        crags[i % 4],
         model(center(t) + side * (95 + i * 12), hill(t) + 25, -t, 45, 28 + rand(i) * 23, 55, 0.3 * i),
-        '81878b'
+        'a98a7d'
       );
     }
 }

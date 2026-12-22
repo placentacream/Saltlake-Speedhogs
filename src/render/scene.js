@@ -18,8 +18,8 @@ import {
   uvp,
 } from './context.js';
 import { blastSites, graphics, race, track } from '../state.js';
-import { I, PI, clamp, lerp, model, mul, ortho, perspective, view } from '../math.js';
-import { ball, clipFor, cube, draw, outside, rock, rod } from './mesh.js';
+import { I, PI, clamp, lerp, model, mul, norm, ortho, perspective, view } from '../math.js';
+import { ball, clipFor, cube, draw, outside, rod } from './mesh.js';
 import { pathPoint, routeView } from '../world/path.js';
 import { center, grade, hill, jungleInland } from '../world/terrain.js';
 import { road, scenery } from '../world/scenery.js';
@@ -28,7 +28,7 @@ import { drawLoose, inDebrisRange } from '../physics/wrecks.js';
 import { bike } from './bike.js';
 import { flushParts, instanceExt } from './batching.js';
 import { cutScene, drawBlastSites } from './craters.js';
-import { drawVapor, plume } from './vapor.js';
+import { drawVapor, haze, plume } from './vapor.js';
 import { drawGrenades } from '../race/grenades.js';
 import { car, carHeight } from './car.js';
 import { drawHauler, haulers } from '../race/haulage.js';
@@ -36,7 +36,10 @@ import { renderAwards } from './podium.js';
 import { field } from '../physics/contact.js';
 import { entries } from '../race/rivals.js';
 import { bikeDistance, changingSeat, playerBody } from '../race/walking.js';
-import { drawCoastSky, drawJungleMist } from './sky.js';
+import { drawJungleMist, playerHeadlights } from './sky.js';
+import { drawSky, drawWeather, ridingSpeed } from './backdrop.js';
+import { applyTheme, currentTheme, headlight, localLight, sceneTime, tickTheme } from './theme.js';
+import { beginScene, finishScene } from './post.js';
 import { profilePass } from './profiling.js';
 import {
   aimMark,
@@ -70,19 +73,35 @@ function followTurn(r, heading, dt, slow) {
   r.camera += clamp(step, -limit, limit);
 }
 
-const coarseScreen = matchMedia('(pointer:coarse)');
-function tuneCityScale(fps) {}
+// Trade sharpness for smoothness while racing. Fast devices draw at up to
+// 1.5 pixels per CSS pixel, slower ones settle wherever they hold their pace.
+const sharpest = matchMedia('(pointer:coarse)').matches ? 1.25 : 1.5;
+let sharpness = 1.25,
+  strained = 0;
+function tuneCityScale(fps) {
+  strained = fps < 48 ? Math.min(0, strained) - 1 : fps > 57 ? Math.max(0, strained) + 1 : 0;
+  if (strained <= -3) {
+    sharpness = Math.max(0.65, sharpness - 0.15);
+    strained = 0;
+  } else if (strained >= 16) {
+    sharpness = Math.min(sharpest, sharpness + 0.1);
+    strained = 0;
+  }
+}
 
 function render(dt, shot) {
   const scale = shot?.scale ?? 1;
   let w = canvas.clientWidth,
     h = canvas.clientHeight,
-    ratio = Math.min(devicePixelRatio || 1, 1) * scale;
+    ratio =
+      Math.min(devicePixelRatio || 1, graphics.quality === 'fast' ? Math.min(1, sharpness) : sharpness) * scale;
   if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
   }
+  tickTheme(dt);
   if (race.mode === 'finished') return renderAwards(dt);
+  const theme = currentTheme();
   const {
     d,
     x,
@@ -159,7 +178,7 @@ function render(dt, shot) {
   if (graphics.shadow) {
     const shadowBegin = performance.now();
     let focus = [x + dir * 23, baseY, -d - forward * 23],
-      sunEye = [focus[0] - 65, focus[1] + 90, focus[2] + 45];
+      sunEye = localLight(theme, d).map((v, i) => focus[i] + v * 122);
     graphics.lightVP = mul(ortho(-58, 58, -76, 76, 1, 230), view(sunEye, focus));
     graphics.lightVP = routeView(graphics.lightVP, d);
     for (const k of [12, 13])
@@ -186,17 +205,22 @@ function render(dt, shot) {
       graphics.batchCity = false;
     }
     graphics.shadowPass = false;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (graphics.passStats) graphics.passStats.shadowMs = performance.now() - shadowBegin;
   }
   const mainBegin = performance.now();
-  gl.viewport(0, 0, canvas.width, canvas.height);
+  beginScene();
   const jf = track.course?.jungle ? jungleInland(d) : 0;
-  if (track.course?.emerald) gl.clearColor(0.25, 0.46, 0.46, 1);
-  else gl.clearColor(lerp(0.62, 0.29, jf), lerp(0.77, 0.39, jf), lerp(0.81, 0.32, jf), 1);
+  gl.clearColor(...theme.horizon, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(program);
-  if (track.course?.jungle && jf < 0.999) drawCoastSky(eye, target, track.course?.emerald ? -jf : jf, d);
+  if (!race.park)
+    drawSky(theme, eye, target, projection, d, jf, track.course?.emerald ? [0.25, 0.46, 0.46] : [0.29, 0.39, 0.32]);
+  const lampOn = playerHeadlights() || theme.night;
+  applyTheme(theme, {
+    city: !!track.course?.city,
+    ground: hill(d),
+    lamp: lampOn && !race.park ? beam(theme) : null,
+  });
   gl.uniform1f(gl.getUniformLocation(program, 'uJungle'), track.course?.jungle ? jungleInland(d) : 0);
   gl.uniform1f(
     gl.getUniformLocation(program, 'uCoastSky'),
@@ -298,16 +322,40 @@ function render(dt, shot) {
         ball(I, 'ac1826', v.x, v.y, v.z, size, size, size);
         continue;
       }
-      draw(
-        v.sparks ? cube : rock,
-        model(v.x, v.y, v.z, size, v.sparks ? size * 0.65 : size, size * (v.sparks ? 2.4 : 1)),
-        v.sparks ? 'ffc262' : 'b8a17c'
-      );
+      if (!v.sparks) {
+        // Kicked-up dust takes the colour of the ground and thins as it spreads.
+        const age = 1 - v.life / v.max;
+        haze(v.x, v.y, v.z, v.size * (2.2 + age * 7), age, 0.5 * (1 - age) ** 1.4, theme.dust, v.max * 57);
+        continue;
+      }
+      draw(cube, model(v.x, v.y, v.z, size, size * 0.65, size * 2.4), 'ffc262');
     }
   });
   drawVapor(vp);
   drawJungleMist(vp, eye, d);
+  if (!race.park) drawWeather(theme, vp, eye, ridingSpeed());
+  finishScene(theme.grade, rush(dt), sceneTime());
   if (graphics.passStats) graphics.passStats.mainMs = performance.now() - mainBegin;
+}
+
+// Streaks at the edge of the screen come in with nitro or real speed.
+let streaks = 0;
+function rush(dt) {
+  const wanted = race.mode === 'demo' ? 0 : race.boosting ? 1 : clamp((ridingSpeed() - 44) / 45, 0, 0.55);
+  return (streaks = lerp(streaks, wanted, 1 - Math.exp(-dt * 6)));
+}
+function beam(theme) {
+  const r = race.p,
+    at = [center(r.d) + r.x, r.alt + 1.02, -r.d],
+    s = Math.sin(r.heading),
+    c = Math.cos(r.heading);
+  const from = pathPoint(at),
+    to = pathPoint([at[0] + s * 4, at[1] - 0.42, at[2] - c * 4]);
+  return headlight(
+    from,
+    norm(to.map((v, i) => v - from[i])),
+    theme.night || 0.7
+  );
 }
 
 export { render, tuneCityScale };

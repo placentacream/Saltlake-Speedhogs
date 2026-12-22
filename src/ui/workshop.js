@@ -1,3 +1,4 @@
+import { applyStudio } from '../render/theme.js';
 import { $, an, ap, canvas, gl, program, uAO, ue, ul, useShadow, uvp } from '../render/context.js';
 import { I, PI, mul, ortho, view } from '../math.js';
 import { graphics, track, workshop } from '../state.js';
@@ -211,6 +212,7 @@ function setupRiderLab() {
       gl.enableVertexAttribArray(ap);
       gl.enableVertexAttribArray(an);
       gl.uniform1i(instanceFlag, 0);
+      applyStudio();
       gl.uniform1f(useShadow, 0);
       gl.uniform4f(uAO, 0, 0, 0, 0);
       gl.uniform1f(gl.getUniformLocation(program, 'uJungle'), 0);

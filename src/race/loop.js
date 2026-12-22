@@ -172,6 +172,7 @@ function loop(t) {
       diag.errors.push({ t, message: String(err), stack: err.stack });
     graphics.capture = null;
     graphics.shadowPass = false;
+    graphics.target = null;
     graphics.batchCity = false;
     graphics.bound = null;
     for (const batch of partGroups.values()) batch.count = 0;

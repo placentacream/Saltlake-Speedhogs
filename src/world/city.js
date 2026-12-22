@@ -1,6 +1,7 @@
 import { elevation, incline } from './profiles.js';
 import { gl } from '../render/context.js';
 import { blastSites, cleanupDistance, graphics, race, track } from '../state.js';
+import { bladeCount, signMesh } from '../render/signs.js';
 import { breachWall } from '../physics/craters.js';
 import { I, PI, clamp, cross, dot, lerp, model, mul, norm } from '../math.js';
 import {
@@ -2368,6 +2369,13 @@ const City = (() => {
       sky ? 30 : depth + 0.14
     );
     if (graphics.shadowPass) return;
+    // Blade signs hang over the footpath, facing the traffic.
+    const pick = Math.floor(rand(i * 31 + s * 57) * 13);
+    if (pick < bladeCount && h > 17 && !canopy(s * 10.4, d + 9)) {
+      const lit = track.course.look === 'neon';
+      draw(signMesh('blade' + pick, lit), mul(towerFrame, model(-s * 10.75, 9.6, -9, 2, 6.2, 0.3)), 'ffffff');
+      for (const y of [7.4, 11.8]) box(towerFrame, '27303b', -s * 9.8, y, -9, 0.5, 0.14, 0.14);
+    }
     if (sky) {
       for (const edge of [-1, 1]) box(m, '69f3eb', edge * 8.9, h + 0.025, 0, 0.19, 0.05, 30);
       for (const sign of [-1, 1]) box(m, 'faf4cd', sign * 0.88, h + 0.035, 0, 0.38, 0.04, 2.6, -sign * 0.8);

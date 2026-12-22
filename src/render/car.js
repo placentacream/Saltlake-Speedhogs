@@ -242,7 +242,12 @@ function supercarTrim(t, m) {
 }
 
 function car(...a) {
-  return profilePass((graphics.shadowPass ? 'shadow.' : 'main.') + 'cars', carRaw, ...a);
+  graphics.gloss = true;
+  try {
+    return profilePass((graphics.shadowPass ? 'shadow.' : 'main.') + 'cars', carRaw, ...a);
+  } finally {
+    graphics.gloss = false;
+  }
 }
 function carRaw(t) {
   let { parts: panels, angles: deck } = styleOf(t);

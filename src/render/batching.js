@@ -28,10 +28,11 @@ function queuePart(g, m, col) {
 function addInstance(g, m, col, groupKey = null) {
   if (graphics.activePass) graphics.activePass.queued++;
   const key =
-    groupKey || (g === cube ? 'b' : g === sphere ? 's' : 'c') + (graphics.shadowPass ? 'depth' : col);
+    groupKey || (g === cube ? 'b' : g === sphere ? 's' : 'c') +
+      (graphics.shadowPass ? 'depth' : col + (graphics.gloss ? '*' : ''));
   let batch = partGroups.get(key);
   if (!batch) {
-    batch = { g, col, count: 0, data: new Float32Array(128) };
+    batch = { g, col, gloss: graphics.gloss && !graphics.shadowPass, count: 0, data: new Float32Array(128) };
     partGroups.set(key, batch);
   }
   if (batch.count * 16 === batch.data.length) {
@@ -68,6 +69,7 @@ function flushPartsRaw() {
     if (!graphics.shadowPass) {
       gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 24, 12);
       gl.uniform3fv(uc, rgb(col));
+      gl.uniform1f(umat, batch.gloss ? 19 : 0);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * 16), gl.STREAM_DRAW);

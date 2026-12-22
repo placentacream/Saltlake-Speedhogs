@@ -5,6 +5,8 @@ import { ball, box } from './mesh.js';
 import { rand } from '../world/terrain.js';
 import { drawApePose } from '../race/passengers.js';
 import { dollDraw, hairStep } from './rider.js';
+import { applyStudio } from './theme.js';
+import { beginScene, finishScene } from './post.js';
 import { flushParts, instanceExt, instanceFlag } from './batching.js';
 import { medalPaint, podiumSlots, results } from '../race/results.js';
 
@@ -92,14 +94,14 @@ function placeDigit(x, y, n) {
 }
 function renderAwards(dt) {
   const t = (results.clock += dt);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, canvas.width, canvas.height);
+  beginScene();
   gl.clearColor(0.047, 0.091, 0.143, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(program);
   gl.enableVertexAttribArray(ap);
   gl.enableVertexAttribArray(an);
   gl.uniform1i(instanceFlag, 0);
+  applyStudio();
   gl.uniform1f(useShadow, 0);
   gl.uniform4f(uAO, 0, 0, 0, 0);
   gl.uniform1f(gl.getUniformLocation(program, 'uJungle'), 0);
@@ -159,6 +161,7 @@ function renderAwards(dt) {
       );
     }
     flushParts();
+    finishScene({ contrast: 1.05, saturation: 1.1, bloom: 0.45, warmth: 0 }, 0, t);
   } finally {
     graphics.batchCity = false;
   }
