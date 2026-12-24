@@ -129,12 +129,12 @@ test('test spawns, debug instruments, weapon keys, all physics options, gamepad 
     return [
       race.p.speed,
       track.course.name,
-      race.legacyPhysics,
+      race.physicsVariant,
       document.getElementById('game').getContext('webgl').getError(),
     ];
   });
   assert.ok(pad[0] > 3);
-  assert.deepEqual(pad.slice(1), ['Drift Pad', true, 0]);
+  assert.deepEqual(pad.slice(1), ['Drift Pad', 2, 0]);
   assertClean();
 });
 

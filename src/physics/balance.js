@@ -43,9 +43,9 @@ const G = 9.81,
   // Hardest corner a rider will ask for, as a fraction of their weight.
   CORNER = 1.25,
   // Tightest turn at town speeds, as a yaw rate.
-  TIGHT = 0.95,
+  TIGHT = 0.8,
   SHOULDER = 0.6,
-  ROLL_RATE = 1.7,
+  ROLL_RATE = 2.2,
   LEAD = 0.17;
 const STEPS = 4,
   // Chain pull and swingarm angle cancel part of the lever a tyre has on pitch.
@@ -95,7 +95,6 @@ export function balance(p, dt, raw, grip, brake, player) {
   const contact = clamp(load / 2403, 0, 1),
     // A wheel skipping over a bump is not a jump.
     flight = p.grounded ? 0 : clamp(((p.airtime || 0) - 0.08) / 0.12, 0, 1);
-  const light = 1 - contact;
   const { arms, body } = hold(p, raw);
   raw = clamp(raw, -1.2, 1.2);
 
@@ -113,6 +112,14 @@ export function balance(p, dt, raw, grip, brake, player) {
     R = p.sideR;
   const motion = Math.hypot(u, v),
     before = leanV;
+  const light = 1 - contact,
+    level = clamp(1.6 - 2 * Math.abs(p.pitch), 0, 1);
+  // Dropping onto a steep wall crossways, the tyres skid before they bite.
+  if (flight) p.flew = true;
+  else if (p.flew && load > 200) {
+    p.flew = false;
+    if (p.wallContact && Math.abs(u) > 2.5) p.breakaway = 1;
+  }
   // At walking pace the bike rolls where the front wheel points. The feet come
   // down a little sooner to steady it.
   const walk = p.grounded ? smooth(v < 0 ? (7 - motion) / 3 : (3.4 - motion) / 2) : 0,
@@ -132,8 +139,8 @@ export function balance(p, dt, raw, grip, brake, player) {
   const both = clamp(Math.min(frontLoad, rearLoad) / 600, 0, 1);
   const rate =
     ROLL_RATE *
-    clamp(0.35 + v / 28, 0.4, 1) *
-    (Math.abs(target) > Math.abs(lean) ? clamp(0.2 + both, 0.2, 1) : 1);
+    0.9 *
+    (Math.abs(target) > Math.abs(lean) ? clamp(0.15 + frontLoad / 1300, 0.2, Math.min(1, 0.2 + both)) : 1);
   p.wantV = clamp(p.wantV + dt * (80 * (target - p.want) - 17 * p.wantV), -rate, rate);
   p.want += dt * p.wantV;
   // Never ask for a lean far ahead of the one the bike has reached.
@@ -158,9 +165,14 @@ export function balance(p, dt, raw, grip, brake, player) {
       BODY_REACH
     );
 
+  // Grip stops growing once a hard landing has squashed the tyre flat.
+  // Pressed into a curved wall at several times their weight, a real rider
+  // would crumple. Free Mode lets them ride it as if it were level ground.
+  const most = p.wallContact ? 1500 : 5000,
+    weight = p.wallContact ? Math.min(load, 2400) : load;
   const drag = p.crush?.forkX || 0;
-  const peakF = GRIP * grip * frontLoad * (1 - 0.5 * p.breakaway),
-    peakR = GRIP * grip * rearLoad * (1 - 0.8 * p.breakaway);
+  const peakF = GRIP * grip * Math.min(frontLoad, most) * (1 - 0.5 * p.breakaway),
+    peakR = GRIP * grip * Math.min(rearLoad, most) * (1 - 0.8 * p.breakaway);
   // Drive and brakes use up part of the same grip.
   const left = (peak, force) => Math.sqrt(Math.max(0.06 * peak * peak, peak * peak - force * force));
   const capF = left(peakF, p.frontForce || 0),
@@ -204,7 +216,7 @@ export function balance(p, dt, raw, grip, brake, player) {
     const lineRate = leanV - (SHARE * hangV) / HEIGHT;
     const right = -85 * (lineLean - wanted) - 17 * (lineRate - wantedV);
     const total = clamp(
-      (ROLL_INERTIA * right) / HEIGHT - load * Math.tan(clamp(lineLean, -1.2, 1.2)),
+      (ROLL_INERTIA * right) / HEIGHT - weight * Math.tan(clamp(lineLean, -1.2, 1.2)),
       -0.97 * (peakF + peakR),
       0.97 * (peakF + peakR)
     );
@@ -237,7 +249,7 @@ export function balance(p, dt, raw, grip, brake, player) {
       side = front + R;
     const pushed = lerp(side, BIKE_MASS * Math.max(0, v) * w, walk);
     let tip =
-      load * (HEIGHT * sl - SHARE * hang * cl) +
+      weight * (HEIGHT * sl - SHARE * hang * cl) +
       pushed * (HEIGHT * cl + SHARE * hang * sl) +
       COUPLING * hangA;
     if (feet) {
@@ -254,7 +266,9 @@ export function balance(p, dt, raw, grip, brake, player) {
     // With no weight on the tyres, the rider can still swing the bike under
     // them with hips and knees. In flight that means level for the landing.
     const loose = Math.max(light, p.breakaway);
-    if (loose) leanV += h * loose * body * clamp(-60 * (lean - wanted * (1 - flight)) - 13 * leanV, -26, 26);
+    if (p.wallContact) leanV += h * clamp(-200 * (lean - wanted) - 24 * leanV, -90, 90);
+    else if (loose)
+      leanV += h * loose * body * clamp(-60 * (lean - wanted * (1 - flight)) - 13 * leanV, -26, 26);
     // On the back wheel they do the same with the footrests, and twist the
     // bike round to face where it is leaning.
     if (p.oneWheel > 0.05) {
@@ -288,6 +302,9 @@ export function balance(p, dt, raw, grip, brake, player) {
     w -= h * light * (1 - flight) * 5 * w;
     // Spinning in flight is a trick control shared with Free Mode.
     w += h * flight * clamp(raw * 34 - 5.2 * w, -34, 34);
+    // With the bars let go, the rider turns the bike to land the way it is going.
+    if (flight && Math.abs(raw) < 0.1 && Math.abs(v) + Math.abs(u) > 3)
+      w += h * flight * body * level * clamp(12 * Math.atan2(v < 0 ? -u : u, Math.abs(v)), -9, 9);
 
     dx += h * (v * Math.sin(yaw) + u * Math.cos(yaw));
     dd += h * (v * Math.cos(yaw) - u * Math.sin(yaw));
@@ -307,7 +324,7 @@ export function balance(p, dt, raw, grip, brake, player) {
   const rearRoom = 1.36 * grip * rearLoad * Math.sqrt(1 - used * used);
   const tipping = clamp(Math.abs(target - p.want) * 1.6 + Math.abs(p.wantV) * 0.3, 0, 1);
   const hand =
-    (1 - 0.5 * tipping) *
+    (1 - 0.7 * tipping) *
     (steep > 900 ? 0.1 + 0.9 * both : 1) *
     Math.min(
       steep > 400 ? (Math.max(0, frontRoom) * WHEELBASE) / DRIVE_ARM / BIKE_MASS : 14,
@@ -401,7 +418,7 @@ export function rivalThrottle(r, drive) {
   if (!r.handThrottle) return drive;
   return Math.min(drive, r.handThrottle) * clamp(1.3 - 0.6 * Math.max(0, r.tireSlip || 0), 0.1, 1);
 }
-export const riderBalances = () => race.physicsVariant === 3 && race.leanMode;
+export const riderBalances = () => race.physicsVariant === 3 && race.leanMode && !race.legacyPhysics;
 
 // Extra load along the leaned bike, beyond the weight it carries upright.
 export function cornerSqueeze(r) {
