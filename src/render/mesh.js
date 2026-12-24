@@ -194,45 +194,51 @@ function draw(g, m, col) {
     gl.uniform3fv(uc, rgb(col));
     gl.uniform1f(
       umat,
-      g.gear
-        ? g.sculptAtlas
-          ? 8
-          : 7
-        : g.stoneTrim
-          ? 10
-          : g.sunBank
-            ? col === 'c7b47d' || col === 'e5cc91'
-              ? 14.25
-              : 11.25
-            : track.course?.jungle && ['36583b', '647a43'].includes(col)
-              ? 11
-              : track.course?.jungle && ['66543a', '887050'].includes(col)
-                ? 12
-                : track.course?.jungle && ['315b32', '244d30', '47723c', '477d36', '537d38'].includes(col)
-                  ? 13
-                  : track.course?.jungle && ['c7b47d', 'e5cc91', 'd5aa69'].includes(col)
-                    ? 14
-                    : track.course?.jungle && ['218f9a', '7fc5bc', '57aeb0', 'e6e9d4'].includes(col)
-                      ? 15
-                      : ['687c83', '9a7964', '777e72', '566b85', 'a49a83', '77646b'].includes(col)
-                        ? 9
-                        : col === '818b98'
-                          ? 6
-                          : col === '9babae'
-                            ? 5
-                            : g === flame ||
-                                col === 'f7e6b9' ||
-                                col === 'fff0a2' ||
-                                col === 'ffc262' ||
-                                col === 'ff8c24'
-                              ? -1
-                              : col === '383e45'
-                                ? 1
-                                : g === rock && col !== 'b8a17c'
-                                  ? 3
-                                  : col === '8d8068' || col === 'a79771'
-                                    ? 2
-                                    : 0
+      g.moto
+        ? col === '1b1d24' || col === '191d24'
+          ? 17
+          : g.moto === 'pipe' || col === 'a7b6b8'
+            ? 18
+            : 16
+        : g.gear
+          ? g.sculptAtlas
+            ? 8
+            : 7
+          : g.stoneTrim
+            ? 10
+            : g.sunBank
+              ? col === 'c7b47d' || col === 'e5cc91'
+                ? 14.25
+                : 11.25
+              : track.course?.jungle && ['36583b', '647a43'].includes(col)
+                ? 11
+                : track.course?.jungle && ['66543a', '887050'].includes(col)
+                  ? 12
+                  : track.course?.jungle && ['315b32', '244d30', '47723c', '477d36', '537d38'].includes(col)
+                    ? 13
+                    : track.course?.jungle && ['c7b47d', 'e5cc91', 'd5aa69'].includes(col)
+                      ? 14
+                      : track.course?.jungle && ['218f9a', '7fc5bc', '57aeb0', 'e6e9d4'].includes(col)
+                        ? 15
+                        : ['687c83', '9a7964', '777e72', '566b85', 'a49a83', '77646b'].includes(col)
+                          ? 9
+                          : col === '818b98'
+                            ? 6
+                            : col === '9babae'
+                              ? 5
+                              : g === flame ||
+                                  col === 'f7e6b9' ||
+                                  col === 'fff0a2' ||
+                                  col === 'ffc262' ||
+                                  col === 'ff8c24'
+                                ? -1
+                                : col === '383e45'
+                                  ? 1
+                                  : g === rock && col !== 'b8a17c'
+                                    ? 3
+                                    : col === '8d8068' || col === 'a79771'
+                                      ? 2
+                                      : 0
     );
   }
   (countDraw(g.n), gl.drawArrays(gl.TRIANGLES, 0, g.n));

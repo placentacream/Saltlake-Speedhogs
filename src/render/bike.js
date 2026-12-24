@@ -5,7 +5,8 @@ import { I, PI, clamp, cross, dot, lerp, model, mul, norm } from '../math.js';
 import { ball, box, cyl, draw, mesh, part, rod } from './mesh.js';
 import { center, roadPitch, terrain, yaw } from '../world/terrain.js';
 import { bladeDraw, mounted } from '../race/combat.js';
-import { dollDraw } from './rider.js';
+import { buildMoto, raisedBars } from './bodywork.js';
+import { dollDraw, drawGrippedRider } from './rider.js';
 import { flipPivot } from '../physics/suspension.js';
 import { changingSeat } from '../race/walking.js';
 import { profilePass } from './profiling.js';
@@ -99,6 +100,20 @@ function bikeRaw(r, isPlayer = false) {
     return;
   }
   if (!r.body) mounted(r, 0);
+  // The bars turn with the fork, so the gloves follow the same transform.
+  const forkShift = 0.12 * (r.crush?.forkX || 0);
+  const front = mul(
+    base,
+    model(
+      forkShift,
+      0.43 + (r.frontTravel || 0),
+      -0.83 + 0.2 * (r.crush?.fork || 0),
+      1,
+      1,
+      1,
+      -((r.steer || 0) + forkShift)
+    )
+  );
   if (!graphics.capture) {
     // Cosmetic balance dab: never move physical attachment targets.
     if (isPlayer && r.grounded && !race.wreck && r.body.doll.player) {
@@ -111,13 +126,13 @@ function bikeRaw(r, isPlayer = false) {
           foot = pts[i + 1].pos;
         [pts[i].pos, pts[i + 1].pos] = balanceLeg(pts[i - 1].pos, knee, foot, base, k, amount);
         try {
-          dollDraw(r.body);
+          drawGrippedRider(r, front);
         } finally {
           pts[i].pos = knee;
           pts[i + 1].pos = foot;
         }
-      } else dollDraw(r.body);
-    } else dollDraw(r.body);
+      } else drawGrippedRider(r, front);
+    } else drawGrippedRider(r, front);
     if (isPlayer) bladeDraw();
   }
   if (!r.build && isPlayer && !race.driven && race.boosting && !graphics.capture) {
@@ -236,40 +251,9 @@ function stockBike(r, isPlayer, base) {
   box(chassis, dark, 0, 0.64, 0.04, 0.43, 0.35, 0.57);
   box(chassis, steel, 0, 0.47, 0.02, 0.42, 0.28, 0.48);
   for (let j = -1; j <= 1; j++) box(chassis, '4c5760', 0, 0.42 + j * 0.08, 0.02, 0.46, 0.035, 0.5);
-  graphics.group = 'tank';
-  ball(chassis, color, 0, 0.91, -0.27, 0.31, 0.27, 0.52);
-  graphics.group = 'seat';
-  box(chassis, color, 0, 0.88, 0.52, 0.43, 0.17, 0.75);
-  box(chassis, '1e2528', 0, 1.01, 0.33, 0.38, 0.11, 0.49);
-  if (!r.lost?.frontguard) {
-    graphics.group = 'frontguard';
-    ball(chassis, color, fx, 0.74 + frontLift, fz, 0.29, 0.12, 0.43 - 0.13 * fd);
-  }
-  if (!r.lost?.rearguard) {
-    graphics.group = 'rearguard';
-    ball(chassis, color, rx, 0.71 + rearLift, rz, 0.27, 0.105, 0.35 - 0.1 * rd);
-  }
-  if (!r.lost?.nose) {
-    graphics.group = 'nose';
-    rod(chassis, dark, [0, 1.04, -0.43], [0, 1.06, -0.6], 0.035);
-    rod(chassis, dark, [0, 0.91, -0.705], [0, 1.06, -0.6], 0.04);
-    box(chassis, '1f2e38', 0, 1.06, -0.6, 0.42, 0.26, 0.13, 0, 0, -0.16);
-    box(chassis, 'eaeed7', 0, 0.91, -0.705, 0.28, 0.13, 0.045);
-  }
-  if (!r.lost?.tail) {
-    graphics.group = 'tail';
-    rod(chassis, dark, [0, 0.78, 0.92], [0, 0.93, 0.9], 0.034);
-    box(chassis, 'ea4a33', 0, 0.93, 0.9, 0.26, 0.1, 0.045);
-    box(chassis, 'eeeedf', 0, 0.78, 0.92, 0.23, 0.1, 0.025);
-  }
-  if (!r.lost?.exhaust) {
-    graphics.group = 'exhaust';
-    box(chassis, '40484b', 0.31, 0.39, 0.46, 0.16, 0.14, 0.7);
-    box(chassis, 'b6bcba', 0.31, 0.39, 0.77, 0.17, 0.15, 0.12);
-  }
+  buildMoto(r, chassis, color, steel, dark, fx, frontLift, fz, fd, rx, rearLift, rz, rd, front);
   graphics.group = 'handlebar';
-  rod(front, steel, [0, 0.56, 0.36], [0, 0.73, 0.29], 0.045);
-  rod(front, steel, [-0.37, 0.73, 0.29], [0.37, 0.73, 0.29], 0.04);
+  raisedBars(front, steel);
   return chassis;
 }
 

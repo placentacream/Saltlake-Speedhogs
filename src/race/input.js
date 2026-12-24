@@ -157,6 +157,7 @@ window.addEventListener('keydown', (e) => {
     toggleWalkCamera();
     return;
   }
+  // 1 to 6 choose a weapon. Physics Test also spawns vehicles with Shift+6 and 7 to 0.
   if (
     !e.ctrlKey &&
     !e.metaKey &&
@@ -190,13 +191,14 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'o' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.aoOn = !graphics.aoOn;
-    document.getElementById('gameVersion').textContent = 'v0.3.290 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
+    document.getElementById('gameVersion').textContent =
+      'v' + __VERSION__ + ' · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
     return;
   }
   if (k === 'v' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.shadow = graphics.shadow ? null : availableShadow;
     document.getElementById('gameVersion').textContent =
-      'v0.3.290 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
+      'v' + __VERSION__ + ' · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
     return;
   }
   if (k === 'f' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return;

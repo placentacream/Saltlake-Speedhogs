@@ -752,6 +752,8 @@ function dynamics(r, dt, oldD, oldSpeed, player = false) {
 }
 
 function resetHeading() {
+  race.p.tyreSound = 0;
+  race.p.relaxF = race.p.relaxR = race.p.forkRate = 0;
   race.p.lastRailContact = -Infinity;
   race.p.settle = race.p.rebound = 0;
   race.p.cornerLoad = 0;

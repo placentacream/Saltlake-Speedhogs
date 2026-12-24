@@ -27,7 +27,8 @@ import { road, scenery } from '../world/scenery.js';
 import { silverbacks } from '../race/passengers.js';
 import { drawLoose, inDebrisRange } from '../physics/wrecks.js';
 import { bike } from './bike.js';
-import { instanceExt, flushParts } from './batching.js';
+import { flushParts, instanceExt } from './batching.js';
+import { drawVapor, plume } from './vapor.js';
 import { car, carHeight } from './car.js';
 import { drawHauler, haulers } from '../race/haulage.js';
 import { renderAwards } from './podium.js';
@@ -137,7 +138,8 @@ function render(dt, shot) {
   const matrix = mul(projection, view(eye, target));
   graphics.gunMatrix = matrix;
   graphics.gunEye = eye;
-  if (race.p.gun || race.p.grenade) {
+  const aiming = race.p.gun || race.p.grenade;
+  if (aiming) {
     if (race.foot && !race.driven && race.foot.controllerSight) {
       const gap = race.foot.view - (race.foot.cameraView ?? race.foot.view);
       const yaw = Math.atan2(Math.sin(gap), Math.cos(gap));
@@ -152,10 +154,7 @@ function render(dt, shot) {
     updateSight();
   }
   aimMark.style.borderColor = race.p.dynamite ? '#ff573a' : race.p.grenade ? '#ffb634' : 'white';
-  aimMark.style.display =
-    (race.p.gun || race.p.grenade) && race.mode === 'race' && !race.wreck && !changingSeat()
-      ? 'block'
-      : 'none';
+  aimMark.style.display = aiming && race.mode === 'race' && !race.wreck && !changingSeat() ? 'block' : 'none';
   if (graphics.shadow) {
     const shadowBegin = performance.now();
     let focus = [x + dir * 23, baseY, -d - forward * 23],
@@ -229,6 +228,7 @@ function render(dt, shot) {
   graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
   try {
     scenery(d, reverseView);
+    // Vehicles queued with the scenery must not have crater holes cut in them.
     if (blastSites.length) flushParts();
     cutScene(false);
     drawTraffic(150, 320);
@@ -279,15 +279,16 @@ function render(dt, shot) {
         let smoke = v.blast === 'smoke',
           age = 1 - v.life / v.max,
           sz = v.size * (0.6 + age * 2);
-        puff(
-          I,
-          smoke ? '514b45' : age < 0.25 ? 'fff0a0' : age < 0.6 ? 'ff9a28' : 'b83b12',
+        plume(
           v.x,
           v.y,
           v.z,
-          sz,
-          sz,
-          sz
+          1.34 * sz,
+          1.54 * sz,
+          age,
+          smoke ? 0.28 * (1 - age) ** 3 : 1.22 * (1 - age) ** 2,
+          0.85 * (1 - age * age),
+          v.max * 38
         );
         continue;
       }
@@ -302,6 +303,7 @@ function render(dt, shot) {
       );
     }
   });
+  drawVapor(vp);
   drawJungleMist(vp, eye, d);
   if (graphics.passStats) graphics.passStats.mainMs = performance.now() - mainBegin;
 }

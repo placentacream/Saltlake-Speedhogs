@@ -82,7 +82,7 @@ test('the garage saves a rider and keeps the chosen vehicle when leaving the liv
   assertClean();
 });
 
-test('test spawns, debug instruments, both physics options, gamepad and drift pad remain accessible', async (t) => {
+test('test spawns, debug instruments, weapon keys, both physics options, gamepad and drift pad remain accessible', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     width: 720,
@@ -104,6 +104,9 @@ test('test spawns, debug instruments, both physics options, gamepad and drift pa
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('physicsAB').click());
   assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), true);
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics A · Original');
+  await page.evaluate(() => document.getElementById('physicsRide').click());
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
   await page.evaluate(() => document.getElementById('toTitle').click());
   assert.equal(await page.locator('#testSpawns').isVisible(), false);
   await page.evaluate(() => menuTest.launch('pad'));
@@ -128,7 +131,7 @@ test('test spawns, debug instruments, both physics options, gamepad and drift pa
     ];
   });
   assert.ok(pad[0] > 3);
-  assert.deepEqual(pad.slice(1), ['Drift Pad', false, 0]);
+  assert.deepEqual(pad.slice(1), ['Drift Pad', true, 0]);
   assertClean();
 });
 
@@ -183,6 +186,12 @@ test('touch displays leave the race actions and the throttle accessible', async 
     ]) {
       await page.setViewportSize({ width, height });
       await checkTouchLayout(hud);
+      // Phones have different system fonts. Leave room for a wide one.
+      const wide = await page.addStyleTag({
+        content: '.actions button { font-family: "DejaVu Sans", Verdana !important }',
+      });
+      await checkTouchLayout(hud);
+      await wide.evaluate((style) => style.remove());
     }
   }
   const target = await page.locator('#testSpawns [data-spawn="2"]').boundingBox();

@@ -1,4 +1,4 @@
-import { race, track, graphics } from '../state.js';
+import { blastSites, race, track, graphics } from '../state.js';
 import { gl, program } from '../render/context.js';
 import { box, ball, draw, mesh, tri } from '../render/mesh.js';
 import { I, clamp, model, mul } from '../math.js';
@@ -12,8 +12,7 @@ import { gunDirection } from './weapons.js';
 import { results } from './results.js';
 import { detonate, puff } from './explosions.js';
 
-const blastSites = [],
-  liveGrenades = [];
+const liveGrenades = [];
 let nextThrow = 0,
   blastCountLoc,
   blastDataLoc;
@@ -499,6 +498,8 @@ function grenadeStep(dt) {
 
 export {
   blastSites,
+  blastSurface,
+  craterEdge,
   groundCut,
   clearBlasts,
   breachWall,

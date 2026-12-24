@@ -4,9 +4,9 @@
 
 The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Navigate menus with the arrow keys or **WASD**, press **Enter** to select and **Escape** to go back. On a controller use the D-pad or left stick, **A** to select and **B** to go back. Mouse and touch also work. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
 
-Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **Physics Test** and **Drift Pad** are also available on this screen.
+Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
 
-Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also switch between the original and current physics, browse the controls or return to the menu. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
+Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button switch between **Carve**, the usual handling, and **Original**. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
 
 ## Soundtrack
 
@@ -67,11 +67,11 @@ The top three racers celebrate with anyone aboard at the line. Tap a podium name
 
 ## Racing
 
-Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Your selection carries over when you get off or back on.
+Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Keys **1** to **5** select fists, machete, spiked bat, pistol and grenades. Your selection carries over when you get off or back on.
 
 Press **5** for grenades or **6** for dynamite. Click to throw, or press **Q** for a quick throw. On touchscreens, select **Grenade** or **Dynamite** and tap the target. On a controller, hold D-pad up, choose with the right stick, release the D-pad and use the right trigger. In Physics Test, **Shift+6** spawns a moving rider and **7 / 8 / 9 / 0** handle the remaining test spawns.
 
-Both explosives bounce and detonate after 1.65 seconds. On level ground a dynamite blast cuts roughly 20 m across and 5.6 m deep. Throw into an existing crater to deepen it or overlap blasts to extend the trench. Riders can fall in, including you. The game keeps up to 24 blast sites. Repeated dynamite hits at the same spot share a site. Restarting the session clears the terrain.
+Both explosives bounce and detonate after 1.65 seconds. On level ground a dynamite blast cuts roughly 20 m across and 5.6 m deep. Throw into an existing crater to deepen it or overlap blasts to extend the trench. Riders can fall in, including you. Every explosion throws up rubble and can knock a hole in a city building. The game keeps up to 24 blast sites. Repeated dynamite hits at the same spot share a site. Restarting the session clears the terrain.
 
 The small FPS counter beside the timer updates twice a second. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
 
@@ -122,7 +122,9 @@ npm test
 npm start
 ```
 
-The server listens on port 3000 by default. Set `PORT` to change it. Edit the source under `src/`, then rebuild and commit the generated `index.html` with the source. GitHub Pages can still serve the file directly.
+The server listens on port 3000 by default. Set `PORT` to change it. Edit the source under `src/`, then rebuild and commit the generated `index.html` with the source. Never edit `index.html` by hand: the next build replaces it. GitHub checks every pull request and every change to `main`, and fails if `index.html` does not match the source or a test fails. GitHub Pages can still serve the file directly.
+
+Every version that goes live is saved as a release, and the live game can be put back to any of them. [Releases](.github/RELEASING.md) has the steps.
 
 - `src/title/` contains the opening models, logo, shaders, menus and live camera sequence. Three.js supplies the opening geometry and camera math. The background demo uses the game's WebGL renderer and rider simulation. Run `npm run frames` before building when the still artwork or course thumbnails need regenerating.
 - `src/race/`, `src/physics/`, `src/render/` and `src/world/` contain racing, simulation, rendering and courses. `src/state.js` holds the shared session state. The title discards its rolling starts before a real race.
@@ -131,7 +133,7 @@ The server listens on port 3000 by default. Set `PORT` to change it. Edit the so
 - `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
 - `src/ui/` contains the rider workshop, HUD and performance recorder. The two original Rider Studio pages, `studio.html` and `studio23.html`, are included unchanged. The optional Studio 23 request service requires its own backend. The static build does not provide that service.
 - The original standalone `city.js` is kept for compatibility. The game bundles the current city from `src/world/city.js`.
-- `npm test` checks the title and live camera sequence, keyboard, touch, controller input, rider workshop, editor, finish podium, music and standalone build. It compares motion with 210 samples from the unmodified v0.3.243 build (`d6aec84`). Separate tests check ejection, damage and recovery after a parked car impact. One replays identical inputs on the same terrain in Free Mode and Drift Pad and compares the results. Copper Pass checks cover both GPU and CPU rider rendering.
+- `npm test` checks the title and live camera sequence, keyboard, touch, controller input, rider workshop, editor, finish podium, music and standalone build. It compares motion with recordings from two finished builds, v0.3.243 (`d6aec84`) and v0.3.290 (`5af7251`). The second covers Carve, grenades, dynamite and craters. Separate tests check ejection, damage and recovery after a parked car impact. One replays identical inputs on the same terrain in Free Mode and Drift Pad and compares the results. Copper Pass checks cover both GPU and CPU rider rendering.
 
 ## Custom builds
 

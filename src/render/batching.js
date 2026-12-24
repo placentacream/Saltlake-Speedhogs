@@ -9,6 +9,10 @@ const instanceSlot = gl.getAttribLocation(program, 'partMatrix'),
 const instanceBuffer = gl.createBuffer(),
   partGroups = new Map();
 function queuePart(g, m, col) {
+  if (g.shard && instanceExt && !graphics.shadowPass && !track.path3 && !graphics.capture) {
+    if (!graphics.clipPlanes || !outside(m)) addInstance(g, m, col, 'rock' + g.shard + col);
+    return;
+  }
   if (
     !instanceExt ||
     graphics.shadowPass ||

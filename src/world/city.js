@@ -1,7 +1,7 @@
-import { blastSites, breachWall } from '../race/throwables.js';
+import { breachWall } from '../race/throwables.js';
 import { elevation, incline } from './profiles.js';
 import { gl } from '../render/context.js';
-import { cleanupDistance, graphics, race, track } from '../state.js';
+import { blastSites, cleanupDistance, graphics, race, track } from '../state.js';
 import { I, PI, clamp, cross, dot, lerp, model, mul, norm } from '../math.js';
 import {
   ball,

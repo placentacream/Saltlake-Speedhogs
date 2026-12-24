@@ -29,6 +29,7 @@ import { trafficStep } from './traffic.js';
 import { recoverSupercar, syncDriver } from './driving.js';
 import { changingSeat, stepFoot } from './walking.js';
 import { updateExplosions } from './explosions.js';
+import { diag } from '../physics/metrics.js';
 import { keyboardHeld } from './controller.js';
 
 function skyeSelected() {
@@ -51,8 +52,43 @@ function bunnyPoop() {
     0.15
   );
 }
+// Keep a race alive if the bike's state ever stops being finite.
 function update(dt) {
   grenadeStep(dt);
+  const bike = race.p;
+  if (Number.isFinite(bike.d)) bike.lastValidRoad = bike.d;
+  try {
+    advance(dt);
+  } finally {
+    const valid = ['d', 'speed', 'x', 'alt', 'heading'].every((k) => Number.isFinite(bike[k]));
+    if (!valid && race.mode === 'race' && bike === race.p && !race.driven && !race.foot && !race.finishRun) {
+      const elapsed = race.elapsed,
+        distance = bike.lastValidRoad ?? 0;
+      if (diag.active && diag.errors.length < 100)
+        diag.errors.push({
+          t: performance.now(),
+          message: 'Invalid bike state recovered',
+          distance,
+          fields: Object.keys(bike).filter((k) => Number.isNaN(bike[k])),
+        });
+      Object.assign(bike, {
+        d: distance,
+        x: 0,
+        speed: 0,
+        rollTarget: 0,
+        poseTransfer: 0,
+        patchF: 1157,
+        patchR: 1246,
+      });
+      returnToRoad();
+      if (race.p === bike) {
+        race.elapsed = elapsed;
+        noticeText('RECOVERED · NO PENALTY');
+      }
+    }
+  }
+}
+function advance(dt) {
   const previous = race.p.d;
   updateTrailingLimit();
   stepApes(dt);

@@ -16,6 +16,8 @@ export async function defaultEdition() {
 // and hosting it under a GitHub Pages subdirectory must work equally well.
 export async function webBuild({ test = false, edition } = {}) {
   if (edition === undefined) edition = await defaultEdition();
+  // package.json holds the only copy of the version number.
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
   const { outputFiles } = await build({
     entryPoints: ['src/main.js'],
     bundle: true,
@@ -27,7 +29,11 @@ export async function webBuild({ test = false, edition } = {}) {
     target: 'es2021',
     minify: !test,
     legalComments: 'none',
-    define: { __TEST__: String(test), __EDITION__: JSON.stringify(edition) },
+    define: {
+      __TEST__: String(test),
+      __EDITION__: JSON.stringify(edition),
+      __VERSION__: JSON.stringify(version),
+    },
     loader: { '.json': 'text', '.mp3': 'file', '.woff2': 'dataurl', '.webp': 'dataurl', '.svg': 'text' },
   });
   const asset = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text;
@@ -41,6 +47,7 @@ export async function webBuild({ test = false, edition } = {}) {
   licenses.push((await readFile('src/vendor/cannon.js', 'utf8')).match(/\/\*[\s\S]+?\*\//)[0]);
   const html = await readFile('src/index.html', 'utf8');
   const page = html
+    .replaceAll('__VERSION__', version)
     .replace('<!--styles-->', () => '<style>' + asset('.css') + '</style>')
     .replace(
       '<!--app-->',

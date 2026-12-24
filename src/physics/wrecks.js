@@ -35,7 +35,9 @@ const dependents = {
   forkR: ['frontwheel', 'frontguard', 'handlebar'],
   swingL: ['rearwheel', 'rearguard'],
   swingR: ['rearwheel', 'rearguard'],
-  seat: ['tail'],
+  seat: ['tail', 'plate', 'signalL', 'signalR'],
+  exhaust: ['shield'],
+  nose: ['lamp'],
 };
 function shed(r, q, name, rot) {
   for (const child of dependents[name] || []) shed(r, q, child, rot || I);
@@ -92,6 +94,15 @@ const mountStrength = {
   forkR: 8,
   swingL: 10,
   swingR: 10,
+  plate: 0.56,
+  lamp: 0.85,
+  shield: 0.8,
+  coverL: 1.1,
+  coverR: 1.1,
+  signalL: 0.47,
+  signalR: 0.47,
+  pegL: 1.4,
+  pegR: 1.4,
   frontguard: 0.75,
   rearguard: 0.85,
   tail: 0.8,
@@ -112,6 +123,23 @@ function mountImpact(source, q, name, impulse) {
   if (ratio < 0.28) return;
   let damage = (q.mountDamage ??= {});
   damage[name] = (damage[name] || 0) + Math.pow(ratio, 2) * 0.55;
+  if (name !== 'frontwheel' && name !== 'rearwheel') {
+    // Fold the part towards the frame before its mount gives way.
+    const fold = Math.min(0.22, ratio * ratio * 0.09);
+    for (const piece of q.parts) {
+      if (piece.mount !== name) continue;
+      const m = piece.m;
+      m[12] *= 1 - fold * 0.46;
+      m[13] *= 1 - fold * 0.33;
+      m[14] *= 1 - fold * 0.55;
+      for (let j = 0; j < 3; j++) {
+        m[j + 8] *= 1 - fold;
+        m[j + 4] += fold * 0.34 * m[j];
+      }
+    }
+    q.samples = null;
+    q.contactShapeCache = null;
+  }
   if (ratio >= 1.35 || damage[name] >= 1.2) shed(source, q, name, q.rot);
 }
 
@@ -392,7 +420,15 @@ function debrisStepProfiled(r, dt) {
     if (!spawn) race.p.d = remountDistance(race.p.d, clamp(race.p.x, -4.6, 4.6));
     race.wreck = null;
     Object.assign(race.p, {
-      x: clamp(race.p.x, -4.6, 4.6),
+      frontTravel: 0,
+      rearTravel: 0,
+      frontTravelV: 0,
+      rearTravelV: 0,
+      rollTarget: 0,
+      poseTransfer: 0,
+      patchF: 1157,
+      patchR: 1246,
+      x: Number.isFinite(race.p.x) ? clamp(race.p.x, -4.6, 4.6) : 0,
       alt: hill(race.p.d),
       pitch: roadPitch(race.p.d),
       vy: 0,

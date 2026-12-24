@@ -192,3 +192,17 @@
     padding: 10px;
   }
 }
+#arcade .race-links [data-route='long'] {
+  flex: 1.45;
+  color: #17131b;
+  background: #ffcc42;
+}
+#arcade .race-links [data-route='long']:is(:hover, :focus-visible) {
+  background: white;
+}
+@media (max-width: 560px) {
+  #arcade .race-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

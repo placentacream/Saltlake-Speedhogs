@@ -1,3 +1,4 @@
+import { tossGrenade } from './throwables.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { PI, clamp, cross, dot, lerp, model, norm } from '../math.js';
@@ -180,11 +181,12 @@ function mounted(r, dt) {
     at(side * (driving ? 0.225 : 0.15) * extension, 1.82 - r.susp, -0.13 + 0.27 * shift),
   ];
   for (let k of [-1, 1]) {
-    let a = r.steer || 0,
+    const forkShift = 0.12 * (r.crush?.forkX || 0);
+    let a = (r.steer || 0) + forkShift,
       hand = at(
-        Math.cos(a) * k * 0.34 - Math.sin(a) * 0.29,
-        1.16 + r.frontTravel,
-        -0.83 + Math.sin(a) * k * 0.34 + Math.cos(a) * 0.29
+        forkShift + Math.cos(a) * k * 0.364 - Math.sin(a) * 0.375,
+        1.265 + r.frontTravel,
+        -0.83 + 0.2 * (r.crush?.fork || 0) + Math.sin(a) * k * 0.364 + Math.cos(a) * 0.375
       );
     pose.push(
       at(k * 0.24 + side * (driving ? 0.255 : 0.14) * extension, 1.51, -0.015 + 0.19 * shift),
@@ -1257,6 +1259,10 @@ function hit(dmg, t, slow = 1, impulse = 0, directShot = false) {
   setTimeout(() => ($('flash').style.opacity = '0'), 130);
 }
 function beginStrike(side) {
+  if (side === -1 && race.p.grenade) {
+    tossGrenade();
+    return;
+  }
   if (race.mode !== 'race' || race.driven || changingSeat() || race.wreck) return;
   if (race.foot && race.p.gun) {
     race.p.gun = false;

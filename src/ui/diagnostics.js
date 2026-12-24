@@ -47,7 +47,7 @@ document.getElementById('diagSave').onclick = () => {
       ? diag.rows.slice(diag.write).concat(diag.rows.slice(0, diag.write))
       : diag.rows.slice();
   const report = {
-    version: '0.3.290',
+    version: __VERSION__,
     started: new Date(diag.started).toISOString(),
     userAgent: navigator.userAgent,
     hardwareConcurrency: navigator.hardwareConcurrency,
@@ -94,7 +94,7 @@ function diagFrame(t, raw, steps, phys, renderMs, inputMs, hudMs, total, passes)
     : null;
   const row = {
     motion,
-    physicsMode: race.legacyPhysics ? 'A' : 'B',
+    physicsMode: ['A', 'B', 'C'][race.physicsVariant],
     passes,
     wreckParts,
     wreckSleeping,

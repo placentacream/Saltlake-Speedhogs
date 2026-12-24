@@ -312,6 +312,10 @@ function thump(level, duration, hz) {
 }
 function updateAudio() {
   if (!mix || !wind) return;
+  if (!Number.isFinite(race.p.speed) || !Number.isFinite(race.p.x)) {
+    mix.gain.setTargetAtTime(0, audio.currentTime, 0.016);
+    return;
+  }
   let t = audio.currentTime,
     run = race.sound && race.mode === 'race' && !race.wreck && (!race.foot || race.driven);
   mix.gain.setTargetAtTime(race.sound && race.mode === 'race' ? 0.7 : 0, t, 0.016);

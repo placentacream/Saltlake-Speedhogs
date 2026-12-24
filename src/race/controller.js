@@ -4,6 +4,7 @@ import { clamp } from '../math.js';
 import { controller, race, telemetry, track } from '../state.js';
 import { noticeText } from '../ui/hud.js';
 import { togglePhysicsAB } from '../physics/steering.js';
+import { tossGrenade } from './throwables.js';
 import { cancelStrike, changingSeat } from './walking.js';
 import { togglePause } from './session.js';
 import { fireGun, mouseAim, setAim } from './weapons.js';
@@ -117,6 +118,7 @@ wheelHint.style.cssText =
 wheelHint.textContent = 'SELECT WEAPON';
 weaponWheel.append(wheelHint);
 document.body.append(weaponWheel);
+// 0 fists, 1 machete, 2 spiked bat, 3 pistol, 4 grenades, 5 dynamite.
 export function equipNumber(slot) {
   if (race.foot) cancelStrike();
   race.p.dynamite = slot === 5;
@@ -155,9 +157,7 @@ function updateWeaponWheel(held, x, y, commit = true) {
   } else if (wheelOpen) {
     wheelOpen = false;
     weaponWheel.style.display = 'none';
-    if (commit) {
-      equipNumber(wheelChoice);
-    }
+    if (commit) equipNumber(wheelChoice);
   }
 }
 let lastDirection = null,
@@ -183,6 +183,7 @@ function pollController(dt) {
     controller.padSteer =
     controller.padGas =
       0;
+  const aimed = race.p?.gun || race.p?.grenade;
   if (gp) {
     const b = (i) => !!gp.buttons[i]?.pressed,
       val = (i) => gp.buttons[i]?.value || 0;
@@ -232,11 +233,11 @@ function pollController(dt) {
         hideCursor();
         if (!wheelOpen && race.foot && !race.driven && !changingSeat()) {
           controller.padWalkLook = ax;
-          if ((race.p.gun || race.p.grenade) && (ax || ay)) {
+          if (aimed && (ax || ay)) {
             race.foot.controllerSight = true;
             mouseAim[1] = clamp(mouseAim[1] + ay * dt, 0, 1);
           }
-        } else if (!wheelOpen && (race.p.gun || race.p.grenade) && (ax || ay)) {
+        } else if (!wheelOpen && aimed && (ax || ay)) {
           const r = canvas.getBoundingClientRect();
           setAim({
             clientX: r.left + r.width * clamp(mouseAim[0] + ax * dt, 0, 1),
@@ -244,18 +245,19 @@ function pollController(dt) {
           });
         }
       }
+      if (racing && b(12) && edge(2)) tossGrenade();
       if (edge(8)) togglePhysicsAB();
       lastDirection = direction;
       if (racing && edge(9)) togglePause();
       if (racing && race.mode === 'race') {
         controller.padSteer = axis(0) || Number(b(15)) - Number(b(14));
         const rt = val(7),
-          armedBike = (race.p.gun || race.p.grenade) && !race.foot && !race.driven;
-        if (!(race.p.gun || race.p.grenade) || wheelOpen) controller.triggerArmed = false;
+          armedBike = aimed && !race.foot && !race.driven;
+        if (!aimed || wheelOpen) controller.triggerArmed = false;
         else if (rt < 0.08) controller.triggerArmed = true;
         controller.padGas = armedBike
           ? clamp(-axis(1), 0, 1)
-          : (race.p.gun || race.p.grenade) && !race.driven
+          : aimed && !race.driven
             ? 0
             : rt > 0.08
               ? rt
@@ -275,26 +277,19 @@ function pollController(dt) {
         }
         if (b(4)) wanted.add(' ');
         if (b(5)) wanted.add('n');
-        if (!wheelOpen && b(2) && !(race.p.gun || race.p.grenade)) wanted.add('j');
+        if (!wheelOpen && b(2) && !aimed) wanted.add('j');
         if (!wheelOpen && b(1) && !backHeld) wanted.add('k');
         if (edge(3)) (keyDown('f'), releaseKey('f'));
         if (edge(10)) (keyDown('r'), releaseKey('r'));
-        if (!wheelOpen && edge(11) && !(race.p.gun || race.p.grenade)) {
+        if (!wheelOpen && edge(11) && !aimed) {
           keyDown('g');
           releaseKey('g');
         }
-        if (
-          !wheelOpen &&
-          (race.p.gun || race.p.grenade) &&
-          !race.driven &&
-          controller.triggerArmed &&
-          rt > 0.18
-        ) {
-          {
-            const r = canvas.getBoundingClientRect();
-            if (race.p.grenade) controller.triggerArmed = false;
-            fireGun({ clientX: r.left + r.width * mouseAim[0], clientY: r.top + r.height * mouseAim[1] });
-          }
+        if (!wheelOpen && aimed && !race.driven && controller.triggerArmed && rt > 0.18) {
+          const r = canvas.getBoundingClientRect();
+          // One grenade for each pull of the trigger.
+          if (race.p.grenade) controller.triggerArmed = false;
+          fireGun({ clientX: r.left + r.width * mouseAim[0], clientY: r.top + r.height * mouseAim[1] });
         }
       }
     }
