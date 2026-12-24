@@ -9,6 +9,7 @@ import { equipNumber } from '../race/controller.js';
 import { changingSeat } from '../race/walking.js';
 import { noticeText } from '../ui/hud.js';
 import { BIKE_MASS, WHEELBASE } from './suspension.js';
+import { balance, riderBalances } from './balance.js';
 
 function switchHandling() {
   race.leanMode = !race.leanMode;
@@ -355,6 +356,11 @@ function legacy_steerBike(p, dt, input, grip, brake, player) {
   p.lean = clamp(tilt, -1, 1);
 }
 function steerBike(p, dt, input, grip, brake, player) {
+  if (riderBalances()) {
+    const fallen = balance(p, dt, input, grip, brake, player);
+    if (fallen && p.body) spill(p, -fallen, Math.min(16, Math.abs(p.side)));
+    return;
+  }
   if (race.legacyPhysics && player) return legacy_steerBike(p, dt, input, grip, brake, player);
   // Carve slows the turn-in at speed and lets the rear tyre load up gradually.
   const carve = player && race.physicsVariant === 2;

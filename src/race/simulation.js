@@ -25,6 +25,7 @@ import { WHEEL_INERTIA, WHEEL_RADIUS, dynamics, tireDrive } from '../physics/sus
 import { field, gradient } from '../physics/contact.js';
 import { returnToRoad } from './reset.js';
 import { ride, steerBike } from '../physics/steering.js';
+import { pilot, riderBalances, rivalThrottle } from '../physics/balance.js';
 import { trafficStep } from './traffic.js';
 import { recoverSupercar, syncDriver } from './driving.js';
 import { changingSeat, stepFoot } from './walking.js';
@@ -163,6 +164,9 @@ function advance(dt) {
       steer *= build.agility;
     }
     let shiftTarget = airborne ? 0.62 * race.p.airPitch : race.p.lifting ? 1 : 0;
+    // Tuck forward under power and brace back under the brakes.
+    if (riderBalances() && !airborne && !race.p.lifting)
+      shiftTarget = 0.4 * race.p.brakePressure - 0.35 * race.p.throttle;
     race.p.weightShift = lerp(
       race.p.weightShift || 0,
       shiftTarget,
@@ -205,6 +209,8 @@ function advance(dt) {
       0,
       1
     );
+    if (riderBalances() && drive > 0)
+      drive = Math.min(drive, (race.p.handThrottle ?? Infinity) * (race.boosting ? 1.3 : 1));
     let omega = race.p.frontOmega + race.p.rearOmega;
     tireDrive(
       race.p,
@@ -225,7 +231,8 @@ function advance(dt) {
     race.p.rotorKick = race.p.grounded
       ? 0
       : clamp(((race.p.frontOmega + race.p.rearOmega - omega) * WHEEL_INERTIA) / 134, -0.027, 0.027);
-    ride(dt, steer * combatControl(race.p, steer), traction, brake);
+    // The new rider model weakens the arms itself when a hand is off the bars.
+    ride(dt, riderBalances() ? steer : steer * combatControl(race.p, steer), traction, brake);
     if (!race.wreck && !(race.park && wallContact(race.p, dt, eject)))
       dynamics(race.p, dt, oldD, oldSpeed, true);
     if (!track.course?.openGround && !race.wreck && Math.abs(race.p.x) > 165) returnToRoad();
@@ -426,7 +433,12 @@ export function followLane(r, lane, target, dt) {
   const desired = courseHeading + Math.atan2(lateral, Math.max(9, r.speed));
   const angle = Math.atan2(Math.sin(desired - r.heading), Math.cos(desired - r.heading));
   const control = combatControl(r, angle);
-  const command = r.grounded ? clamp((angle * 4.2 - 0.19 * r.spinRate) * control, -1, 1) : 0;
+  const balancing = riderBalances();
+  const command = !r.grounded
+    ? 0
+    : balancing
+      ? pilot(r, lane)
+      : clamp((angle * 4.2 - 0.19 * r.spinRate) * control, -1, 1);
   if (track.course?.city && race.mode !== 'demo') target = City.safePace(r, target);
   const aiDrive = clamp(
     (target - r.speed) * 1.1 + 0.72 + 0.00205 * r.speed * r.speed + grade(r.d) * 9.81,
@@ -435,7 +447,7 @@ export function followLane(r, lane, target, dt) {
   );
   const aiBrake = clamp((r.speed - target - 0.5) * 0.22, 0, 0.95);
   const grip = Math.abs(r.x) > 5.9 ? 0.68 : 1;
-  tireDrive(r, dt, aiDrive, aiBrake, r.grounded ? grip : 0.08, 0.62 + 0.00205 * r.speed * r.speed);
+  tireDrive(r, dt, balancing ? rivalThrottle(r, aiDrive) : aiDrive, aiBrake, r.grounded ? grip : 0.08, 0.62 + 0.00205 * r.speed * r.speed);
   steerBike(r, dt, command, grip, aiBrake > 0.05, false);
   r.lastVx = r.vx;
 }
