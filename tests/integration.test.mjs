@@ -186,6 +186,12 @@ test('touch displays leave the race actions and the throttle accessible', async 
     ]) {
       await page.setViewportSize({ width, height });
       await checkTouchLayout(hud);
+      // Phones have different system fonts. Leave room for a wide one.
+      const wide = await page.addStyleTag({
+        content: '.actions button { font-family: "DejaVu Sans", Verdana !important }',
+      });
+      await checkTouchLayout(hud);
+      await wide.evaluate((style) => style.remove());
     }
   }
   const target = await page.locator('#testSpawns [data-spawn="2"]').boundingBox();

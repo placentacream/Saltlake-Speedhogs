@@ -1296,3 +1296,13 @@ body.award-open #aimMark {
     padding-inline: 6px;
   }
 }
+/* Keep every race button on one row above the test panels, even where the
+   phone's own font is wide. */
+@media (pointer: coarse) and (max-width: 620px) and (orientation: landscape) {
+  .actions button,
+  .actions #editRace,
+  .actions .throwable {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}
