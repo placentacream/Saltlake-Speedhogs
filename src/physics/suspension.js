@@ -22,6 +22,7 @@ import { noticeText } from '../ui/hud.js';
 import { hit } from '../race/combat.js';
 import { emitParticles } from '../render/particles.js';
 import { gradient } from './contact.js';
+import { airFlip, coolTyres, slides } from './slide.js';
 import { thump } from '../race/sound.js';
 
 const BIKE_MASS = 245,
@@ -542,13 +543,12 @@ function sprungBike(r, dt) {
   r.patchR = b.instant ?? r.rearLoad;
   if (
     !r.wallAir &&
-    !r.grounded &&
-    r.flipActive &&
+    ((!r.grounded && r.flipActive) || (slides() && r === race.p && !r.wallContact)) &&
     r.body &&
     Math.cos(r.pitch - Math.atan(gradient(r))) < 0.45
   ) {
     let head = r.body.doll.points[2].pos;
-    if (load > 0 || head[1] <= contactHeight(head[0], -head[2]) + 0.21) {
+    if ((load > 0 && !r.grounded) || head[1] <= contactHeight(head[0], -head[2]) + 0.21) {
       r.contactSpeed = r.speed;
       eject(r, Math.sign(r.side) || 1, Math.max(8, Math.abs(r.vy)));
       r.contactSpeed = null;
@@ -630,7 +630,11 @@ function sprungBike(r, dt) {
   }
   // Continuous rider torque and contact reaction on the same angular state.
   const command = r.grounded ? 0 : r.airPitch || 0;
-  torque += 134 * (free * command * 34 - (0.45 + free * 4.8) * r.pitchRate);
+  torque +=
+    134 *
+    (slides() && r === race.p && !r.wallAir && !r.wallContact
+      ? free * airFlip(r, dt, command, angle) - 0.45 * contact * r.pitchRate
+      : free * command * 34 - (0.45 + free * 4.8) * r.pitchRate);
   r.pitchRate += (torque / 134) * dt + (r.rotorKick || 0) * free;
   let next = r.pitch + r.pitchRate * dt;
   r.pitch = Math.atan2(Math.sin(next), Math.cos(next));
@@ -752,6 +756,7 @@ function dynamics(r, dt, oldD, oldSpeed, player = false) {
 }
 
 function resetHeading() {
+  coolTyres(race.p);
   race.p.tyreSound = 0;
   race.p.relaxF = race.p.relaxR = race.p.forkRate = 0;
   race.p.lastRailContact = -Infinity;

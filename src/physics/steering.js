@@ -9,6 +9,7 @@ import { equipNumber } from '../race/controller.js';
 import { changingSeat } from '../race/walking.js';
 import { noticeText } from '../ui/hud.js';
 import { BIKE_MASS, WHEELBASE } from './suspension.js';
+import { airLean, airSpin, coolTyres, heldSlide, slides, spinDrag, treadGrip, warmTread } from './slide.js';
 
 function switchHandling() {
   race.leanMode = !race.leanMode;
@@ -32,17 +33,19 @@ function spill(r, side, force) {
 }
 const physicsAB = $('physicsAB'),
   physicsRide = $('physicsRide');
+// Slide is the default here. The v0.3.243 handling (1) is only used by the tests.
+const HANDLINGS = ['A · Original', '', 'C · Carve', 'S · Slide'];
 function togglePhysicsAB() {
   if (race.p) {
     race.p.tyreSound = 0;
     race.p.rearFlex = undefined;
   }
   for (const r of [race.p, ...(race.rivals || [])]) if (r) r.relaxF = r.relaxR = r.forkRate = 0;
-  // Carve is the default. The v0.3.243 handling (1) is only used by the tests.
-  race.physicsVariant = race.physicsVariant === 2 ? 0 : 2;
+  for (const r of [race.p, ...(race.rivals || [])]) if (r) coolTyres(r);
+  race.physicsVariant = { 3: 2, 2: 0 }[race.physicsVariant] ?? 3;
   race.legacyPhysics = race.physicsVariant === 0;
-  physicsAB.textContent = race.legacyPhysics ? 'Physics A · Original' : 'Physics C · Carve';
-  physicsRide.textContent = race.legacyPhysics ? 'PHYSICS A' : 'PHYSICS C';
+  physicsAB.textContent = 'Physics ' + HANDLINGS[race.physicsVariant];
+  physicsRide.textContent = 'PHYSICS ' + HANDLINGS[race.physicsVariant][0];
   physicsRide.setAttribute('aria-label', physicsRide.textContent + ' — switch physics');
 }
 physicsAB.addEventListener('click', togglePhysicsAB);
@@ -170,7 +173,7 @@ function legacy_steerBike(p, dt, input, grip, brake, player) {
     let align = Math.atan2(u, Math.max(0.1, v));
     let authority =
       catchWeight * clamp(tracking / 0.55, 0, 1) * clamp((p.frontLoad + p.rearLoad) / 2403, 0, 1);
-    w += dt * authority * clamp(15 * align - 4 * w, -9 * grip, 9 * grip);
+    w += dt * authority * clamp((loosens ? 10 : 15) * align - (loosens ? 8 : 4) * w, -9 * grip, 9 * grip);
     // Tyre force below the combined centre of mass produces a roll impulse.
     let kick = (((F + R) * dt * 0.59) / 0.43) * (0.06 * catchWeight + 0.94 * upset);
     p.leanV += kick;
@@ -357,7 +360,9 @@ function legacy_steerBike(p, dt, input, grip, brake, player) {
 function steerBike(p, dt, input, grip, brake, player) {
   if (race.legacyPhysics && player) return legacy_steerBike(p, dt, input, grip, brake, player);
   // Carve slows the turn-in at speed and lets the rear tyre load up gradually.
-  const carve = player && race.physicsVariant === 2;
+  const carve = player && race.physicsVariant >= 2;
+  const loosens = slides();
+  const flies = loosens && player && !p.wallAir && !p.wallContact;
   p.breakaway = Math.max(0, (p.breakaway || 0) - dt * (p.breakaway > 0.85 ? 0.5 : 1.9));
   p.impactLoad = (p.impactLoad || 0) * Math.exp(-dt * 6);
 
@@ -516,7 +521,7 @@ function steerBike(p, dt, input, grip, brake, player) {
     let align = Math.atan2(u, Math.max(0.1, v));
     let authority =
       catchWeight * clamp(tracking / 0.55, 0, 1) * clamp((p.frontLoad + p.rearLoad) / 2403, 0, 1);
-    w += dt * authority * clamp(15 * align - 4 * w, -9 * grip, 9 * grip);
+    w += dt * authority * clamp((loosens ? 10 : 15) * align - (loosens ? 8 : 4) * w, -9 * grip, 9 * grip);
     // Tyre force below the combined centre of mass produces a roll impulse.
     let kick = (((F + R) * dt * 0.59) / 0.43) * (0.06 * catchWeight + 0.94 * upset);
     p.leanV += kick;
@@ -533,7 +538,10 @@ function steerBike(p, dt, input, grip, brake, player) {
       : 0;
   p.slide = lerp(p.slide || 0, slide, 1 - Math.exp(-dt * (slide > p.slide ? 9 : 12)));
   // Feed rear slip in over several frames. Countersteering unloads the skid.
-  const drift = p.grounded ? Math.max(p.breakaway, catchWeight ? 0 : p.slide, free) : 0;
+  const greasy = loosens ? warmTread(p, dt, R * ur, motion) : 0;
+  const drift = p.grounded
+    ? Math.max(p.breakaway, catchWeight ? 0 : p.slide, free, heldSlide(greasy, p.bar))
+    : 0;
   F *= 1 - 0.87 * p.breakaway;
   if (!catchWeight) R *= 1 - 0.26 * saturation * driveUse;
   if (player) {
@@ -591,10 +599,12 @@ function steerBike(p, dt, input, grip, brake, player) {
     p.rearFlex = undefined;
     R = coasting;
   }
+  R *= treadGrip(greasy);
   const frontSide = F * lerp(1, Math.cos(p.steer), Math.max(edge, reverseLock));
   let lat = frontSide + R;
   if (p.grounded) {
     w += dt * ((0.83 * frontSide - 0.77 * R) / 0.58 - 0.42 * w * contact * (1 - 0.83 * free * powered));
+    if (loosens) w -= dt * contact * spinDrag(p, w, grip, motion);
     if (race.leanMode && raw) {
       let authority = clamp((p.frontLoad + p.rearLoad) / 2403, 0, 1) * (1 - drift * 0.99) * (1 - catchWeight);
       let yawGoal =
@@ -609,7 +619,8 @@ function steerBike(p, dt, input, grip, brake, player) {
     u += ay * dt;
     v += ax * dt;
   }
-  w += dt * (1 - contact) * clamp(raw * 34 - 5.2 * w, -34, 34);
+  if (flies) w += dt * (1 - contact) * airSpin(p, dt, raw, w);
+  else w += dt * (1 - contact) * clamp(raw * 34 - 5.2 * w, -34, 34);
   if (p.grounded) {
     // Steering damper and rider balance assistance.
     w *= Math.exp(
@@ -692,7 +703,7 @@ function steerBike(p, dt, input, grip, brake, player) {
       (race.leanMode ? supported : 1);
     p.leanV += p.balanceDelta;
   }
-  p.leanV -= dt * (1 - contact) * 2 * p.leanV;
+  p.leanV += dt * (1 - contact) * (flies ? airLean(p) : -2 * p.leanV);
   let tilt = p.lean + p.leanV * dt;
   // When the low side of the frame reaches the road, the tyres can no
   // longer support the bike alone. Hand off to the free rigid body solver.

@@ -1,6 +1,6 @@
 {
   "name": "saltlake-speedhogs",
-  "version": "0.3.291",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {

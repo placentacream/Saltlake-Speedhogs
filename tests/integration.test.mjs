@@ -103,10 +103,12 @@ test('test spawns, debug instruments, weapon keys, both physics options, gamepad
   assert.deepEqual(await counts(), [0, 0]);
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('physicsAB').click());
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
+  await page.evaluate(() => document.getElementById('physicsAB').click());
   assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), true);
   assert.equal(await page.locator('#physicsAB').textContent(), 'Physics A · Original');
   await page.evaluate(() => document.getElementById('physicsRide').click());
-  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics S · Slide');
   await page.evaluate(() => document.getElementById('toTitle').click());
   assert.equal(await page.locator('#testSpawns').isVisible(), false);
   await page.evaluate(() => menuTest.launch('pad'));
@@ -126,12 +128,12 @@ test('test spawns, debug instruments, weapon keys, both physics options, gamepad
     return [
       race.p.speed,
       track.course.name,
-      race.legacyPhysics,
+      race.physicsVariant,
       document.getElementById('game').getContext('webgl').getError(),
     ];
   });
   assert.ok(pad[0] > 3);
-  assert.deepEqual(pad.slice(1), ['Drift Pad', true, 0]);
+  assert.deepEqual(pad.slice(1), ['Drift Pad', 2, 0]);
   assertClean();
 });
 
