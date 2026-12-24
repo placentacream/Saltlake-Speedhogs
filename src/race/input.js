@@ -1,3 +1,4 @@
+import { tossGrenade } from './throwables.js';
 import { $, canvas } from '../render/context.js';
 import { controller, graphics, race, track } from '../state.js';
 import { keys, togglePause } from './session.js';
@@ -10,8 +11,7 @@ import { cancelStrike, changingSeat, syncWalkCamera, toggleBike, toggleWalkCamer
 import { bunnyPoop, bunnySelected } from './simulation.js';
 import { playerHeadlights } from '../render/sky.js';
 import { fireGun } from './weapons.js';
-import { equipNumber, keyboardHeld, padHeld } from './controller.js';
-import { tossGrenade } from './grenades.js';
+import { keyboardHeld, padHeld, equipNumber } from './controller.js';
 import { editorKeys, openEditor } from '../editor/studio.js';
 
 const availableShadow = graphics.shadow;
@@ -80,7 +80,7 @@ function keyDown(k) {
     }
     if (race.foot && (k === 'm' || k === 'g')) cancelStrike();
     if (k === 'n' && race.mode === 'race' && !race.wreck && race.p.nitro > 0) race.boosting = true;
-    if (k === 'm' || k === 'g') race.p.grenade = false;
+    if (k === 'm' || k === 'g') race.p.grenade = race.p.dynamite = false;
     if (k === 'g') {
       race.p.gun = !race.p.gun;
       syncPistol();
@@ -112,6 +112,16 @@ $('resetRoad').addEventListener('click', (e) => {
   returnToRoad();
   e.currentTarget.blur();
 });
+for (const [slot, id] of [
+  [4, 'grenadeBtn'],
+  [5, 'dynamiteBtn'],
+]) {
+  $(id).onclick = (e) => {
+    e.stopPropagation();
+    if (race.mode === 'race' && !race.driven && !race.foot?.fall && !changingSeat()) equipNumber(slot);
+    e.currentTarget.blur();
+  };
+}
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 // A second finger can fire while the first holds Gas. Suppress the synthetic mouse shot.
 canvas.addEventListener('pointerdown', (e) => {
@@ -143,29 +153,25 @@ window.addEventListener('keydown', (e) => {
     if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
     return;
   }
-  if (k === 'q' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    tossGrenade();
-    return;
-  }
   if (k === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     toggleWalkCamera();
     return;
   }
-  // 1 to 5 choose a weapon. Physics Test also spawns vehicles with 6 to 0.
-  const digit = /^(Digit|Numpad)[0-9]$/.test(e.code) ? e.code.slice(-1) : k;
+  // 1 to 6 choose a weapon. Physics Test also spawns vehicles with Shift+6 and 7 to 0.
   if (
-    /^[0-9]$/.test(digit) &&
     !e.ctrlKey &&
     !e.metaKey &&
     !e.altKey &&
     !e.target?.isContentEditable &&
     !e.target?.matches?.('input,select,textarea')
   ) {
+    if (k === 'q' && !e.repeat) return tossGrenade();
+    const digit = /^(Digit|Numpad)[0-9]$/.test(e.code) ? e.code.slice(-1) : k;
     const slot = Number(digit) || 10;
-    if (slot <= 5 || track.course?.physicsTest) {
+    if (/^[0-9]$/.test(digit) && (slot <= 6 || track.course?.physicsTest)) {
       e.preventDefault();
       if (e.repeat) return;
-      if (slot > 5) testSpawn(slot - 5);
+      if (slot > 6 || (slot === 6 && e.shiftKey && track.course?.physicsTest)) testSpawn(slot - 5);
       else if (!race.driven && !race.foot?.fall && !race.finishRun && !changingSeat()) equipNumber(slot - 1);
       return;
     }
@@ -185,13 +191,14 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'o' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.aoOn = !graphics.aoOn;
-    document.getElementById('gameVersion').textContent = 'v0.3.289 · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
+    document.getElementById('gameVersion').textContent =
+      'v' + __VERSION__ + ' · AO ' + (graphics.aoOn ? 'ON' : 'OFF');
     return;
   }
   if (k === 'v' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     graphics.shadow = graphics.shadow ? null : availableShadow;
     document.getElementById('gameVersion').textContent =
-      'v0.3.289 · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
+      'v' + __VERSION__ + ' · SHADOWS ' + (graphics.shadow ? 'ON' : 'OFF');
     return;
   }
   if (k === 'f' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return;
@@ -219,6 +226,8 @@ const touchPad = document.querySelector('.touch');
 const pistolButton = touchPad.querySelector('[data-k="g"]');
 function syncPistol() {
   controller.triggerArmed = false;
+  $('grenadeBtn').setAttribute('aria-pressed', String(!!race.p.grenade && !race.p.dynamite));
+  $('dynamiteBtn').setAttribute('aria-pressed', String(!!race.p.dynamite));
   if ((race.p.gun || race.p.grenade) && race.foot) race.foot.frontView = false;
   syncWalkCamera();
   pistolButton.setAttribute('aria-pressed', String(!!race.p.gun));

@@ -1,0 +1,23 @@
+name: Release
+
+# Every game that goes live gets a GitHub release to go back to.
+# See .github/RELEASING.md.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Save the previous game and this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .github/release.sh "$BEFORE" "$GITHUB_SHA"

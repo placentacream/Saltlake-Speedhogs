@@ -15,7 +15,7 @@
     <canvas id="game" tabindex="-1"></canvas>
     <div
       id="gameVersion"
-      aria-label="Game version 0.3.289"
+      aria-label="Game version __VERSION__"
       style="
         position: fixed;
         bottom: 3px;
@@ -30,7 +30,7 @@
         text-shadow: 0 1px 3px #000;
       "
     >
-      v0.3.289
+      v__VERSION__
     </div>
     <div
       id="grindTimer"
@@ -119,7 +119,7 @@
       </div>
     </div>
     <div id="testSpawns" role="group" aria-label="Test vehicles" hidden>
-      <button data-spawn="1"><span class="shortcut">6 · </span>Moving rider</button>
+      <button data-spawn="1"><span class="shortcut">Shift+6 · </span>Moving rider</button>
       <button data-spawn="2"><span class="shortcut">7 · </span>Moving car</button>
       <button data-spawn="3"><span class="shortcut">8 · </span>Parked car</button>
       <button data-spawn="4"><span class="shortcut">9 · </span>Stopped rider</button>
@@ -130,9 +130,23 @@
         DEBUG ON
       </button>
 
-      <button id="grenadeBtn" title="Equip grenades · Left click to throw · Q quick throw">
-        GRENADE<span class="shortcut"> [5]</span></button
-      ><button id="editRace">EDIT<span class="shortcut"> [E]</span></button
+      <button
+        class="throwable"
+        id="grenadeBtn"
+        aria-pressed="false"
+        title="Equip grenade · Click or Q to throw"
+      >
+        GRENADE<span class="shortcut"> [5]</span>
+      </button>
+      <button
+        class="throwable"
+        id="dynamiteBtn"
+        aria-pressed="false"
+        title="Equip dynamite · Throw again into a crater to dig deeper"
+      >
+        DYNAMITE<span class="shortcut"> [6]</span>
+      </button>
+      <button id="editRace">EDIT<span class="shortcut"> [E]</span></button
       ><button id="handling" title="Switch steering (H)">LEAN</button
       ><button id="physicsRide" title="Switch Physics A/C" aria-label="Switch Physics A/C">PHYSICS C</button
       ><button id="resetRoad" title="Return to the road (+3 seconds)">
@@ -267,7 +281,7 @@
         <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
         <span><kbd>Enter</kbd> Select</span>
       </div>
-      <div class="edition" aria-label="Version 0.3.289"><i></i> V0.3.289</div>
+      <div class="edition" aria-label="Version __VERSION__"><i></i> V__VERSION__</div>
       <div id="subscreen" hidden>
         <section id="garage" class="sheet" aria-labelledby="garageTitle" hidden>
           <h2 id="garageTitle">Your <em>garage</em></h2>

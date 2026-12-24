@@ -32,7 +32,18 @@ jobs:
             exit 1
           fi
 
-      # The version comes from the lockfile, so motion is compared on one browser.
+      # Each release can be put back live, so a version number names one game.
+      - name: A changed game has a new version
+        if: github.event_name == 'pull_request'
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if git fetch -q --depth 1 origin "refs/tags/$tag:refs/tags/$tag" 2>/dev/null &&
+            ! git diff --quiet "$tag" -- index.html; then
+            echo "::error file=package.json::$tag is already released. Run npm version patch --no-git-tag-version, then npm run build."
+            exit 1
+          fi
+
+      # Chromium's version comes from the lockfile, so motion is compared on one browser.
       - name: Install Chromium
         run: |
           npx playwright-core install --with-deps chromium

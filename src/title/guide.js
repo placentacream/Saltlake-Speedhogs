@@ -42,8 +42,8 @@ const keyboard = {
     ['K or right click', 'Strike right'],
     ['1 / 2', 'Fists / Machete'],
     ['3 / 4', 'Spiked bat / Pistol'],
-    ['5', 'Equip grenades'],
-    ['Left click / Q', 'Throw selected / Quick grenade'],
+    ['5 / 6', 'Grenade / Dynamite'],
+    ['Left click / Q', 'Throw selected explosive'],
     ['M / G', 'Cycle melee / Toggle pistol'],
     ['Aim and click', 'Fire'],
     'Hold a strike and release to charge it. Weapons work on the bike and on foot. Dodge red helicopter targeting marks.',
@@ -80,6 +80,7 @@ const touch = {
   fight: [
     ['L Hit / R Hit', 'Strike left or right'],
     ['Weapon', 'Cycle melee weapon'],
+    ['Grenade / Dynamite', 'Select, then tap to throw'],
     ['Pistol', 'Draw or holster'],
     ['Tap target', 'Fire'],
     keyboard.fight.at(-1),

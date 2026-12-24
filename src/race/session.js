@@ -1,5 +1,4 @@
-import { clearCraters } from '../physics/craters.js';
-import { clearGrenades } from './grenades.js';
+import { clearBlasts } from './throwables.js';
 import { selectedBike } from '../garage/builds.js';
 import { syncMusic, gameMusic } from '../music/player.js';
 import { enterPark, leavePark } from '../park/mode.js';
@@ -30,8 +29,7 @@ import { resetProps } from '../editor/studio.js';
 const keys = new Set();
 
 function fresh({ demo = false } = {}) {
-  clearCraters();
-  clearGrenades();
+  clearBlasts();
   race.physicsCarry = 0;
   resetResults();
   if (track.course?.emerald) passPrepare();

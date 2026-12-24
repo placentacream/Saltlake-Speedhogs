@@ -1273,3 +1273,26 @@ body.award-open #aimMark {
     top: calc(var(--top) + 185px);
   }
 }
+
+.actions .throwable[aria-pressed='true'] {
+  background: #ffc344;
+  color: #171421;
+  border-color: #fff1b9;
+}
+.actions #dynamiteBtn[aria-pressed='true'] {
+  background: #b52d22;
+  color: white;
+  border-color: #ffba71;
+}
+.driving .throwable {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 650px) {
+  body[data-park] .actions {
+    left: calc(var(--left) + 85px);
+    flex-wrap: wrap;
+  }
+  .actions .throwable {
+    padding-inline: 6px;
+  }
+}

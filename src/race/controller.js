@@ -4,7 +4,7 @@ import { clamp } from '../math.js';
 import { controller, race, telemetry, track } from '../state.js';
 import { noticeText } from '../ui/hud.js';
 import { togglePhysicsAB } from '../physics/steering.js';
-import { tossGrenade } from './grenades.js';
+import { tossGrenade } from './throwables.js';
 import { cancelStrike, changingSeat } from './walking.js';
 import { togglePause } from './session.js';
 import { fireGun, mouseAim, setAim } from './weapons.js';
@@ -100,7 +100,7 @@ function controllerFeedback(gp, dt) {
 
 let wheelOpen = false,
   wheelChoice = 0;
-const wheelNames = ['FISTS', 'MACHETE', 'SPIKED BAT', 'PISTOL', 'GRENADES'];
+const wheelNames = ['FISTS', 'MACHETE', 'SPIKED BAT', 'PISTOL', 'GRENADES', 'DYNAMITE'];
 const weaponWheel = document.createElement('div');
 weaponWheel.style.cssText =
   'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:280px;height:280px;border-radius:50%;background:#111d;border:2px solid #aaa;z-index:10001;pointer-events:none;color:white;font:bold 14px system-ui;text-align:center;box-shadow:0 0 40px #0008';
@@ -118,10 +118,11 @@ wheelHint.style.cssText =
 wheelHint.textContent = 'SELECT WEAPON';
 weaponWheel.append(wheelHint);
 document.body.append(weaponWheel);
-// 0 fists, 1 machete, 2 spiked bat, 3 pistol, 4 grenades.
-function equipNumber(slot) {
+// 0 fists, 1 machete, 2 spiked bat, 3 pistol, 4 grenades, 5 dynamite.
+export function equipNumber(slot) {
   if (race.foot) cancelStrike();
-  race.p.grenade = slot === 4;
+  race.p.dynamite = slot === 5;
+  race.p.grenade = slot === 4 || slot === 5;
   race.p.gun = slot === 3;
   race.p.machete = slot === 1;
   race.p.bat = slot === 2;
@@ -130,11 +131,24 @@ function equipNumber(slot) {
 }
 function updateWeaponWheel(held, x, y, commit = true) {
   if (held && !wheelOpen) {
-    wheelChoice = race.p.grenade ? 4 : race.p.gun ? 3 : race.p.bat ? 2 : race.p.machete ? 1 : 0;
+    wheelChoice = race.p.dynamite
+      ? 5
+      : race.p.grenade
+        ? 4
+        : race.p.gun
+          ? 3
+          : race.p.bat
+            ? 2
+            : race.p.machete
+              ? 1
+              : 0;
     wheelOpen = true;
   }
   if (held) {
-    if (Math.hypot(x, y) > 0.35) wheelChoice = (Math.round(Math.atan2(x, -y) / ((2 * Math.PI) / 5)) + 5) % 5;
+    if (Math.hypot(x, y) > 0.35)
+      wheelChoice =
+        (Math.round(Math.atan2(x, -y) / ((2 * Math.PI) / wheelNames.length)) + wheelNames.length) %
+        wheelNames.length;
     weaponWheel.style.display = 'block';
     wheelLabels.forEach((el, i) => {
       el.style.background = i === wheelChoice ? '#f3b64b' : 'transparent';
@@ -307,4 +321,4 @@ function pollController(dt) {
     }
 }
 
-export { equipNumber, keyboardHeld, padHeld, padIndex, pollController };
+export { keyboardHeld, padHeld, padIndex, pollController };

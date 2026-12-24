@@ -1,4 +1,4 @@
-import { tossGrenade } from './grenades.js';
+import { tossGrenade } from './throwables.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { PI, clamp, cross, dot, lerp, model, norm } from '../math.js';
