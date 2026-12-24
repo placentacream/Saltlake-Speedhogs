@@ -6,7 +6,7 @@ The opening follows four bikes across the salt flats. After the title settles, s
 
 Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
 
-Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button switch between **Carve**, the usual handling, and **Original**. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
+Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button switch between **Balance**, the usual handling, **Carve** and **Original**. In Balance nothing holds the bike up except its rider, who steers and shifts their weight to keep it upright. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
 
 ## Soundtrack
 

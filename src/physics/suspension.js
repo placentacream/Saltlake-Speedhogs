@@ -133,7 +133,9 @@ function tireDrive(r, dt, drive, brake, traction, resistance) {
     let reserve = riderBalances() ? brakeReserve(r, traction) : 1 - 0.35 * Math.abs(r.bar || 0);
     brakeF = Math.min(brakeF, friction * r.frontLoad * WHEEL_RADIUS * reserve);
     let lock =
-      clamp((brake - 0.42) * 1.8, 0, 1) * clamp(Math.abs(r.bar) + Math.abs(r.side || 0) * 0.16, 0, 1);
+      (riderBalances() ? 0 : 1) *
+      clamp((brake - 0.42) * 1.8, 0, 1) *
+      clamp(Math.abs(r.bar) + Math.abs(r.side || 0) * 0.16, 0, 1);
     brakeR = lerp(Math.min(brakeR, friction * r.rearLoad * WHEEL_RADIUS * reserve), brake * 825, lock);
   }
   let jfTotal = 0,
@@ -277,10 +279,7 @@ function leanLift(r) {
 function axle(r, key, arm, preload, x, d, dt) {
   const mass = key === 'prevF' ? 14 : 18,
     K = 235000;
-  let base =
-      r.alt +
-      arm * Math.sin(r.pitch) +
-      (r === race.p ? leanLift(r) : 0),
+  let base = r.alt + arm * Math.sin(r.pitch) + (r === race.p ? leanLift(r) : 0),
     road = contactHeight(x, d, base),
     v = r.vy + arm * Math.cos(r.pitch) * r.pitchRate;
   let w = (r[key + 'Axle'] ??= { y: base - preload / K, v, road, load: preload });

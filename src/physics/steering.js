@@ -9,10 +9,11 @@ import { equipNumber } from '../race/controller.js';
 import { changingSeat } from '../race/walking.js';
 import { noticeText } from '../ui/hud.js';
 import { BIKE_MASS, WHEELBASE } from './suspension.js';
-import { balance, riderBalances } from './balance.js';
+import { balance, relaxRider, riderBalances } from './balance.js';
 
 function switchHandling() {
   race.leanMode = !race.leanMode;
+  settleRiders();
   race.p.prevFAxle = race.p.prevRAxle = null;
   $('handling').textContent = race.leanMode ? 'LEAN' : 'CLASSIC';
   if (race.mode === 'race') noticeText(race.leanMode ? 'LEAN STEERING' : 'CLASSIC STEERING');
@@ -31,19 +32,26 @@ function spill(r, side, force) {
     if (Math.abs(r.d - race.p.d) < 5) noticeText(r.name + ' SPUN OUT');
   }
 }
+// Clear the rider's half-finished movements when the handling changes.
+function settleRiders() {
+  for (const r of [race.p, ...(race.rivals || [])]) if (r) relaxRider(r);
+}
 const physicsAB = $('physicsAB'),
   physicsRide = $('physicsRide');
+// The balancing rider is the default. The v0.3.243 handling (1) is only used by
+// the tests.
+const HANDLINGS = ['A · Original', '', 'C · Carve', 'D · Balance'];
 function togglePhysicsAB() {
   if (race.p) {
     race.p.tyreSound = 0;
     race.p.rearFlex = undefined;
   }
   for (const r of [race.p, ...(race.rivals || [])]) if (r) r.relaxF = r.relaxR = r.forkRate = 0;
-  // Carve is the default. The v0.3.243 handling (1) is only used by the tests.
-  race.physicsVariant = race.physicsVariant === 2 ? 0 : 2;
+  settleRiders();
+  race.physicsVariant = { 3: 2, 2: 0 }[race.physicsVariant] ?? 3;
   race.legacyPhysics = race.physicsVariant === 0;
-  physicsAB.textContent = race.legacyPhysics ? 'Physics A · Original' : 'Physics C · Carve';
-  physicsRide.textContent = race.legacyPhysics ? 'PHYSICS A' : 'PHYSICS C';
+  physicsAB.textContent = 'Physics ' + HANDLINGS[race.physicsVariant];
+  physicsRide.textContent = 'PHYSICS ' + HANDLINGS[race.physicsVariant][0];
   physicsRide.setAttribute('aria-label', physicsRide.textContent + ' — switch physics');
 }
 physicsAB.addEventListener('click', togglePhysicsAB);
@@ -363,7 +371,7 @@ function steerBike(p, dt, input, grip, brake, player) {
   }
   if (race.legacyPhysics && player) return legacy_steerBike(p, dt, input, grip, brake, player);
   // Carve slows the turn-in at speed and lets the rear tyre load up gradually.
-  const carve = player && race.physicsVariant === 2;
+  const carve = player && race.physicsVariant >= 2;
   p.breakaway = Math.max(0, (p.breakaway || 0) - dt * (p.breakaway > 0.85 ? 0.5 : 1.9));
   p.impactLoad = (p.impactLoad || 0) * Math.exp(-dt * 6);
 

@@ -8,7 +8,7 @@
 import { clamp, lerp } from '../math.js';
 import { race, track } from '../state.js';
 import { pathAt } from '../world/path.js';
-import { center, slope } from '../world/terrain.js';
+import { center, grade, slope } from '../world/terrain.js';
 import { tyreTrack } from '../render/tracks.js';
 import { combatControl } from '../race/combat.js';
 import { BIKE_MASS, WHEELBASE } from './bike.js';
@@ -67,7 +67,7 @@ function slipFor(share) {
 }
 
 function relaxRider(p) {
-  p.hang = p.hangV = p.steerV = p.sideF = p.sideR = p.want = p.wantV = p.sag = 0;
+  p.hang = p.hangV = p.steerV = p.sideF = p.sideR = p.want = p.wantV = p.sag = p.oneWheel = 0;
   p.heft = G;
   p.handThrottle = 14;
 }
@@ -75,7 +75,7 @@ function relaxRider(p) {
 // How much of the rider is still attached to the bike.
 function hold(p, raw) {
   // combatControl keeps 0.12 for steering with no hands. Here that is caster.
-  const arms = clamp((combatControl(p, raw) - 0.12) / 0.88, 0, 1) * (1 - 0.8 * (p.breakaway || 0));
+  const arms = clamp((combatControl(p, raw) - 0.12) / 0.88, 0, 1) * (1 - 0.4 * (p.breakaway || 0));
   const seat = p.body?.joints.find((g) => g.index === 0);
   const seated = !seat || (!seat.disabled && !seat.free && p.body.doll.points[0].pin);
   return { arms, body: seated ? 1 - 0.5 * (p.breakaway || 0) : 0.15 };
@@ -115,13 +115,16 @@ export function balance(p, dt, raw, grip, brake, player) {
     before = leanV;
   // At walking pace the bike rolls where the front wheel points. The feet come
   // down a little sooner to steady it.
-  const walk = p.grounded ? smooth((3.4 - motion) / 2) : 0,
+  const walk = p.grounded ? smooth(v < 0 ? (7 - motion) / 3 : (3.4 - motion) / 2) : 0,
     feet = p.grounded ? smooth((6 - motion) / 4) : 0;
 
   // 1. Intent. The keys ask for a corner, not for a lean angle or a yaw rate.
   p.bar += (raw - p.bar) * (1 - Math.exp(-dt * (raw === 0 ? 13 : raw * p.bar < 0 ? 15 : 10)));
   p.heft = lerp(p.heft, clamp(load / BIKE_MASS, 5, 50), 1 - Math.exp(-dt * 6));
-  const corner = p.bar * Math.min(CORNER * grip * p.heft, TIGHT * Math.max(0, v));
+  // On the back wheel there is little to steer with, so ask for less.
+  const lifted = p.grounded && rearLoad > 200 ? 1 - clamp(frontLoad / 250, 0, 1) : 0;
+  p.oneWheel += (lifted - p.oneWheel) * (1 - Math.exp(-dt * (lifted ? 7 : 14)));
+  const corner = p.bar * (1 - 0.75 * p.oneWheel) * Math.min(CORNER * grip * p.heft, TIGHT * Math.max(0, v));
   // Tip in at a rate the suspension can follow. Any faster and the bike falls
   // away from its own tyres.
   const target = -Math.atan2(corner, p.heft);
@@ -135,8 +138,7 @@ export function balance(p, dt, raw, grip, brake, player) {
   p.want += dt * p.wantV;
   // Never ask for a lean far ahead of the one the bike has reached.
   let lineLean = lean - Math.atan((SHARE * hang) / HEIGHT);
-  if (Math.abs(p.want) > Math.abs(lineLean) || Math.abs(target) < Math.abs(p.want) - 0.03)
-    {
+  if (Math.abs(p.want) > Math.abs(lineLean) || Math.abs(target) < Math.abs(p.want) - 0.03) {
     // Too far over, a rider hauls it up as hard as they can.
     const lead = LEAD + Math.max(0, Math.abs(lineLean) - 0.9);
     p.want = clamp(p.want, lineLean - lead, lineLean + lead);
@@ -157,8 +159,8 @@ export function balance(p, dt, raw, grip, brake, player) {
     );
 
   const drag = p.crush?.forkX || 0;
-  const peakF = GRIP * grip * frontLoad * (1 - 0.87 * p.breakaway),
-    peakR = GRIP * grip * rearLoad * (1 - 0.35 * p.breakaway);
+  const peakF = GRIP * grip * frontLoad * (1 - 0.5 * p.breakaway),
+    peakR = GRIP * grip * rearLoad * (1 - 0.8 * p.breakaway);
   // Drive and brakes use up part of the same grip.
   const left = (peak, force) => Math.sqrt(Math.max(0.06 * peak * peak, peak * peak - force * force));
   const capF = left(peakF, p.frontForce || 0),
@@ -177,9 +179,7 @@ export function balance(p, dt, raw, grip, brake, player) {
   for (let i = 0; i < STEPS; i++) {
     const cl = Math.cos(lean),
       sl = Math.sin(lean);
-    const hangA =
-      clamp(170 * (seatTarget - hang) - 24 * hangV, -BODY_ACCEL * body, BODY_ACCEL * body) ||
-      0;
+    const hangA = clamp(170 * (seatTarget - hang) - 24 * hangV, -BODY_ACCEL * body, BODY_ACCEL * body) || 0;
 
     // Tyres. Rolling the bike swings the contact patches out sideways.
     const swing = (HEIGHT * leanV - SHARE * hangV) * cl * (1 - walk);
@@ -209,7 +209,8 @@ export function balance(p, dt, raw, grip, brake, player) {
       0.97 * (peakF + peakR)
     );
     // The rear tyre cannot be steered. Turn the frame until it carries its share.
-    const rearAsk = capR > 1 ? slipFor((total * rearLoad) / Math.max(1, load) / capR) * PEAK + CAMBER * sl : 0;
+    const rearAsk =
+      capR > 1 ? slipFor((total * rearLoad) / Math.max(1, load) / capR) * PEAK + CAMBER * sl : 0;
     const turn =
       (-p.heft * Math.tan(clamp(lineLean, -1.1, 1.1))) / Math.max(7, Math.abs(v)) +
       turnIn * clamp(rearAsk - flowR, -0.12, 0.12);
@@ -234,7 +235,7 @@ export function balance(p, dt, raw, grip, brake, player) {
     // 4. Chassis. Every push on the road also tips the bike.
     const front = F * cs,
       side = front + R;
-    const pushed = lerp(side, BIKE_MASS * v * w, walk);
+    const pushed = lerp(side, BIKE_MASS * Math.max(0, v) * w, walk);
     let tip =
       load * (HEIGHT * sl - SHARE * hang * cl) +
       pushed * (HEIGHT * cl + SHARE * hang * sl) +
@@ -252,7 +253,14 @@ export function balance(p, dt, raw, grip, brake, player) {
     leanV += (h * tip) / (ROLL_INERTIA + RIDER_MASS * (1 - SHARE) * hang * hang);
     // With no weight on the tyres, the rider can still swing the bike under
     // them with hips and knees. In flight that means level for the landing.
-    if (light) leanV += h * light * body * clamp(-60 * (lean - wanted * (1 - flight)) - 13 * leanV, -26, 26);
+    const loose = Math.max(light, p.breakaway);
+    if (loose) leanV += h * loose * body * clamp(-60 * (lean - wanted * (1 - flight)) - 13 * leanV, -26, 26);
+    // On the back wheel they do the same with the footrests, and twist the
+    // bike round to face where it is leaning.
+    if (p.oneWheel > 0.05) {
+      leanV += h * p.oneWheel * body * clamp(-80 * (lean - wanted) - 17 * leanV, -26, 26);
+      w += h * p.oneWheel * body * 26 * (turn - w) * (1 - walk);
+    }
     lean += h * leanV;
     hangV += h * hangA;
     hang += h * hangV;
@@ -270,7 +278,7 @@ export function balance(p, dt, raw, grip, brake, player) {
       if (walk) {
         // Paddle the bike round, no faster than the tyres and feet allow.
         const pivot = player ? 0.88 * p.bar * clamp(1 - Math.abs(v) / 2.6, 0, 1) : 0;
-        const goal = clamp((v * Math.tan(steer)) / WHEELBASE + pivot, -2.45, 2.45);
+        const goal = clamp((Math.abs(v) * Math.tan(steer)) / WHEELBASE + pivot, -2.45, 2.45);
         w += walk * clamp(goal - w, -14 * h, 14 * h);
         const most = h * 0.9 * grip * G * contact;
         u += walk * clamp(REAR * w - u, -most, most);
@@ -301,7 +309,10 @@ export function balance(p, dt, raw, grip, brake, player) {
   const hand =
     (1 - 0.5 * tipping) *
     (steep > 900 ? 0.1 + 0.9 * both : 1) *
-    Math.min(steep > 400 ? (Math.max(0, frontRoom) * WHEELBASE) / DRIVE_ARM / BIKE_MASS : 14, rearRoom / BIKE_MASS);
+    Math.min(
+      steep > 400 ? (Math.max(0, frontRoom) * WHEELBASE) / DRIVE_ARM / BIKE_MASS : 14,
+      rearRoom / BIKE_MASS
+    );
   p.handThrottle += (hand - p.handThrottle) * (1 - Math.exp(-dt * (hand < p.handThrottle ? 14 : 5)));
 
   p.speed = v;
@@ -338,11 +349,7 @@ export function balance(p, dt, raw, grip, brake, player) {
     const scrub = (u - REAR * w) ** 2;
     const squeal =
       p.grounded && rearLoad > 0 ? ((0.74 * scrub) / (scrub + 10)) * clamp(rearLoad / 700, 0, 1) : 0;
-    p.tyreSound = lerp(
-      p.tyreSound || 0,
-      squeal,
-      1 - Math.exp(-dt * (squeal > (p.tyreSound || 0) ? 25 : 14))
-    );
+    p.tyreSound = lerp(p.tyreSound || 0, squeal, 1 - Math.exp(-dt * (squeal > (p.tyreSound || 0) ? 25 : 14)));
     tyreTrack(dt, Math.max(brake && motion > 9 ? 0.36 : 0, p.slide, p.tyreSound));
   }
 
@@ -360,20 +367,36 @@ export function balance(p, dt, raw, grip, brake, player) {
   return 0;
 }
 
+// How sharply the road turns at a distance.
+const bendAt = (d) =>
+  track.path3 ? (pathAt(d + 1).h - pathAt(d - 1).h) * 0.5 : (slope(d + 1) - slope(d - 1)) * 0.5;
 // Sideways acceleration needed to follow the road, a little way ahead.
-function roadBend(r) {
-  const d = r.d + r.speed * 0.45;
-  if (track.path3) return (pathAt(d + 1).h - pathAt(d - 1).h) * 0.5 * r.speed * r.speed;
-  return (slope(d + 1) - slope(d - 1)) * 0.5 * r.speed * r.speed;
+const roadBend = (r) => bendAt(r.d + r.speed * 0.45) * r.speed * r.speed;
+// Slow for a corner that is too tight for the speed, leaving some grip spare.
+export function cornerPace(r, target) {
+  const bend = Math.max(Math.abs(bendAt(r.d + r.speed * 0.4)), Math.abs(bendAt(r.d + r.speed * 1.3)));
+  return Math.min(target, Math.sqrt(8.5 / Math.max(1e-4, bend)));
 }
 // A rival decides how hard to corner to reach a lane, then leans to do it.
 export function pilot(r, lane) {
-  const drift = r.speed * Math.sin(r.heading) + r.side * Math.cos(r.heading) - r.speed * slope(r.d);
+  // Before a crest, aim where the road will be at the end of the jump.
+  const crest = clamp((grade(r.d) - grade(r.d + r.speed * 0.5)) * 5, 0, 1);
+  const ahead = slope(r.d + 0.6 * crest * r.speed);
+  const drift = r.speed * Math.sin(r.heading) + r.side * Math.cos(r.heading) - r.speed * ahead;
+  // The bike takes a moment to pick up, so allow for the corner it is still in.
+  const turning = -Math.tan(clamp(r.lean, -1.1, 1.1)) * (r.heft || G) - bendAt(r.d) * r.speed * r.speed;
   const off = lane - r.x;
-  const pull = clamp(1.5 * off, -5, 5) - 2.3 * drift + roadBend(r);
+  const pull = clamp(1.5 * off, -5, 5) - 2.3 * (drift + 0.3 * clamp(turning, -10, 10)) + roadBend(r);
   return clamp(pull / Math.min(CORNER * (r.heft || G), TIGHT * Math.max(1, r.speed)), -1, 1);
 }
 // Rivals feel for wheelspin instead of standing on the throttle.
+// The rider's own hand: limited by grip and by a rear wheel starting to spin.
+export function playerThrottle(p, drive, boost) {
+  const spin = clamp(1.45 - 0.13 * Math.max(0, p.tireSlip || 0), 0.3, 1);
+  return Math.min(drive, (p.handThrottle ?? 14) * (boost ? 1.3 : 1)) * spin;
+}
+// A wheelie needs the engine. Without the gas held, the rider blips it.
+export const wheelieThrottle = (drive, nose) => Math.max(drive, 12 * clamp((0.36 - nose) * 5, 0, 1));
 export function rivalThrottle(r, drive) {
   if (!r.handThrottle) return drive;
   return Math.min(drive, r.handThrottle) * clamp(1.3 - 0.6 * Math.max(0, r.tireSlip || 0), 0.1, 1);
@@ -410,7 +433,7 @@ export function pitchBike(r, front, rear, load, angle, cp, dt) {
   const pull = (shift - (r.lastShift ?? shift)) / dt;
   r.lastShift = shift;
   torque += contact * body * clamp(pull * 210, -900, 1500);
-  if (r.lifting) torque += contact * body * clamp(2600 * (0.42 - angle) - 700 * r.pitchRate, -2600, 1100);
+  if (r.lifting) torque += contact * body * clamp(2600 * (0.42 - angle) - 700 * r.pitchRate, -2600, 1700);
   torque -= contact * body * 420 * r.pitchRate;
   if (angle > 0.6)
     torque -= contact * body * Math.min(3500, 7000 * (angle - 0.6) + 700 * Math.max(0, r.pitchRate));

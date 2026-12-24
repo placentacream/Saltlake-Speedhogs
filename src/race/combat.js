@@ -175,6 +175,7 @@ function mounted(r, dt) {
     wind =
       r === race.p && !sw && race.p.chargeSide ? clamp((race.elapsed - race.p.chargeStart) / 0.65, 0, 1) : 0,
     extension = sw ? Math.sin(Math.PI * clamp(t / 0.225, 0, 1)) * (sw.charge ? 1.9 : 1) : -wind * 0.95;
+  const slide = (point, x) => point.forEach((_, i) => (point[i] += x * m[i]));
   let pose = [
     at(0, 1.14 - r.susp, 0.23),
     at(side * (driving ? 0.255 : 0.14) * extension, 1.53 - r.susp, 0.005 + 0.23 * shift),
@@ -196,6 +197,17 @@ function mounted(r, dt) {
       at(k * 0.27, 0.88, -0.045),
       at(k * 0.25, 0.6, 0.36)
     );
+  }
+  // Show where the rider's weight is: hips across the saddle, shoulders further.
+  if (r.hang) {
+    const across = r.hang;
+    [0.7, 1.2, 1.35].forEach((amount, i) => slide(pose[i], amount * across));
+    for (const i of [3, 9]) {
+      slide(pose[i], 1.2 * across);
+      slide(pose[i + 1], 0.6 * across);
+      slide(pose[i + 3], 0.7 * across);
+      slide(pose[i + 4], 0.35 * across);
+    }
   }
   // Open the inside knee around the hip-to-peg axis, preserving both leg lengths.
   let kneeTarget = r.grounded ? clamp(-r.lean * 2.2, -1, 1) * clamp((r.speed - 23) / 14, 0, 1) : 0;

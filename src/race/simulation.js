@@ -25,7 +25,14 @@ import { WHEEL_INERTIA, WHEEL_RADIUS, dynamics, tireDrive } from '../physics/sus
 import { field, gradient } from '../physics/contact.js';
 import { returnToRoad } from './reset.js';
 import { ride, steerBike } from '../physics/steering.js';
-import { pilot, riderBalances, rivalThrottle } from '../physics/balance.js';
+import {
+  cornerPace,
+  pilot,
+  playerThrottle,
+  riderBalances,
+  rivalThrottle,
+  wheelieThrottle,
+} from '../physics/balance.js';
 import { trafficStep } from './traffic.js';
 import { recoverSupercar, syncDriver } from './driving.js';
 import { changingSeat, stepFoot } from './walking.js';
@@ -204,13 +211,13 @@ function advance(dt) {
       drive *= controller.padGas;
     if (build) drive *= build.drive;
     let nose = race.p.pitch - Math.atan(gradient(race.p));
+    if (riderBalances() && race.p.lifting) drive = wheelieThrottle(drive, nose);
     drive *= clamp(
       1 - 2.4 * Math.max(0, nose + 0.18 * race.p.pitchRate - (race.p.lifting ? 0.49 : 0.24)),
       0,
       1
     );
-    if (riderBalances() && drive > 0)
-      drive = Math.min(drive, (race.p.handThrottle ?? Infinity) * (race.boosting ? 1.3 : 1));
+    if (riderBalances() && drive > 0) drive = playerThrottle(race.p, drive, race.boosting);
     let omega = race.p.frontOmega + race.p.rearOmega;
     tireDrive(
       race.p,
@@ -440,6 +447,7 @@ export function followLane(r, lane, target, dt) {
       ? pilot(r, lane)
       : clamp((angle * 4.2 - 0.19 * r.spinRate) * control, -1, 1);
   if (track.course?.city && race.mode !== 'demo') target = City.safePace(r, target);
+  if (balancing) target = cornerPace(r, target);
   const aiDrive = clamp(
     (target - r.speed) * 1.1 + 0.72 + 0.00205 * r.speed * r.speed + grade(r.d) * 9.81,
     0,
@@ -447,7 +455,14 @@ export function followLane(r, lane, target, dt) {
   );
   const aiBrake = clamp((r.speed - target - 0.5) * 0.22, 0, 0.95);
   const grip = Math.abs(r.x) > 5.9 ? 0.68 : 1;
-  tireDrive(r, dt, balancing ? rivalThrottle(r, aiDrive) : aiDrive, aiBrake, r.grounded ? grip : 0.08, 0.62 + 0.00205 * r.speed * r.speed);
+  tireDrive(
+    r,
+    dt,
+    balancing ? rivalThrottle(r, aiDrive) : aiDrive,
+    aiBrake,
+    r.grounded ? grip : 0.08,
+    0.62 + 0.00205 * r.speed * r.speed
+  );
   steerBike(r, dt, command, grip, aiBrake > 0.05, false);
   r.lastVx = r.vx;
 }

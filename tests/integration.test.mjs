@@ -82,7 +82,7 @@ test('the garage saves a rider and keeps the chosen vehicle when leaving the liv
   assertClean();
 });
 
-test('test spawns, debug instruments, weapon keys, both physics options, gamepad and drift pad remain accessible', async (t) => {
+test('test spawns, debug instruments, weapon keys, all physics options, gamepad and drift pad remain accessible', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     width: 720,
@@ -103,10 +103,13 @@ test('test spawns, debug instruments, weapon keys, both physics options, gamepad
   assert.deepEqual(await counts(), [0, 0]);
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('physicsAB').click());
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
+  await page.evaluate(() => document.getElementById('physicsAB').click());
   assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), true);
   assert.equal(await page.locator('#physicsAB').textContent(), 'Physics A · Original');
   await page.evaluate(() => document.getElementById('physicsRide').click());
-  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics D · Balance');
+  assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), false);
   await page.evaluate(() => document.getElementById('toTitle').click());
   assert.equal(await page.locator('#testSpawns').isVisible(), false);
   await page.evaluate(() => menuTest.launch('pad'));

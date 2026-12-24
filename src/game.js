@@ -28,7 +28,7 @@ import { aimMark } from './race/weapons.js';
 import { demoTest } from './title/director.js';
 
 import { pathPoint } from './world/path.js';
-import { pilot } from './physics/balance.js';
+import { balance, pilot } from './physics/balance.js';
 import { $ } from './render/context.js';
 export { pollController };
 export { playDemo } from './title/director.js';
@@ -79,6 +79,7 @@ if (__TEST__)
     dynamics,
     center,
     controller,
+    balance,
     pilot,
     haulers,
     pollController,
