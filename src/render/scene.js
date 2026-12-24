@@ -1,6 +1,7 @@
 import { blastSites, cutScene, drawBlastSites } from '../race/throwables.js';
 import { drawPark } from '../park/world.js';
 import { parkCamera } from '../park/camera.js';
+import { riderBalances } from '../physics/balance.js';
 import { contactHeight, flipPivot } from '../physics/suspension.js';
 import { City } from '../world/city.js';
 import {
@@ -48,8 +49,8 @@ import {
 } from '../race/weapons.js';
 import { drawFires, puff } from '../race/explosions.js';
 
-function followTurn(r, heading, dt, slow) {
-  const lag = 0.16,
+function followTurn(r, heading, dt, slow, quick) {
+  const lag = quick ? 0.05 : 0.16,
     wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const trail = (r.chase ??= { time: 0, samples: [{ time: 0, yaw: r.camera }] });
   if (!(dt > 0)) return;
@@ -61,7 +62,7 @@ function followTurn(r, heading, dt, slow) {
   const [a, b] = samples;
   const target = a.yaw + wrap(b.yaw - a.yaw) * clamp((cutoff - a.time) / (b.time - a.time), 0, 1);
   const gap = wrap(target - r.camera);
-  const rate = lerp(5.2, 3.8, slow) + Math.min(3, Math.abs(gap) * 2);
+  const rate = lerp(quick ? 9 : 5.2, 3.8, slow) + Math.min(3, Math.abs(gap) * 2);
   const catchup = clamp((Math.abs(gap) - 1.15) / 0.85, 0, 1);
   const response = rate * lerp(0.72 - 0.56 * slow, 1, catchup);
   const step = gap * (1 - Math.exp(-response * dt));
@@ -337,7 +338,15 @@ export function raceCamera(dt) {
     slowTarget,
     1 - Math.exp(-dt * 4)
   ));
-  if (!race.wreck && !race.foot) followTurn(race.p, viewHeading, dt, slowView);
+  const quick = riderBalances();
+  // A leaning bike is about to turn. Look into the corner as it tips over, so
+  // the view answers the bars before the tyres have brought the bike round.
+  if (quick && race.p.grounded && !race.driven && !race.foot && !race.wreck)
+    viewHeading +=
+      0.3 *
+      clamp((-9.81 * Math.tan(clamp(race.p.lean, -1, 1))) / Math.max(12, travelSpeed), -0.9, 0.9) *
+      (1 - slowView);
+  if (!race.wreck && !race.foot) followTurn(race.p, viewHeading, dt, slowView, quick);
   let dir = Math.sin(race.p.camera),
     forward = Math.cos(race.p.camera),
     x = center(d) + race.p.x;

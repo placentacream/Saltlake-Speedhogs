@@ -171,9 +171,12 @@ function advance(dt) {
       steer *= build.agility;
     }
     let shiftTarget = airborne ? 0.62 * race.p.airPitch : race.p.lifting ? 1 : 0;
-    // Tuck forward under power and brace back under the brakes.
-    if (riderBalances() && !airborne && !race.p.lifting)
-      shiftTarget = 0.4 * race.p.brakePressure - 0.35 * race.p.throttle;
+    // Crouch under power and brace back under the brakes. Turning, get right over
+    // the front wheel, so it keeps its grip while the bike accelerates.
+    if (riderBalances() && !airborne && !race.p.lifting) {
+      const turning = clamp(Math.abs(race.p.bar || 0) + 1.5 * Math.abs(race.p.lean), 0, 1);
+      shiftTarget = 0.4 * race.p.brakePressure - (0.35 + 0.65 * turning) * race.p.throttle;
+    }
     race.p.weightShift = lerp(
       race.p.weightShift || 0,
       shiftTarget,

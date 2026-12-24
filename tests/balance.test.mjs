@@ -155,3 +155,66 @@ test('rivals ride the hills and forest with the same physics', async (t) => {
   }
   assertClean();
 });
+
+test('the bike answers the bars quickly and keeps pulling through a string of turns', async (t) => {
+  const { page, assertClean } = await riding(t);
+  const ride = await page.evaluate(async () => {
+    const { race, raceCamera, controller } = playtest;
+    let p = await roll(30);
+    key('Shift');
+    steps(12);
+    const x = p.worldX,
+      view = p.camera;
+    const out = {};
+    const leaned = (sign) => {
+      let n = 0;
+      while (p.lean * sign < 0.52 && n < 240) {
+        steps(1);
+        n++;
+      }
+      return n / 120;
+    };
+    controller.padSteer = 1;
+    let moved = 0;
+    steps(120, (p, i) => {
+      if (i % 2) raceCamera(1 / 60);
+      if (!out.lean && p.lean < -0.52) out.lean = (i + 1) / 120;
+      moved = p.worldX - x;
+    });
+    Object.assign(out, { moved, turned: p.heading, looked: p.camera - view });
+    controller.padSteer = -1;
+    out.flip = leaned(1);
+    controller.padSteer = 0;
+    // Full left and right for five seconds, with the gas held.
+    p = await roll(14);
+    key('Shift');
+    for (let i = 0; i < 14; i++) {
+      controller.padSteer = [1, 0, -1, 0][i % 4];
+      steps(42);
+    }
+    controller.padSteer = 0;
+    return { ...out, gained: Math.hypot(p.speed, p.side) - 14, wreck: !!race.wreck };
+  });
+  const at = JSON.stringify(ride);
+  assert.equal(ride.wreck, false, at);
+  assert.ok(ride.lean < 0.36, 'tips in ' + at);
+  assert.ok(ride.flip < 0.7, 'changes direction ' + at);
+  assert.ok(ride.moved > 2.5, 'moves over ' + at);
+  assert.ok(ride.looked > 0.7 * ride.turned, 'camera follows ' + at);
+  assert.ok(ride.gained > 13, 'accelerates ' + at);
+  assertClean();
+});
+
+test('a slow screen keeps the race at full speed', async (t) => {
+  const { page, assertClean } = await riding(t);
+  const elapsed = await page.evaluate(async () => {
+    await roll(20);
+    let now = playtest.race.lastTime + 45;
+    stepFrame(now);
+    const from = playtest.race.elapsed;
+    for (let i = 0; i < 20; i++) stepFrame((now += 45));
+    return playtest.race.elapsed - from;
+  });
+  assert.ok(Math.abs(elapsed - 0.9) < 0.03, String(elapsed));
+  assertClean();
+});
