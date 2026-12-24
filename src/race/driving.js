@@ -283,7 +283,7 @@ function clearLane(distance) {
 }
 function recoverSupercar(distance, penalty = 3) {
   if (race.finishRun) return;
-  const park = race.park && parkSpawn(race, track.course.heightAt, loose.debris);
+  const park = race.park && parkSpawn(race, contactHeight, loose.debris);
   const { x, d } = park || clearLane(distance);
   if (race.driven) {
     race.driven.disabled = true;

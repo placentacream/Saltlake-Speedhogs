@@ -1,10 +1,11 @@
+import { contactHeight } from '../physics/suspension.js';
 import { clamp, lerp } from '../math.js';
-import { parkHeight, bankSlope, moonshot } from './layout.js';
+import { bankSlope, moonshot } from './layout.js';
 
 // The park camera follows the engine's travel heading and stays above the ramp.
 export function parkCamera(p, s, dt, car = false) {
   s.camera = p.camera;
-  const air = Math.max(0, p.alt - parkHeight(p.x, p.d));
+  const air = Math.max(0, p.alt - contactHeight(p.x, p.d));
   const weight = clamp(air / 52, 0, 1);
   const high = weight * weight * (3 - 2 * weight);
   const targetSide = high * (1 - clamp(Math.abs(p.vy) / 34, 0, 1) ** 2);
@@ -36,7 +37,7 @@ export function parkCamera(p, s, dt, car = false) {
   // Keep the entire camera arm above banks, even when leaving a halfpipe.
   for (let i = 1; i <= 6; i++) {
     const u = i / 6;
-    const y = parkHeight(lerp(x, ex, u), lerp(d, ed, u)) + 0.34 + u * 0.48;
+    const y = contactHeight(lerp(x, ex, u), lerp(d, ed, u)) + 0.34 + u * 0.48;
     ey = Math.max(ey, anchor + (y - anchor) / u);
   }
   const portrait = innerHeight > innerWidth;

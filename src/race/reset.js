@@ -1,3 +1,4 @@
+import { remountDistance } from './throwables.js';
 import { clamp } from '../math.js';
 import { graphics, race, track } from '../state.js';
 import { hill, roadPitch } from '../world/terrain.js';
@@ -60,7 +61,7 @@ function returnToRoad() {
     attackTimer: 0,
   });
   race.p.x = 0;
-  race.p.d = clamp(race.p.d, 0, track.length - 5);
+  race.p.d = remountDistance(clamp(race.p.d, 0, track.length - 5), 0);
   race.p.speed =
     race.p.frontOmega =
     race.p.rearOmega =

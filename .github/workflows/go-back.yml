@@ -1,0 +1,31 @@
+name: Go back to a release
+
+# Actions > Go back to a release > Run workflow. See .github/RELEASING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: The release to put live again, such as v0.3.290
+        required: true
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  go-back:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Put that game and its source back on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          bash .github/go-back.sh "$RELEASE"
+          git push origin HEAD:main
+          # A push made by a workflow doesn't start a Pages build by itself.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

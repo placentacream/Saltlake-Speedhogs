@@ -35,8 +35,8 @@ export async function drive({ id, fields, handling }) {
       if (i === 625) key('s');
       if (i === 694) key('s', false);
     }
-    if (variant === 'grenades') {
-      if (i === 120) key('5');
+    if (variant === 'grenades' || variant === 'dynamite') {
+      if (i === 120) key(variant === 'dynamite' ? '6' : '5');
       if (i % 130 === 0) key('q');
       if (i === 380) key('s');
     }

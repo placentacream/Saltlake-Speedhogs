@@ -1,3 +1,4 @@
+import { grenadeStep } from './throwables.js';
 import { unfold, wallContact, recoverOvershoot } from '../park/perimeter.js';
 import { observeJump } from '../park/mode.js';
 import { City } from '../world/city.js';
@@ -29,7 +30,6 @@ import { recoverSupercar, syncDriver } from './driving.js';
 import { changingSeat, stepFoot } from './walking.js';
 import { updateExplosions } from './explosions.js';
 import { scorch } from './lava.js';
-import { grenadeStep } from './grenades.js';
 import { diag } from '../physics/metrics.js';
 import { keyboardHeld } from './controller.js';
 

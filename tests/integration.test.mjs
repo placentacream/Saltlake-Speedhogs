@@ -96,7 +96,7 @@ test('test spawns, debug instruments, weapon keys, both physics options, gamepad
   assert.equal(await page.locator('#physicsDebug').isVisible(), true);
   await page.keyboard.press('p');
   assert.equal(await page.locator('#physicsDebug').isVisible(), false);
-  for (const key of ['6', '7', '8', '9']) await page.keyboard.press(key);
+  for (const key of ['Shift+6', '7', '8', '9']) await page.keyboard.press(key);
   const counts = () => page.evaluate(() => [playtest.race.traffic.length, playtest.race.rivals.length]);
   assert.deepEqual(await counts(), [2, 2]);
   await page.keyboard.press('0');
@@ -186,6 +186,12 @@ test('touch displays leave the race actions and the throttle accessible', async 
     ]) {
       await page.setViewportSize({ width, height });
       await checkTouchLayout(hud);
+      // Phones have different system fonts. Leave room for a wide one.
+      const wide = await page.addStyleTag({
+        content: '.actions button { font-family: "DejaVu Sans", Verdana !important }',
+      });
+      await checkTouchLayout(hud);
+      await wide.evaluate((style) => style.remove());
     }
   }
   const target = await page.locator('#testSpawns [data-spawn="2"]').boundingBox();

@@ -27,15 +27,15 @@ function matches(actual, expected, where) {
 // These values were recorded from finished games, using their untouched
 // index.html, and must never be generated from the game being tested.
 //   main-243, impacts-243: d6aec84, before v0.3.243 was split into modules.
-//   live-289: b3a0aed, the last index.html patched by hand. It has the Carve
-//   handling, grenades, craters and the current motorcycle.
+//   live-290: 5af7251, the last index.html patched by hand. It has the Carve
+//   handling, grenades, dynamite, craters and the current motorcycle.
 // Each row is a half second at 120 simulation ticks/s.
 const old = await fixture('main-243.json');
 const oldImpacts = await fixture('impacts-243.json');
-const live = await fixture('live-289.json');
+const live = await fixture('live-290.json');
 
 // v0.3.288 raised the handlebars and rebuilt the bodywork. These old runs
-// touch another bike, so they only match until then. live-289 has them whole.
+// touch another bike, so they only match until then. live-290 has them whole.
 const contact = {
   'city-bike-human': 3,
   'emerald-bike-bunny': 3,
@@ -59,7 +59,7 @@ test('stock race, test pad, riding, driving and walking match main v0.3.243', as
   }
 });
 
-test('Carve handling, contact between bikes, grenades and craters match v0.3.289', async (t) => {
+test('Carve handling, contact between bikes, grenades, dynamite and craters match v0.3.290', async (t) => {
   const { page, assertClean } = await setup(t);
   for (const [id, expected] of Object.entries(live.runs)) {
     const actual = await page.evaluate(drive, { id, fields: live.fields, handling: 2 });
@@ -77,7 +77,7 @@ test('parked car impacts, ejection, vehicle damage and recovery match', async (t
   const { page, assertClean } = await setup(t);
   for (const [version, handling, scenarios] of [
     ['v0.3.243', 1, oldImpacts],
-    ['v0.3.289', 2, live.impacts],
+    ['v0.3.290', 2, live.impacts],
   ])
     for (const [vehicle, { spawn, frames, ejection }] of Object.entries(scenarios)) {
       const trace = await page.evaluate(impact, {

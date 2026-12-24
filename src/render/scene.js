@@ -1,3 +1,4 @@
+import { blastSites, cutScene, drawBlastSites } from '../race/throwables.js';
 import { drawPark } from '../park/world.js';
 import { parkCamera } from '../park/camera.js';
 import { contactHeight, flipPivot } from '../physics/suspension.js';
@@ -17,7 +18,7 @@ import {
   ust,
   uvp,
 } from './context.js';
-import { blastSites, graphics, race, track } from '../state.js';
+import { graphics, race, track } from '../state.js';
 import { I, PI, clamp, lerp, model, mul, norm, ortho, perspective, view } from '../math.js';
 import { ball, clipFor, cube, draw, outside, rod } from './mesh.js';
 import { pathPoint, routeView } from '../world/path.js';
@@ -27,9 +28,7 @@ import { silverbacks } from '../race/passengers.js';
 import { drawLoose, inDebrisRange } from '../physics/wrecks.js';
 import { bike } from './bike.js';
 import { flushParts, instanceExt } from './batching.js';
-import { cutScene, drawBlastSites } from './craters.js';
 import { drawVapor, haze, plume } from './vapor.js';
-import { drawGrenades } from '../race/grenades.js';
 import { car, carHeight } from './car.js';
 import { drawHauler, haulers } from '../race/haulage.js';
 import { renderAwards } from './podium.js';
@@ -176,7 +175,7 @@ function render(dt, shot) {
     }
     updateSight();
   }
-  aimMark.style.borderColor = race.p.grenade ? '#ffb634' : 'white';
+  aimMark.style.borderColor = race.p.dynamite ? '#ff573a' : race.p.grenade ? '#ffb634' : 'white';
   aimMark.style.display = aiming && race.mode === 'race' && !race.wreck && !changingSeat() ? 'block' : 'none';
   if (graphics.shadow) {
     const shadowBegin = performance.now();
@@ -258,7 +257,7 @@ function render(dt, shot) {
   gl.uniform3fv(ue, pathPoint(eye));
   gl.uniform4f(uAO, race.p.x, -race.p.d, 0, 0);
   updateBikeAO();
-  cutScene(1);
+  cutScene(true);
   if (race.park) drawPark(vp, eye, race.p);
   else if (!track.course?.city) road(d, reverseView);
   graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
@@ -266,20 +265,19 @@ function render(dt, shot) {
     scenery(d, reverseView);
     // Vehicles queued with the scenery must not have crater holes cut in them.
     if (blastSites.length) flushParts();
-    cutScene(0);
+    cutScene(false);
     drawTraffic(150, 320);
   } finally {
     graphics.batchCity = false;
   }
   if (blastSites.length) flushParts();
   if (track.course?.city) {
-    cutScene(1);
+    cutScene(true);
     road(d, reverseView);
     if (blastSites.length) flushParts();
-    cutScene(0);
+    cutScene(false);
   }
   drawBlastSites();
-  drawGrenades();
   drawFires();
   if (race.p.gun && !race.wreck && !changingSeat() && playerBody() && !playerBody().doll.points[11].island) {
     let a = playerBody().doll.points[11].pos,
@@ -488,7 +486,12 @@ export function raceCamera(dt) {
     const yawGap = Math.atan2(Math.sin(viewGap), Math.cos(viewGap));
     // Controller aiming: free reticle travel before the camera begins to pan.
     // Keep the offset on release; only follow the excess outside the dead zone.
-    if (race.p.gun && race.foot.controllerSight && !race.foot.mounting && !race.foot.fall) {
+    if (
+      (race.p.gun || race.p.grenade) &&
+      race.foot.controllerSight &&
+      !race.foot.mounting &&
+      !race.foot.fall
+    ) {
       const focalX = 1 / ((Math.tan((31 * PI) / 180) * canvas.width) / Math.max(1, canvas.height));
       const deadYaw = Math.atan(0.48 / focalX); // 24% of screen width from centre
       const excess = Math.max(0, Math.abs(yawGap) - deadYaw);

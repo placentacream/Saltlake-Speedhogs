@@ -1,7 +1,9 @@
+import { blastSites } from '../race/throwables.js';
+import { contactHeight } from '../physics/suspension.js';
 import { gl, program, ap, an, riderUV } from '../render/context.js';
 import { graphics } from '../state.js';
 import { I } from '../math.js';
-import { moonshot, parkHeight } from './layout.js';
+import { moonshot } from './layout.js';
 import { makePark } from './geometry.js';
 import { vertexSource, fragmentSource } from './shaders.js';
 
@@ -25,7 +27,18 @@ function createWorld() {
   gl.linkProgram(shader);
   if (!gl.getProgramParameter(shader, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(shader));
   const uniforms = {};
-  for (const name of ['vp', 'light', 'eye', 'rider', 'ramp', 'contact', 'enabled', 'shadowTex'])
+  for (const name of [
+    'vp',
+    'light',
+    'eye',
+    'rider',
+    'ramp',
+    'contact',
+    'enabled',
+    'shadowTex',
+    'parkCutCount',
+    'parkCuts[0]',
+  ])
     uniforms[name] = gl.getUniformLocation(shader, name);
   const parts = [];
   makePark((data, bounds, shadow) => {
@@ -49,9 +62,14 @@ export function drawPark(vp, eye, p) {
     gl.uniform3fv(u.eye, eye);
     gl.uniform3f(u.rider, p.x, p.alt, -p.d);
     gl.uniform4f(u.ramp, moonshot.start, moonshot.lip, moonshot.height, moonshot.halfWidth);
-    gl.uniform1f(u.contact, Math.exp(-Math.max(0, p.alt - parkHeight(p.x, p.d))));
+    gl.uniform1f(u.contact, Math.exp(-Math.max(0, p.alt - contactHeight(p.x, p.d))));
     gl.uniform1f(u.enabled, graphics.shadow ? 1 : 0);
     gl.uniform1i(u.shadowTex, 0);
+    const cuts = [];
+    for (const b of blastSites)
+      if (b.radius && Math.abs(b.d - p.d) < 360) cuts.push(b.x, -b.d, b.radius, b.wide ? -b.phase : b.phase);
+    gl.uniform1i(u.parkCutCount, cuts.length / 4);
+    if (cuts.length) gl.uniform4fv(u['parkCuts[0]'], new Float32Array(cuts));
   }
   for (const part of parts) {
     if (depth && !part.shadow) continue;

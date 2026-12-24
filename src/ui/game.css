@@ -1275,3 +1275,36 @@ body.award-open #aimMark {
     top: calc(var(--top) + 185px);
   }
 }
+
+.actions .throwable[aria-pressed='true'] {
+  background: #ffc344;
+  color: #171421;
+  border-color: #fff1b9;
+}
+.actions #dynamiteBtn[aria-pressed='true'] {
+  background: #b52d22;
+  color: white;
+  border-color: #ffba71;
+}
+.driving .throwable {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 650px) {
+  body[data-park] .actions {
+    left: calc(var(--left) + 85px);
+    flex-wrap: wrap;
+  }
+  .actions .throwable {
+    padding-inline: 6px;
+  }
+}
+/* Keep every race button on one row above the test panels, even where the
+   phone's own font is wide. */
+@media (pointer: coarse) and (max-width: 620px) and (orientation: landscape) {
+  .actions button,
+  .actions #editRace,
+  .actions .throwable {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}

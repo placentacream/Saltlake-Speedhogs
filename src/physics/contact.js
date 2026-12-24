@@ -1,3 +1,4 @@
+import { blastSites, groundCut } from '../race/throwables.js';
 import { City } from '../world/city.js';
 import { clamp, cross, dot, norm } from '../math.js';
 import { beachStart, passHit, passNearby, passRoadside } from '../world/emerald.js';
@@ -23,7 +24,8 @@ import { impactGain, metal } from '../race/sound.js';
 import { props3 } from '../editor/studio.js';
 
 function field(x, d) {
-  return terrain(d, x - center(d));
+  const h = terrain(d, x - center(d));
+  return blastSites.length ? groundCut(x, d, h) : h;
 }
 function gradient(r) {
   let a = Math.sin(r.heading) * 0.5,

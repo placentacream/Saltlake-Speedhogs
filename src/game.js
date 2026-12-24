@@ -8,7 +8,8 @@ import './render/car.js';
 import './ui/workshop.js';
 import { leaveAwards, results } from './race/results.js';
 
-import { contactHeight } from './physics/suspension.js';
+import { scar, blastSites, grenadeStep } from './race/throwables.js';
+import { contactHeight, dynamics } from './physics/suspension.js';
 import { haulers } from './race/haulage.js';
 import { pollController } from './race/controller.js';
 import { leavePark } from './park/mode.js';
@@ -72,10 +73,14 @@ if (__TEST__)
       return results;
     },
     contactHeight,
+    scar,
+    blastSites,
+    grenadeStep,
+    dynamics,
+    center,
     haulers,
     pollController,
     pathPoint,
-    center,
     yaw,
     wildNearby,
   };

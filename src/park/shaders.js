@@ -136,6 +136,21 @@ vec3 concrete(vec3 base, float dist){
   c*=1.-.25*stripe(seam,.016,aa)*(1.-smoothstep(10.,80.,dist))*(1.-paint);
   return c;
 }
+uniform vec4 parkCuts[24];
+uniform int parkCutCount;
+bool excavated(vec2 worldXZ){
+  for(int j=0;j<24;j++){
+    if(j>=parkCutCount)break;
+    vec4 cut=parkCuts[j];
+    vec2 v=worldXZ-cut.xy;
+    float d2=dot(v,v);
+    if(d2>3.1*cut.z*cut.z)continue;
+    float a=atan(-v.y,v.x+.00001),p=abs(cut.w);
+    float edge=.94+(cut.w<0.?.44:1.)*(.19*sin(2.*a+p)+.128*cos(3.*a-2.*p)+.073*sin(7.*a+p)+.047*cos(13.*a+3.*p));
+    if(d2<1.49*cut.z*cut.z*edge*edge)return true;
+  }
+  return false;
+}
 void main() {
   if(tint.a<-.5) { gl_FragColor=vec4(skyColour(normalize(world)),1.);return; }
   float dist=length(world-eye);
@@ -144,6 +159,7 @@ void main() {
   float diffuse=max(0.,dot(N,lightDir));
   vec3 colour=tint.rgb;
   bool ground=(tint.a>.5&&tint.a<1.5)||tint.a>3.5;
+  if(ground&&excavated(world.xz))discard;
   if(ground)colour=concrete(colour,dist);
   if(tint.a>2.5&&!ground){
     colour*=.67+.38*diffuse;

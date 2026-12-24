@@ -126,19 +126,19 @@ void main(){
     vec3 diff=vWorld-b.xyz;
     float dist2=dot(diff.xz,diff.xz);
     if(dist2>b.w*b.w*6.25)continue;
-    float a=atan(-diff.z,diff.x+.00001)+floorData.w,p=floorData.z;
-    float edge=.94+.19*sin(2.*a+p)+.128*cos(3.*a-2.*p)+.073*sin(7.*a+p)+.047*cos(13.*a+3.*p);
+    float a=atan(-diff.z,diff.x+.00001)+floorData.w,p=abs(floorData.z);
+    float edge=.94+(floorData.z<0.?.44:1.)*(.19*sin(2.*a+p)+.128*cos(3.*a-2.*p)+.073*sin(7.*a+p)+.047*cos(13.*a+3.*p));
     float rubble=hash(floor(vWorld.xz*5.)+floor(vWorld.y*5.));
-    if(cutCount>0&&((dist2<floorData.y*floorData.y*edge*edge*(1.49+.06*rubble)&&abs(vWorld.y-floorData.x)<3.)|| (diff.y*diff.y+dist2<b.w*b.w*(.85+.25*rubble+.11*sin(a*5.+p+diff.y*2.))&&vWorld.y>floorData.x+.18)))discard;
+    if(cutCount>0&&((dist2<floorData.y*floorData.y*edge*edge*(1.49+.06*rubble)&&(b.w<0.||abs(vWorld.y-floorData.x)<3.))|| (b.w>0.&&diff.y*diff.y+dist2<b.w*b.w*(.85+.25*rubble+.11*sin(a*5.+p+diff.y*2.))&&vWorld.y>floorData.x+.18)))discard;
     float height=vWorld.y-floorData.x;
     float rGround=sqrt(dist2)/max(.01,floorData.y*edge);
-    float rWall=length(diff)/b.w;
+    float rWall=length(diff)/abs(b.w);
     float ash=0.;
     if(floorData.y>.01&&abs(height)<3.&&rGround<1.84){
       float q=rGround+.13*(rubble-.5)+.09*sin(a*9.+p);
       ash=(1.-smoothstep(.89,1.67,q))*smoothstep(.24,.81,q);
     }
-    if(height>.12&&rWall<1.7){
+    if(b.w>0.&&height>.12&&rWall<1.7){
       float q=rWall+.15*(rubble-.5)+.07*sin(a*6.+diff.y*4.);
       ash=max(ash,(1.-smoothstep(.98,1.53,q))*smoothstep(.12,.7,height));
     }
