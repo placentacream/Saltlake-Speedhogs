@@ -18,7 +18,7 @@ import { edition } from './edition.js';
 import { fresh, startRace } from './race/session.js';
 import { selectCourse } from './race/courses.js';
 import { scheduleGame } from './race/loop.js';
-import { controller, race, track, graphics } from './state.js';
+import { race, track, graphics } from './state.js';
 import { update } from './race/simulation.js';
 import { raceCamera, render } from './render/scene.js';
 import { openEditor } from './editor/studio.js';
@@ -28,7 +28,6 @@ import { aimMark } from './race/weapons.js';
 import { demoTest } from './title/director.js';
 
 import { pathPoint } from './world/path.js';
-import { balance, pilot } from './physics/balance.js';
 import { $ } from './render/context.js';
 export { pollController };
 export { playDemo } from './title/director.js';
@@ -78,9 +77,6 @@ if (__TEST__)
     grenadeStep,
     dynamics,
     center,
-    controller,
-    balance,
-    pilot,
     haulers,
     pollController,
     pathPoint,

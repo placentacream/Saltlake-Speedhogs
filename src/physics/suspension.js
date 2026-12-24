@@ -22,9 +22,12 @@ import { noticeText } from '../ui/hud.js';
 import { hit } from '../race/combat.js';
 import { emitParticles } from '../render/particles.js';
 import { gradient } from './contact.js';
-import { BIKE_MASS, WHEELBASE, WHEEL_INERTIA, WHEEL_RADIUS } from './bike.js';
 import { thump } from '../race/sound.js';
-import { brakeReserve, cornerSqueeze, pitchBike, relaxRider, riderBalances } from './balance.js';
+
+const BIKE_MASS = 245,
+  WHEEL_RADIUS = 0.43,
+  WHEEL_INERTIA = 1.8,
+  WHEELBASE = 1.6;
 
 function legacy_tireDrive(r, dt, drive, brake, traction, resistance) {
   let incline = r.wallContact ? 0 : r === race.p ? gradient(race.p) : grade(r.d),
@@ -129,13 +132,10 @@ function tireDrive(r, dt, drive, brake, traction, resistance) {
     frontShare = load ? r.frontLoad / load : 0.5;
   }
   if (r === race.p && load > 0 && brake) {
-    // Fingers on the lever feel for the grip that cornering leaves over.
-    let reserve = riderBalances() ? brakeReserve(r, traction) : 1 - 0.35 * Math.abs(r.bar || 0);
+    let reserve = 1 - 0.35 * Math.abs(r.bar || 0);
     brakeF = Math.min(brakeF, friction * r.frontLoad * WHEEL_RADIUS * reserve);
     let lock =
-      (riderBalances() ? 0 : 1) *
-      clamp((brake - 0.42) * 1.8, 0, 1) *
-      clamp(Math.abs(r.bar) + Math.abs(r.side || 0) * 0.16, 0, 1);
+      clamp((brake - 0.42) * 1.8, 0, 1) * clamp(Math.abs(r.bar) + Math.abs(r.side || 0) * 0.16, 0, 1);
     brakeR = lerp(Math.min(brakeR, friction * r.rearLoad * WHEEL_RADIUS * reserve), brake * 825, lock);
   }
   let jfTotal = 0,
@@ -271,15 +271,13 @@ export function unbrokenGround(x, d, y, solidRamp = false) {
     (t > u ? (t - u) * edgeHeight(A, a, k + 1, h) : (u - t) * edgeHeight(B, b, k, l))
   );
 }
-// How far the tyres rise under the middle of a leaning or pitching bike.
-function leanLift(r) {
-  if (!riderBalances()) return 0.94 * (1 - Math.cos(r.pitch) * Math.cos(r.lean));
-  return 0.94 * (1 - Math.cos(r.pitch)) + r.sag * Math.cos(r.pitch);
-}
 function axle(r, key, arm, preload, x, d, dt) {
   const mass = key === 'prevF' ? 14 : 18,
     K = 235000;
-  let base = r.alt + arm * Math.sin(r.pitch) + (r === race.p ? leanLift(r) : 0),
+  let base =
+      r.alt +
+      arm * Math.sin(r.pitch) +
+      (r === race.p ? 0.94 * (1 - Math.cos(r.pitch) * Math.cos(r.lean)) : 0),
     road = contactHeight(x, d, base),
     v = r.vy + arm * Math.cos(r.pitch) * r.pitchRate;
   let w = (r[key + 'Axle'] ??= { y: base - preload / K, v, road, load: preload });
@@ -480,11 +478,7 @@ function sprungBike(r, dt) {
     cos = Math.cos(r.heading),
     sp = Math.sin(r.pitch),
     cp = Math.cos(r.pitch);
-  const balancing = riderBalances();
-  // Cornering force runs up through the leaned suspension and squeezes it.
-  const squeeze = balancing && r.grounded ? cornerSqueeze(r) : 0;
   function support(arm, prev, preload) {
-    preload -= squeeze * 0.5;
     if (r.wallAir) return { force: 0, travel: -0.105, rate: 0 };
     if (r.build) arm = arm > 0 ? r.build.frontArm : -r.build.rearArm;
     arm += arm > 0 ? -0.2 * (r.crush?.fork || 0) : 0.16 * (r.crush?.swingarm || 0);
@@ -612,16 +606,12 @@ function sprungBike(r, dt) {
   const supported = r.grounded && r.frontLoad > 60 && r.rearLoad > 60;
   const demand = supported ? clamp(bank * 1.45 + 0.45 * turning, 0, 1) * clamp(cornerSpeed / 7, 0, 1) : 0;
   r.cornerLoad = lerp(r.cornerLoad || 0, demand, 1 - Math.exp(-dt * (demand > r.cornerLoad ? 13 : 8)));
-  const cornerForce = supported && !balancing ? 1550 * r.cornerLoad : 0;
+  const cornerForce = supported ? 1550 * r.cornerLoad : 0;
   r.normalAccel = (f.force + b.force - cornerForce) / (race.leanMode ? 213 : BIKE_MASS) - 9.81;
   r.vy += dt * r.normalAccel;
   r.alt += r.vy * dt;
   let shift = Math.max(0, r.weightShift || 0),
     angle = r.pitch - Math.atan(gradient(r));
-  if (balancing) {
-    pitchBike(r, f, b, load, angle, cp, dt);
-    return;
-  }
   // Rider moves the combined centre of mass rearwards. Reaction at the rear tyre raises the nose.
   let offset =
     -0.105 * (r.brakePressure || 0) + shift * clamp(0.56 - 1.45 * Math.max(0, angle - 0.42), 0, 0.56);
@@ -762,7 +752,6 @@ function dynamics(r, dt, oldD, oldSpeed, player = false) {
 }
 
 function resetHeading() {
-  relaxRider(race.p);
   race.p.tyreSound = 0;
   race.p.relaxF = race.p.relaxR = race.p.forkRate = 0;
   race.p.lastRailContact = -Infinity;

@@ -82,7 +82,7 @@ test('the garage saves a rider and keeps the chosen vehicle when leaving the liv
   assertClean();
 });
 
-test('test spawns, debug instruments, weapon keys, all physics options, gamepad and drift pad remain accessible', async (t) => {
+test('test spawns, debug instruments, weapon keys, both physics options, gamepad and drift pad remain accessible', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     width: 720,
@@ -103,13 +103,10 @@ test('test spawns, debug instruments, weapon keys, all physics options, gamepad 
   assert.deepEqual(await counts(), [0, 0]);
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.getElementById('physicsAB').click());
-  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
-  await page.evaluate(() => document.getElementById('physicsAB').click());
   assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), true);
   assert.equal(await page.locator('#physicsAB').textContent(), 'Physics A · Original');
   await page.evaluate(() => document.getElementById('physicsRide').click());
-  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics D · Balance');
-  assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), false);
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics C · Carve');
   await page.evaluate(() => document.getElementById('toTitle').click());
   assert.equal(await page.locator('#testSpawns').isVisible(), false);
   await page.evaluate(() => menuTest.launch('pad'));
@@ -129,12 +126,12 @@ test('test spawns, debug instruments, weapon keys, all physics options, gamepad 
     return [
       race.p.speed,
       track.course.name,
-      race.physicsVariant,
+      race.legacyPhysics,
       document.getElementById('game').getContext('webgl').getError(),
     ];
   });
   assert.ok(pad[0] > 3);
-  assert.deepEqual(pad.slice(1), ['Drift Pad', 2, 0]);
+  assert.deepEqual(pad.slice(1), ['Drift Pad', true, 0]);
   assertClean();
 });
 

@@ -79,9 +79,8 @@ const race = {
   lastTime: 0,
   sound: true,
   legacyPhysics: false,
-  // 0 is the original handling, 1 the v0.3.243 handling, 2 Carve and 3 the rider
-  // who balances the bike.
-  physicsVariant: 3,
+  // 0 is the original handling, 1 the v0.3.243 handling and 2 Carve.
+  physicsVariant: 2,
   leanMode: true,
   nextEntry: 1,
   driven: null,

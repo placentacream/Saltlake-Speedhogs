@@ -44,10 +44,6 @@ let fpsStart = 0,
   fpsFrames = 0,
   blendParts = 1;
 const previousPart = new WeakMap();
-// Enough ticks for the longest frame counted, so a slow phone rides at full
-// speed instead of in slow motion.
-const LONGEST_FRAME = 0.05,
-  MAX_STEPS = 6;
 let scheduled = false;
 export function scheduleGame() {
   if (scheduled) return;
@@ -90,7 +86,7 @@ function loop(t) {
     return;
   }
   const rawFrameMs = t - race.lastTime;
-  const dt = Math.min(LONGEST_FRAME, Math.max(0.001, rawFrameMs / 1000 || 0.016));
+  const dt = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000 || 0.016));
   race.lastTime = t;
   const diagBegin = performance.now();
   try {
@@ -103,7 +99,7 @@ function loop(t) {
     const tick = 1 / 120;
     let actualSteps = 0;
     race.physicsCarry = race.mode === 'race' ? race.physicsCarry + dt : 0;
-    while (race.physicsCarry + 1e-9 >= tick && actualSteps < MAX_STEPS && race.mode === 'race') {
+    while (race.physicsCarry + 1e-9 >= tick && actualSteps < 4 && race.mode === 'race') {
       if (actualSteps >= 2 && performance.now() - perfStart >= 12) break;
       diag.pairSeen.clear();
       const stepStart = performance.now();

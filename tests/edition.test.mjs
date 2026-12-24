@@ -45,8 +45,7 @@ test('the skinned rider stays on Copper Pass from the live menu to the finish', 
         if (i % 4 === 0) {
           const bend = heading(p.d + Math.max(5, p.speed * 0.53)) - heading(p.d);
           const target = bend * 0.7 - Math.atan2(p.x * 0.85 + 0.16 * p.vx, Math.max(6, p.speed * 0.6));
-          // Like a rider, start picking the bike up before the corner is finished.
-          const turn = target - p.heading - 0.14 * p.spinRate - 0.012 * p.side + 0.5 * p.lean;
+          const turn = target - p.heading - 0.14 * p.spinRate - 0.012 * p.side;
           const speed = 23 - Math.min(7, Math.abs(bend) * 24);
           hold('a', turn < -0.025);
           hold('d', turn > 0.025);

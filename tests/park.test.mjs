@@ -279,7 +279,7 @@ test('keyboard play from the title through a compound stunt, pause, restart and 
   await press('p');
   await click('toTitle');
   await click('freeMenu');
-  assert.equal(await page.locator('#parkBest').textContent(), '196 m');
+  assert.equal(await page.locator('#parkBest').textContent(), '187 m');
   assertClean();
 });
 
