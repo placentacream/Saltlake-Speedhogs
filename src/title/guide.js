@@ -18,7 +18,7 @@ const keyboard = {
     ['F', 'Get off when stopped'],
     ['R', 'Reset or restart the jump'],
     ['Esc', 'Pause'],
-    'In the air use W / S to pitch and A / D to spin. Countersteer to slow the rotation. H changes steering. B honks the pig horn, or triggers Bunny’s special move.',
+    'In the air use W / S to pitch and A / D to spin. Countersteer to slow the rotation. H changes steering. B triggers Bunny’s special move.',
   ],
   walk: [
     ['W / S or ↑ / ↓', 'Walk forward or back'],

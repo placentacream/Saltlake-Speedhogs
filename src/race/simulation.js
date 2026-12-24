@@ -36,9 +36,6 @@ import { keyboardHeld } from './controller.js';
 function skyeSelected() {
   return $('characterChoice').value === 'skye';
 }
-function hogSelected() {
-  return $('characterChoice').value === 'hog';
-}
 function bunnySelected() {
   return document.getElementById('characterChoice').value === 'bunny';
 }
@@ -444,4 +441,4 @@ export function followLane(r, lane, target, dt) {
   steerBike(r, dt, command, grip, aiBrake > 0.05, false);
   r.lastVx = r.vx;
 }
-export { bunnyPoop, bunnySelected, hogSelected, skyeSelected, update };
+export { bunnyPoop, bunnySelected, skyeSelected, update };

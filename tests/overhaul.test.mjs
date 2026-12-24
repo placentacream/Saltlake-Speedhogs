@@ -120,7 +120,7 @@ test('a bike in the lava is cooked, then put back on the road', async (t) => {
   assertClean();
 });
 
-test('Salty rides, crashes and finishes under his own name, and the showroom equips bikes', async (t) => {
+test('the showroom equips a bike that races to the finish', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     width: 640,
@@ -131,15 +131,10 @@ test('Salty rides, crashes and finishes under his own name, and the showroom equ
     document.querySelector('[data-go=garage]').click();
     $('nextBike').click();
     const bike = $('bikeName').textContent;
-    $('characterChoice').value = 'hog';
-    $('characterChoice').dispatchEvent(new Event('change', { bubbles: true }));
     await menuTest.launch('salt');
     const { race, track, update, render } = playtest;
     for (let i = 0; i < 80; i++) update(1 / 120);
-    window.stepFrame(performance.now());
-    window.stepFrame(performance.now() + 17);
     render(1 / 60);
-    const heckle = !$('salty').hidden && $('saltySays').textContent.length > 0;
     await menuTest.launch('salt');
     race.traffic.length = race.rivals.length = 0;
     Object.assign(race.p, { d: track.length - 4, x: 0, heading: 0, speed: 30 });
@@ -147,12 +142,11 @@ test('Salty rides, crashes and finishes under his own name, and the showroom equ
     for (let i = 0; i < 60; i++) update(1 / 120);
     return {
       bike,
-      snout: race.p.build.b.nose,
-      heckle,
+      seat: race.p.build.b.seat,
       name: playtest.results.order.find((r) => r.player)?.name,
     };
   });
-  assert.deepEqual(result, { bike: 'Road Hog', snout: 5, heckle: true, name: 'Salty' });
+  assert.deepEqual(result, { bike: 'Sunset Strip', seat: 1, name: 'Speedhog' });
   assertClean();
 });
 

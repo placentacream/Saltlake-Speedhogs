@@ -205,7 +205,7 @@ function saltFlats(b) {
   for (const d of [1000, 2500, 4000]) b.gantry(d, 'banner', '12c2b0');
   b.billboard('dust', 420, -18, 11, 5.5);
   b.billboard('fuel', 1610, 17, 11, 5.5);
-  b.billboard('oink', 2330, -17, 11, 5.5);
+  b.billboard('honk', 2330, -17, 11, 5.5);
   b.billboard('speedhogs', 3150, 18, 11, 5.5);
   b.billboard('dust', 4420, 17, 11, 5.5);
 }
@@ -398,7 +398,7 @@ function redRock(b) {
     b.lump(paint(red[0], 'stone'), b.at(1880, 21, 12.4), 4.2, 3.7, 4.6, { rough: 0.12, rows: 9, sides: 13 });
   }
   b.billboard('dust', 175, 16);
-  b.billboard('oink', 1210, -16);
+  b.billboard('honk', 1210, -16);
   b.billboard('fuel', 1735, 16);
   b.billboard('speedhogs', 2790, -16.5);
   b.chevrons();
@@ -509,31 +509,20 @@ function snowman(b, d, off) {
     [2.25, 0.4],
   ])
     b.lump(snow, [p[0], p[1] + y, p[2]], r, r, r, { rough: 0.03, rows: 8, sides: 12 });
-  // Pink snout and ears: the locals build them to look like Salty.
   b.tube(
-    paint('ff8fae'),
+    paint('ff8a2a'),
     [
-      [p[0], p[1] + 2.2, p[2] + 0.34],
-      [p[0], p[1] + 2.18, p[2] + 0.56],
+      [p[0], p[1] + 2.26, p[2] + 0.34],
+      [p[0], p[1] + 2.2, p[2] + 0.82],
     ],
-    [0.17, 0.15],
-    { sides: 10, solid: false }
+    [0.09, 0.015],
+    { sides: 8, solid: false }
   );
-  for (const s of [-1, 1]) {
-    b.tube(
-      paint('ff8fae'),
-      [
-        [p[0] + s * 0.22, p[1] + 2.5, p[2]],
-        [p[0] + s * 0.36, p[1] + 2.88, p[2] + 0.08],
-      ],
-      [0.14, 0.02],
-      { sides: 5, solid: false }
-    );
+  for (const s of [-1, 1])
     b.lump(paint('1b1a22'), [p[0] + s * 0.16, p[1] + 2.38, p[2] + 0.35], 0.055, 0.07, 0.04, {
       rough: 0,
       solid: false,
     });
-  }
   b.tube(
     paint('12c2b0'),
     [
@@ -688,7 +677,7 @@ function frostbite(b) {
       b.box(paint('ff5a2a'), [p[0], p[1], p[2]], 0.09, 1.35, 0.09, { solid: false });
       b.box(paint('ffd23a', 'neon'), [p[0], p[1] + 1.35, p[2]], 0.12, 0.2, 0.12, { solid: false });
     }
-  b.billboard('oink', 455, -15.5);
+  b.billboard('honk', 455, -15.5);
   b.billboard('fuel', 1120, -16);
   b.billboard('dust', 2140, 15.5);
   b.billboard('speedhogs', 3040, 15.5);
@@ -806,7 +795,7 @@ function infernoRidge(b) {
     }
   }
   b.billboard('fuel', 200, 11.6, 6.4, 3.2);
-  b.billboard('oink', 1235, -11.4, 5.6, 2.8);
+  b.billboard('honk', 1235, -11.4, 5.6, 2.8);
   b.billboard('dust', 2200, 11.4, 6, 3);
   b.chevrons();
 }
@@ -903,23 +892,21 @@ export function decorate(b) {
 
 // Moving scenery ------------------------------------------------------------
 
-function pigBalloon(x, y, z, size, turn, tone) {
-  // Salty, forty feet tall and full of hot air.
+function balloon(x, y, z, size, turn, tone, stripe) {
   const m = mul(model(x, y, z, 1, 1, 1, turn), model(0, 0, 0, size, size, size));
-  ball(m, tone, 0, 0, 0, 1, 1.08, 1);
-  ball(m, tone, 0, -0.55, 0, 0.72, 0.72, 0.72);
-  ball(m, 'ff9dbb', 0, -0.08, 0.93, 0.36, 0.27, 0.24);
-  for (const s of [-1, 1]) {
-    ball(m, 'b3456f', s * 0.13, -0.08, 1.15, 0.055, 0.09, 0.04);
-    ball(m, '2b2233', s * 0.33, 0.28, 0.84, 0.25, 0.23, 0.14);
-    ball(m, 'ffb02e', s * 0.33, 0.28, 0.9, 0.19, 0.17, 0.12);
-    ball(m, tone, s * 0.62, 0.88, 0.1, 0.24, 0.36, 0.1, 0, -s * 0.6);
-    ball(m, 'fff4e0', s * 0.3, -0.33, 0.86, 0.06, 0.17, 0.06, 0, s * 0.3);
-    rod(m, '5b4a44', [s * 0.2, -1.2, 0.2], [s * 0.13, -1.75, 0.13], 0.012);
-    rod(m, '5b4a44', [s * 0.2, -1.2, -0.2], [s * 0.13, -1.75, -0.13], 0.012);
+  // Sixteen gores in two colours, drawn in to a skirt above the basket.
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8,
+      sin = Math.sin(a),
+      cos = Math.cos(a);
+    ball(m, i % 2 ? stripe : tone, sin * 0.6, 0.12, cos * 0.6, 0.4, 0.98, 0.4);
+    ball(m, i % 2 ? stripe : tone, sin * 0.32, -0.62, cos * 0.32, 0.24, 0.62, 0.24);
   }
-  ball(m, '3a2a2c', 0, 0.62, 0, 0.93, 0.6, 0.93);
-  box(m, '3a2a2c', 0, 0.62, 0.86, 1, 0.07, 0.45, 0, 0, 0.18);
+  ball(m, stripe, 0, 0.72, 0, 0.62, 0.46, 0.62);
+  for (const s of [-1, 1])
+    for (const t of [-1, 1])
+      rod(m, '5b4a44', [s * 0.26, -1.05, t * 0.26], [s * 0.15, -1.75, t * 0.15], 0.012);
+  ball(m, 'ffd27a', 0, -1.42, 0, 0.07, 0.13, 0.07);
   box(m, '8a5a3a', 0, -1.86, 0, 0.32, 0.26, 0.32);
 }
 const balloons = [
@@ -944,13 +931,14 @@ export function actors(d, reverse) {
   if (kind === 'salt' && !shadow)
     balloons.forEach(([at, off, up, size], i) => {
       if (show(at, d, reverse))
-        pigBalloon(
+        balloon(
           center(at) + off + 5 * Math.sin(time * 0.07 + i),
           up + 1.4 * Math.sin(time * 0.4 + i),
           -at,
           size,
           -Math.sign(off) * 0.55 + 0.2 * Math.sin(time * 0.13 + i),
-          ['ff8fb3', 'ff7a5c', 'ffb14a'][i % 3]
+          ['ff4c1f', '12a89c', 'a2306f'][i % 3],
+          ['ffd98a', 'fff1d6', 'ffb14a'][i % 3]
         );
     });
   if (kind === 'arches')
@@ -987,10 +975,10 @@ export function actors(d, reverse) {
           box(m, tone, 0, -2.45, 0, 1.6, 0.12, 0.55);
           box(m, tone, 0, -2.1, k * 0.27, 1.6, 0.65, 0.08);
           if (Math.round((t - move) / gap) % 3 === 0) {
-            // Off-duty hog enjoying the view.
+            // Somebody enjoying the view.
             ball(m, '2f7f8c', 0.2, -2.02, -k * 0.02, 0.26, 0.36, 0.22);
-            ball(m, 'ff9dbb', 0.2, -1.52, 0, 0.21, 0.21, 0.21);
-            ball(m, 'ff7ea3', 0.2, -1.56, -k * 0.2, 0.09, 0.07, 0.06);
+            ball(m, 'ffc23a', 0.2, -1.52, 0, 0.21, 0.21, 0.21);
+            ball(m, '1b2233', 0.2, -1.52, -k * 0.13, 0.15, 0.09, 0.11);
           }
         }
       }

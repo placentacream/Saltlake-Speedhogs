@@ -60,7 +60,7 @@ body:has(#riderLab[open]) #game {
   outline: 3px solid white;
   outline-offset: 4px;
 }
-#arcade svg:not(#logo svg, #mascot svg) {
+#arcade svg:not(#logo svg) {
   width: 1em;
   height: 1em;
   flex: none;

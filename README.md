@@ -4,7 +4,7 @@
 
 The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Navigate menus with the arrow keys or **WASD**, press **Enter** to select and **Escape** to go back. On a controller use the D-pad or left stick, **A** to select and **B** to go back. Mouse and touch also work. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
 
-Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Salty the hog**, **Bunny**, **Skye** or **My rider**. Your bike sits on the turntable: use **← / →** or the arrows beside it to swap it for another one. Use **↑ / ↓** to move between garage controls. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country**, **Emerald Pass**, **Neon Nights**, **Salt Flats**, **Red Rock Arches**, **Frostbite Pass** or **Inferno Ridge**. **Hog’s choice** picks one for you. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
+Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Your bike sits on the turntable: use **← / →** or the arrows beside it to swap it for another one. Use **↑ / ↓** to move between garage controls. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country**, **Emerald Pass**, **Neon Nights**, **Salt Flats**, **Red Rock Arches**, **Frostbite Pass** or **Inferno Ridge**. **Surprise me** picks one for you. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
 
 Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button switch between **Carve**, the usual handling, and **Original**. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
 
@@ -26,17 +26,13 @@ After a crash, the bike remounts on clear, flat ground near the impact and faces
 
 The park measures distance, airtime and rotation from the vehicle’s motion. Completed turns count in each direction. Your best jump distance is stored in this browser. There are no rivals, finish line or timer to beat.
 
-## Salty
-
-**Salty** is the club mascot, a biker hog in a leather lid. Pick Salty as your rider in the **Garage**. Salty also shouts from the corner of the screen when you take off, take the lead or wreck. Turn that off with **Options → Salty’s call-outs**. Press **B** in a race to oink.
-
 ## Graphics
 
 Each course has its own sky, light, haze and weather. **Options → Graphics** switches between **Full** and **Fast**. Fast turns off glow, weather and edge smoothing for older phones and laptops. Full also lowers its resolution by itself when frames take too long.
 
 ## Bike builder
 
-Open **Garage → Bike builder**. Choose one of thirteen presets, including Salty’s own Road Hog, the Salt Rocket land-speed needle, the Boardwalk cruiser, electric Grid Runner, Bush Ranger rally bike and Slipstream drag bike. **Shuffle** rolls a random build. Drag the preview to turn it.
+Open **Garage → Bike builder**. Choose one of thirteen presets, including the Sunset Strip cruiser, the Salt Rocket land-speed needle, the Boardwalk cruiser, electric Grid Runner, Bush Ranger rally bike and Slipstream drag bike. **Shuffle** rolls a random build. Drag the preview to turn it.
 
 - **Chassis** sets the frame, fork, swingarm, size and length. Longer and heavier builds turn more slowly.
 - **Drive** sets the engine, brakes, final drive and each wheel independently. Short gearing gives more wheel torque. Tall gearing lets the bike reach higher speeds if the motor has enough power.

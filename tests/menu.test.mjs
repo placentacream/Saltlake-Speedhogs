@@ -138,7 +138,7 @@ test('directions navigate from the intro through the garage, free mode and pause
   await pad(0); // A
   assert.equal(await focused(page), 'bikeChoice');
   await pad(15);
-  assert.equal(await page.locator('#bikeName').textContent(), 'Road Hog');
+  assert.equal(await page.locator('#bikeName').textContent(), 'Sunset Strip');
   await pad(14);
   assert.equal(await page.locator('#bikeName').textContent(), 'Club Stock');
   await pad(13);
@@ -147,8 +147,6 @@ test('directions navigate from the intro through the garage, free mode and pause
   assert.equal(await page.locator('#vehicleChoice').inputValue(), 'car');
   await pad('stickDown');
   assert.equal(await focused(page), 'characterChoice');
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('#characterChoice').inputValue(), 'hog');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#characterChoice').inputValue(), 'bunny');
   await page.keyboard.press('ArrowDown');

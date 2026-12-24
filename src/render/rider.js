@@ -15,8 +15,7 @@ import { drawCustomBody, drawRiderAccessories } from './custom.js';
 import { instanceSlot } from './batching.js';
 import { contactHeight } from '../physics/suspension.js';
 import { rotateBy } from '../physics/fragments.js';
-import { drawHog } from './hog.js';
-import { bunnySelected, hogSelected, skyeSelected } from '../race/simulation.js';
+import { bunnySelected, skyeSelected } from '../race/simulation.js';
 import { profilePass } from './profiling.js';
 
 let look;
@@ -59,7 +58,7 @@ function headAxes(q) {
 }
 // Seven independent locks with fixed segment lengths and gravity, drag and body contact.
 function hairStep(q, dt) {
-  if (q.doll.player && (bunnySelected() || skyeSelected() || hogSelected() || kit.length >= 2)) return;
+  if (q.doll.player && (bunnySelected() || skyeSelected() || kit.length >= 2)) return;
   const ponytail = q.doll.racer === 'VIPER';
   if (!q.doll.player && !ponytail) return;
   let M = headAxes(q),
@@ -1416,7 +1415,6 @@ function drawBikerRaw(q, P) {
 }
 function drawBikerMeasured(q, P) {
   if (skyeSelected()) return drawSkye(q, P);
-  if (hogSelected()) return drawHog(q, P, headAxes(q));
   if (bunnySelected()) {
     const fur = 'eee4d7',
       pink = 'd98d99',

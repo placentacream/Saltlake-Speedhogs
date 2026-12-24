@@ -11,7 +11,6 @@ import { bunnyPoop, bunnySelected } from './simulation.js';
 import { playerHeadlights } from '../render/sky.js';
 import { fireGun } from './weapons.js';
 import { equipNumber, keyboardHeld, padHeld } from './controller.js';
-import { oink } from '../mascot/oink.js';
 import { tossGrenade } from './grenades.js';
 import { editorKeys, openEditor } from '../editor/studio.js';
 
@@ -55,7 +54,6 @@ function keyDown(k) {
     }
     if (k === 'b') {
       if (race.mode === 'race' && bunnySelected()) bunnyPoop();
-      else if (race.mode === 'race') oink();
       keys.add(k);
       return;
     }

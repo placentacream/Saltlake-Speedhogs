@@ -4,7 +4,6 @@ import { addCourse } from './edition.js';
 import './edition.css';
 import { graphics, race } from '../state.js';
 import { openShowroom } from '../garage/showroom.js';
-import { heckle } from '../mascot/commentary-options.js';
 import { titleMusic } from '../music/player.js';
 import { cue } from './cues.js';
 import { showGuide } from './guide.js';
@@ -17,7 +16,7 @@ const arcade = $('arcade'),
 const picks = Array.from(document.querySelectorAll('.pick'));
 const slot = 'speedhogs.options.1';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const options = { leanMode: true, motion: !reduce.matches, fullGraphics: true, heckle: true };
+const options = { leanMode: true, motion: !reduce.matches, fullGraphics: true };
 try {
   const prefs = JSON.parse(localStorage.getItem(slot));
   for (const key of Object.keys(options)) if (typeof prefs?.[key] === 'boolean') options[key] = prefs[key];
@@ -63,7 +62,6 @@ if (edition) addCourse(edition);
 function sync() {
   race.leanMode = options.leanMode;
   graphics.quality = options.fullGraphics ? 'full' : 'fast';
-  heckle.on = options.heckle;
   for (const btn of document.querySelectorAll('[data-setting]')) {
     const key = btn.dataset.setting;
     const [on, off] = { leanMode: ['Lean', 'Classic'], fullGraphics: ['Full', 'Fast'] }[key] ?? ['On', 'Off'];

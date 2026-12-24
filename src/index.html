@@ -71,7 +71,6 @@
         </div>
       </section>
       <div id="speech"></div>
-      <div id="salty" hidden aria-hidden="true"><i data-salty></i><b id="saltySays"></b></div>
       <div class="top">
         <div>
           <div class="wordmark">Saltlake <b>Speedhogs</b></div>
@@ -265,7 +264,6 @@
           </button>
         </nav>
       </div>
-      <div id="mascot" aria-hidden="true"></div>
       <div id="instructions" aria-hidden="true">
         <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
         <span><kbd>Enter</kbd> Select</span>
@@ -283,7 +281,8 @@
             </div>
             <div class="placard">
               <label class="bikePick"
-                ><span id="bikeName" aria-hidden="true"></span><select id="bikeChoice" aria-label="Bike"></select
+                ><span id="bikeName" aria-hidden="true"></span
+                ><select id="bikeChoice" aria-label="Bike"></select
               ></label>
               <p id="bikeTag" aria-live="polite"></p>
               <div id="bikeBars" aria-hidden="true"></div>
@@ -297,7 +296,6 @@
                 <label
                   >Rider<select id="characterChoice">
                     <option value="human">Speedhog</option>
-                    <option value="hog">Salty the hog</option>
                     <option value="bunny">Bunny</option>
                     <option value="skye">Skye</option>
                     <option value="custom">My rider</option>
@@ -334,10 +332,11 @@
             </button>
             <button class="course-card" data-route="salt">
               <span class="poster new" id="saltArt"></span><strong>Salt Flats</strong><span>5 km</span>
-              <p>Flat out at dawn past land-speed cars and a flying pig.</p>
+              <p>Flat out at dawn past land-speed cars and hot-air balloons.</p>
             </button>
             <button class="course-card" data-route="arches">
-              <span class="poster new" id="archesArt"></span><strong>Red Rock Arches</strong><span>3.6 km</span>
+              <span class="poster new" id="archesArt"></span><strong>Red Rock Arches</strong
+              ><span>3.6 km</span>
               <p>Big desert jumps under stone arches at sunset.</p>
             </button>
             <button class="course-card" data-route="frost">
@@ -345,12 +344,14 @@
               <p>Slippery mountain roads, an ice cave and northern lights.</p>
             </button>
             <button class="course-card" data-route="inferno">
-              <span class="poster new" id="infernoArt"></span><strong>Inferno Ridge</strong><span>3.4 km</span>
+              <span class="poster new" id="infernoArt"></span><strong>Inferno Ridge</strong
+              ><span>3.4 km</span>
               <p>A volcano is erupting. Stay out of the lava.</p>
             </button>
             <button class="course-card" data-route="random">
-              <span class="poster" id="randomArt" data-salty></span><strong>Hog’s choice</strong><span>?</span>
-              <p>Let Salty pick a course for you.</p>
+              <span class="poster" id="randomArt" aria-hidden="true">?</span><strong>Surprise me</strong
+              ><span>?</span>
+              <p>Picks a course at random.</p>
             </button>
           </div>
           <div class="race-links">
@@ -367,7 +368,6 @@
           <button data-setting="leanMode">Steering <b>Lean</b></button>
           <button data-setting="motion">Title motion <b>On</b></button>
           <button data-setting="fullGraphics">Graphics <b>Full</b></button>
-          <button data-setting="heckle">Salty’s call-outs <b>On</b></button>
           <button id="replay">Replay intro <b>»</b></button>
         </section>
         <section class="sheet" id="controls" aria-labelledby="controlsTitle" hidden>

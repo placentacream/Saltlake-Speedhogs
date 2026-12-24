@@ -1,11 +1,10 @@
-import art from '../mascot/salty.svg';
 import { buildName, equip, presets, selectedBike, taglines, tune } from './builds.js';
 import { showroom } from './preview.js';
 
 // The garage's front window: every bike the club owns on one turntable.
 // Whatever is on the stand is the bike you race.
 const $ = (id) => document.getElementById(id);
-const fresh = ['Road Hog', 'Salt Rocket', 'Magma', 'Snow Plough'];
+const fresh = ['Sunset Strip', 'Salt Rocket', 'Magma', 'Snow Plough'];
 const order = [
   ...fresh.map((name) => presets.findIndex(([title]) => title === name)),
   ...presets.keys().filter((i) => !fresh.includes(presets[i][0])),
@@ -77,11 +76,5 @@ export function initShowroom() {
   $('prevBike').onclick = () => step(-1);
   $('nextBike').onclick = () => step(1);
   document.addEventListener('bikeequipped', refreshShowroom);
-  // The big one on the title screen is inline so its ears and eyes can move.
-  $('mascot').innerHTML = art;
-  const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art);
-  for (const el of document.querySelectorAll('[data-salty]'))
-    el.append(Object.assign(new Image(), { src, alt: '' }));
-  document.querySelector('link[rel=icon]').href = src;
   refreshShowroom();
 }

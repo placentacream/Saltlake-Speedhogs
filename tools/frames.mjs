@@ -70,11 +70,11 @@ try {
   const places = [
     ['city', 'city', 1010, 'human', 0.42, 6.2, 1.5],
     ['hill', 'hills', 838, 'human', 0.5, 7, 1.7],
-    ['neon', 'neon', 318, 'hog', 0.35, 5.2, 1.1],
-    ['salt', 'salt', 1000, 'hog', 0.42, 5.4, 1.1],
-    ['arches', 'arches', 300, 'hog', 0.4, 6.4, 1.2],
-    ['frost', 'frost', 163, 'hog', 0.4, 6, 1.6],
-    ['inferno', 'inferno', 720, 'hog', -0.4, 6, 1.4],
+    ['neon', 'neon', 318, 'skye', 0.35, 5.2, 1.1],
+    ['salt', 'salt', 1000, 'human', 0.42, 5.4, 1.1],
+    ['arches', 'arches', 300, 'human', 0.4, 6.4, 1.2],
+    ['frost', 'frost', 163, 'human', 0.4, 6, 1.6],
+    ['inferno', 'inferno', 720, 'human', -0.4, 6, 1.4],
   ];
   for (const place of places) {
     if (process.argv[2] && !process.argv.slice(2).includes(place[0])) continue;

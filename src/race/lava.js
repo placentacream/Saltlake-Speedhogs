@@ -22,6 +22,6 @@ export function scorch(dt) {
   if (p.cooking > limit && p.health > 0) {
     p.cooking = 0;
     returnToRoad();
-    noticeText('CRISPY BACON  +3s');
+    noticeText('TOO HOT  +3s');
   }
 }
