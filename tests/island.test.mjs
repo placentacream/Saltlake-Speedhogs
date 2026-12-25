@@ -169,16 +169,43 @@ test('direct island link, two thumbs, moving steering, map, timed bridge, race r
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await touch('touchStart', gas, right);
   const steering = (await run(65)).riders[0];
+  const activeArrow = () =>
+    page.locator('.touch .steer.held').evaluateAll((buttons) => buttons.map((b) => b.dataset.k));
   assert.ok(steering.speed > 2 && steering.v > 0.92);
+  assert.deepEqual(await activeArrow(), ['d']);
   await touch('touchMove', gas, { ...right, x: right.x * 0.32 + left.x * 0.68 });
   const feather = (await run(20)).riders[0];
   assert.ok(feather.speed > steering.speed && feather.v < -0.2 && feather.v > -0.6);
+  assert.deepEqual(await activeArrow(), ['a']);
   await touch('touchEnd');
   assert.equal((await run(10)).riders[0].v, 0);
+  assert.deepEqual(await activeArrow(), []);
+  // Starting in the seam should capture the thumb, once centred and then through a slide.
+  await touch('touchStart', gas, { ...left, x: (left.x + right.x) / 2 });
+  assert.equal((await run(2)).riders[0].v, 0);
+  await touch('touchMove', gas, right);
+  assert.ok((await run(2)).riders[0].v > 0.92);
+  assert.deepEqual(await activeArrow(), ['d']);
+  await touch('touchCancel');
+  assert.equal((await run(2)).riders[0].v, 0);
+  assert.deepEqual(await activeArrow(), []);
   const tap = (id) => page.locator('#' + id).tap();
   const select = (value) => page.selectOption('#atlasPlaces', value);
   await tap('islandMapButton');
   assert.equal(await page.locator('#islandAtlas').isVisible(), true);
+  // A narrow phone should still fit the legend and last map control.
+  await page.setViewportSize({ width: 320, height: 568 });
+  const layout = await page.evaluate(() => {
+    const box = (q) => document.querySelector(q).getBoundingClientRect();
+    const legend = box('.atlasLegend');
+    const title = box('#islandMapTitle');
+    return {
+      fits: box('#riderCount').bottom <= innerHeight && legend.right <= innerWidth,
+      clear: title.width <= 1 || title.right <= legend.left || title.bottom <= legend.top,
+    };
+  });
+  assert.deepEqual(layout, { fits: true, clear: true });
+  await page.setViewportSize({ width: 390, height: 844 });
   await select('city');
   await tap('atlasRoute');
   assert.equal((await run(24)).route, 'city');

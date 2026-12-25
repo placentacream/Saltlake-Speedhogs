@@ -258,6 +258,7 @@ function outcrop(i, side) {
     0.8 * rand(i),
   ];
 }
+const cliffAngles = new Float64Array(42);
 function cliffs(x, d, visit) {
   if (track.course?.openGround) return;
   let s = Math.sign(x - center(d));
@@ -273,12 +274,18 @@ function cliffs(x, d, visit) {
     let angle = Math.atan2(pz / C, px / A),
       step = 0.75 / Math.max(A, C);
     let base = terrain(d, x - center(d));
+    // Each height ring samples the same 21 longitudes. Preserve the
+    // original visit order because coincident hits can have the same depth.
+    for (let j = 0; j < 21; j++) {
+      const t = angle + (j - 10) * step;
+      cliffAngles[j * 2] = Math.cos(t);
+      cliffAngles[j * 2 + 1] = Math.sin(t);
+    }
     for (let h = Math.max(Y - B + 0.3, base - 2); h < Math.min(Y + B, base + 9); h += 0.82) {
       let k = Math.sqrt(Math.max(0, 1 - ((h - Y) / B) ** 2));
-      for (let j = -10; j <= 10; j++) {
-        let t = angle + j * step,
-          l = (A - 0.48) * k * Math.cos(t),
-          w = (C - 0.48) * k * Math.sin(t);
+      for (let j = 0; j < 42; j += 2) {
+        const l = (A - 0.48) * k * cliffAngles[j],
+          w = (C - 0.48) * k * cliffAngles[j + 1];
         let xx = X + l * c + w * u,
           zz = Z + w * c - l * u;
         if (Math.abs(xx - x) < 3 && Math.abs(zz + d) < 3) visit([xx, h, zz, 0.69]);

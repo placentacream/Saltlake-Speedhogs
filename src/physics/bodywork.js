@@ -30,7 +30,7 @@ function lattice() {
             n.links.push(points[j]);
           }
       }
-  return { points, panels: [], time: 0, rev: 0 };
+  return { points, panels: [], time: 0, rev: 0, maxOffset: 0 };
 }
 function dent(t, dx, dz, y, nx, nz, ny, j, closing = 0, by = null) {
   if (j < 680 || ![dx, dz, y, nx, nz, ny, j].every(Number.isFinite)) return;
@@ -95,7 +95,13 @@ function flex(t, dt) {
       for (let b of n.links) f += 59 * (b.d[k] - n.d[k]);
       n.v[k] += dt * f;
     }
-  for (let n of body.points) for (let k = 0; k < 3; k++) n.d[k] += dt * n.v[k];
+  let maxOffset = 0;
+  for (let n of body.points)
+    for (let k = 0; k < 3; k++) {
+      n.d[k] += dt * n.v[k];
+      maxOffset = Math.max(maxOffset, Math.abs(n.d[k]));
+    }
+  body.maxOffset = maxOffset;
 }
 function deform(body, p, out = p.slice()) {
   if (!p.every(Number.isFinite)) return p.slice();

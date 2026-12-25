@@ -284,7 +284,7 @@ window.addEventListener(
 export function startTitle() {
   sync();
   const mode = new URLSearchParams(location.search).get('mode');
-  if (mode === 'free' || mode === 'island') launch(mode);
+  if (['free', 'island', 'pad'].includes(mode)) launch(mode);
   else {
     titleMusic();
     title.start();

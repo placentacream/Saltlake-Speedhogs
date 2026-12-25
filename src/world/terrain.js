@@ -33,9 +33,10 @@ const jumpCrests = [
 ];
 function jumpHeight(d) {
   let h = 0;
-  for (const [at, height, width] of jumpCrests) {
-    let u = (d - at) / width;
-    if (Math.abs(u) < 4) h += height * Math.exp(-u * u * 0.5);
+  for (let i = 0; i < jumpCrests.length; i++) {
+    const crest = jumpCrests[i];
+    const u = (d - crest[0]) / crest[2];
+    if (Math.abs(u) < 4) h += crest[1] * Math.exp(-u * u * 0.5);
   }
   return h;
 }

@@ -1,6 +1,6 @@
 import { PI, clamp, dot, norm } from '../math.js';
 import { race, telemetry, track } from '../state.js';
-import { center, hill } from '../world/terrain.js';
+import { center, hill, originalCourse } from '../world/terrain.js';
 import { broken } from '../world/scenery.js';
 import { diag, physicsBreakdown } from './metrics.js';
 import { resolveContact, wreckMass } from './wrecks.js';
@@ -16,16 +16,27 @@ const wireKey = (d, k) => `wire:${d}:${k}`;
 let testCableStatus = 'No rail nearby',
   testCableGap = Infinity,
   testCableAngle = 0;
+// Traffic, wrecks and the renderer all read the same fixed Hill Country
+// endpoints. Editor courses always sample their current terrain.
+const stockSpans = new Map();
 function cableSpan(t, k) {
   if (track.course?.physicsTest)
     return [
       [0, 5, -t],
       [0, 5, -t - 66],
     ];
-  return [
+  const cacheable = track.course === originalCourse && t >= -66 && t <= track.length + 66;
+  const id = t * 4 + k;
+  if (cacheable) {
+    const span = stockSpans.get(id);
+    if (span) return span;
+  }
+  const span = [
     [center(t) + 8 + k * 0.9, hill(t) + 5, -t],
     [center(t + 66) + 8 + k * 0.9, hill(t + 66) + 5, -t - 66],
   ];
+  if (cacheable) stockSpans.set(id, span);
+  return span;
 }
 function cableContact(q, magnetic = false) {
   if (track.course?.openGround) return null;
@@ -49,9 +60,7 @@ function cableContact(q, magnetic = false) {
     for (const k of track.course?.physicsTest ? [0] : [-1, 1]) {
       if (track.course?.physicsTest && (t < TEST_CABLE_START || t >= TEST_CABLE_END)) continue;
       if (!track.course?.physicsTest && broken.has(wireKey(t, k))) continue;
-      const [a, b] = cableSpan(t, k),
-        axis = b.map((v, i) => v - a[i]),
-        len2 = dot(axis, axis);
+      const [a, b] = cableSpan(t, k);
       if (
         !test &&
         (q.x < Math.min(a[0], b[0]) - reach ||
@@ -60,36 +69,34 @@ function cableContact(q, magnetic = false) {
           q.y > Math.max(a[1], b[1]) + reach)
       )
         continue;
+      const axis = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const tangent = norm(axis);
       for (const sample of q.samples) {
-        const v = sample.arm,
-          rel = [q.x + v[0] - a[0], q.y + v[1] - a[1], q.z + v[2] - a[2]];
+        const v = sample.arm;
         // Select the continuous wire by longitudinal position, not capsule end caps.
-        const u = -rel[2] / 66;
+        const z = q.z + v[2] - a[2];
+        const u = -z / 66;
         if (u < 0 || u >= 1) continue;
-        const offset = rel.map((x, i) => x - u * axis[i]);
-        const tangent = norm(axis);
-        const axial = dot(offset, tangent);
-        const delta = offset.map((x, i) => x - axial * tangent[i]),
-          gap = Math.hypot(...delta),
+        // Project first, allocating a normal only for an actual contact.
+        const ox = q.x + v[0] - a[0] - u * axis[0];
+        const oy = q.y + v[1] - a[1] - u * axis[1];
+        const oz = z - u * axis[2];
+        const axial = ox * tangent[0] + oy * tangent[1] + oz * tangent[2];
+        const dx = ox - axial * tangent[0],
+          dy = oy - axial * tangent[1],
+          dz = oz - axial * tangent[2];
+        const gap = Math.hypot(dx, dy, dz),
           depth = sample.r + CABLE_RADIUS - gap;
         if (gap < 1e-8) continue;
-        const N = delta.map((x) => x / gap);
-        // Short-range attraction acts only on the lower engine above the wire.
-        const sideways = Math.abs(Math.sin(q.heading - Math.atan2(tangent[0], -tangent[2])));
         const board = !!sample.cableFrame;
         const capture = sample.cableFrame;
         if (test && sample.cableFrame && Math.abs(depth) < Math.abs(testCableGap)) {
           testCableGap = -depth;
           testCableStatus = depth > 0 ? 'Engine contact' : 'No engine contact';
         }
-        if (
-          magnetic &&
-          capture &&
-          depth > -CABLE_CAPTURE &&
-          N[1] > 0 &&
-          offset[1] > 0 &&
-          q.y > a[1] + u * axis[1]
-        ) {
+        if (depth <= -CABLE_CAPTURE) continue;
+        const N = [dx / gap, dy / gap, dz / gap];
+        if (magnetic && capture && depth > -CABLE_CAPTURE && N[1] > 0 && oy > 0 && q.y > a[1] + u * axis[1]) {
           const point = a.map((x, i) => x + u * axis[i]);
           const score = depth - (sample.wheel ? 0.12 : 0) - 0.18 * Math.abs(q.x - point[0]);
           if (!near || score > near.score) near = { depth, N, arm: v, axis: tangent, point, score };

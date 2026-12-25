@@ -310,26 +310,22 @@ function carSurface(t, dx, dz, py, radius, reach = 0) {
   const M = pose.M,
     dy = py - pose.y,
     bounds = (t.panelBounds ??= []);
-  let local = [
-      M[0] * dx + M[1] * dy - M[2] * dz,
-      M[4] * dx + M[5] * dy - M[6] * dz,
-      M[8] * dx + M[9] * dy - M[10] * dz,
-    ],
-    best = null;
-  if (t.tumble) local[1] += t.tumble.h;
+  const lx = M[0] * dx + M[1] * dy - M[2] * dz,
+    ly = M[4] * dx + M[5] * dy - M[6] * dz + (t.tumble ? t.tumble.h : 0),
+    lz = M[8] * dx + M[9] * dy - M[10] * dz;
+  let best = null;
   function contact(n, depth) {
     if (depth <= 0 || (best && depth <= best.depth)) return;
     let [nx, ny, z] = [0, 1, 2].map((i) => M[i] * n[0] + M[4 + i] * n[1] + M[8 + i] * n[2]);
     best = { depth, nx, ny, nz: -z, dx, dz, reach, py };
   }
-  let pos = local.slice();
-  if (t.shell)
-    for (let i = 0; i < 3; i++) {
-      let v = deform(t.shell, pos, (t.tempPoint ??= [0, 0, 0]));
-      for (let j = 0; j < 3; j++) pos[j] += local[j] - v[j];
-    }
   if (!t.liveBounds) {
     let list = (t.liveBounds = []);
+    // Include the four tyres at both extremes of their suspension travel.
+    list.halfWidth = 1.02;
+    list.halfLength = 1.63;
+    list.bottom = -0.1;
+    list.top = 0.89;
     for (let k = 0; k < panels.length; k++) {
       let mount = t.mounts?.[k];
       if (mount?.gone) continue;
@@ -338,6 +334,10 @@ function carSurface(t, dx, dz, py, radius, reach = 0) {
       if (!b || b.m !== rot) b = bounds[k] = panelBounds(panels[k], rot);
       b.k = k;
       list.push(b);
+      list.halfWidth = Math.max(list.halfWidth, Math.abs(b.x) + b.w);
+      list.halfLength = Math.max(list.halfLength, Math.abs(b.z) + b.l);
+      list.bottom = Math.min(list.bottom, b.y - b.h);
+      list.top = Math.max(list.top, b.y + b.h);
     }
     // Preserve panel order. Each bucket covers a half metre plus the largest
     // eligible sample radius on both sides. Larger samples retain the full scan.
@@ -356,6 +356,25 @@ function carSurface(t, dx, dz, py, radius, reach = 0) {
       }
     }
   }
+  // The inverse deformation step is local minus an interpolation of the
+  // lattice offsets. An expanded box therefore rejects distant cliff samples
+  // safely, even with moving panels. Additional point dents use the full path.
+  const range = t.liveBounds;
+  const pad = radius + (t.shell ? (t.shell.dimples ? Infinity : t.shell.maxOffset) : 0) + 1e-6;
+  if (
+    Math.abs(lx) > range.halfWidth + pad ||
+    Math.abs(lz) > range.halfLength + pad ||
+    ly < range.bottom - pad ||
+    ly > range.top + pad
+  )
+    return null;
+  const local = [lx, ly, lz],
+    pos = local.slice();
+  if (t.shell)
+    for (let i = 0; i < 3; i++) {
+      let v = deform(t.shell, pos, (t.tempPoint ??= [0, 0, 0]));
+      for (let j = 0; j < 3; j++) pos[j] += local[j] - v[j];
+    }
   const candidates =
     radius <= 0.5 && t.liveBounds.bins ? t.liveBounds.bins.get(Math.floor(pos[2] * 2)) : t.liveBounds;
   if (candidates)

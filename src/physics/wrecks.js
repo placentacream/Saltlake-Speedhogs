@@ -1,4 +1,4 @@
-import { remountDistance } from '../race/throwables.js';
+import { roadRemount } from '../race/remount.js';
 import { island } from '../island/runtime.js';
 import { recovery, placeBike } from '../island/trips.js';
 import { parkSpawn, placeParkBike } from '../park/respawn.js';
@@ -448,7 +448,7 @@ function debrisStepProfiled(r, dt) {
     race.p.debris = null;
     const site = track.course?.island && recovery(island.map, race.p);
     const spawn = race.park && parkSpawn(race, contactHeight, loose.debris);
-    if (!spawn) race.p.d = remountDistance(race.p.d, clamp(race.p.x, -4.6, 4.6));
+    if (!spawn && !site) Object.assign(race.p, roadRemount(race.p.d, clamp(race.p.x, -4.6, 4.6)));
     race.wreck = null;
     Object.assign(race.p, {
       frontTravel: 0,

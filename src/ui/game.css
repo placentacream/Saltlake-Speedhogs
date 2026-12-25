@@ -342,6 +342,23 @@ button {
     color: white;
     font: 850 clamp(10px, 2.85vw, 13px) system-ui;
   }
+  .touch .steer {
+    position: relative;
+  }
+  /* The hit areas meet at neutral. A thin bar grows out from the gap. */
+  .touch .steer::after {
+    content: '';
+    position: absolute;
+    inset: -1px calc(-1px - var(--gap) / 2) -1px 0;
+    padding: 0 calc(5px + var(--gap) / 2) 0 5px;
+    background: linear-gradient(#152639, #152639) right top 5px / var(--lock, 0%) 3px no-repeat content-box;
+  }
+  .touch [data-k='d']::after {
+    left: calc(-1px - var(--gap) / 2);
+    right: 0;
+    padding: 0 5px 0 calc(5px + var(--gap) / 2);
+    background-position: left top 5px;
+  }
   .touch .steer::before {
     content: '';
     display: block;
@@ -370,7 +387,7 @@ button {
     color: #72dfdc;
     font-size: 15px;
   }
-  .touch button:active,
+  .touch button:not(.steer):active,
   .touch button.held,
   .touch [aria-pressed='true'] {
     background: #ffcd69;

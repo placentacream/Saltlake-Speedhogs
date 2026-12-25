@@ -245,14 +245,33 @@ const heldPointers = new Map();
 // gives full lock. Slide toward the gap to feather the steering or cross it
 // to countersteer, without lifting the other thumb off the throttle.
 const steeringPointers = new Map();
-function steerPointer(e, button) {
-  if (!button.classList.contains('steer') || (race.foot && !race.driven)) return;
-  const left = touchPad.querySelector('[data-k="a"]').getBoundingClientRect();
-  const right = touchPad.querySelector('[data-k="d"]').getBoundingClientRect();
-  const middle = (left.right + right.left) / 2;
-  const u = Math.max(-1, Math.min(1, (e.clientX - middle) / Math.max(1, (right.left - left.left) * 0.5)));
-  steeringPointers.set(e.pointerId, Math.abs(u) < 0.06 ? 0 : u);
-  controller.touchSteer = steeringPointers.size === 1 ? steeringPointers.values().next().value : 0;
+const arrows = ['a', 'd'].map((key) => touchPad.querySelector('[data-k="' + key + '"]'));
+let rocker;
+window.addEventListener('resize', () => {
+  rocker = null;
+});
+function showSteering() {
+  const value = steeringPointers.size > 1 ? 0 : (steeringPointers.values().next().value ?? null);
+  controller.touchSteer = value;
+  // The captured pointer still belongs to the starting button when the
+  // thumb crosses the centre. Show the command, including partial lock.
+  for (let i = 0; i < 2; i++) {
+    const amount = Math.max(0, i ? value : -value);
+    arrows[i].classList.toggle('held', amount > 0);
+    arrows[i].style.setProperty('--lock', Math.round(amount * 100) + '%');
+  }
+}
+function steerPointer(e) {
+  if (!rocker) {
+    const [left, right] = arrows.map((button) => button.getBoundingClientRect());
+    rocker = {
+      middle: (left.right + right.left) / 2,
+      range: Math.max(1, (right.left - left.left) / 2),
+    };
+  }
+  const u = Math.max(-1, Math.min(1, (e.clientX - rocker.middle) / rocker.range));
+  steeringPointers.set(e.pointerId, Math.sign(u) * Math.max(0, (Math.abs(u) - 0.08) / 0.92));
+  showSteering();
 }
 for (const button of touchPad.querySelectorAll('[data-k]')) {
   const key = button.dataset.k;
@@ -260,18 +279,20 @@ for (const button of touchPad.querySelectorAll('[data-k]')) {
     e.preventDefault();
     button.setPointerCapture(e.pointerId);
     heldPointers.set(e.pointerId, button);
-    steerPointer(e, button);
-    button.classList.add('held');
+    if (button.classList.contains('steer') && (!race.foot || race.driven)) {
+      rocker = null;
+      steerPointer(e);
+    } else button.classList.add('held');
     keyDown(key);
   });
   button.addEventListener('pointermove', (e) => {
-    if (heldPointers.get(e.pointerId) === button) steerPointer(e, button);
+    if (steeringPointers.has(e.pointerId)) steerPointer(e);
   });
   function release(e) {
-    if (steeringPointers.delete(e.pointerId))
-      controller.touchSteer = steeringPointers.values().next().value ?? null;
+    const steering = steeringPointers.delete(e.pointerId);
+    if (steering) showSteering();
     if (!heldPointers.delete(e.pointerId) || [...heldPointers.values()].includes(button)) return;
-    button.classList.remove('held');
+    if (!steering) button.classList.remove('held');
     releaseKey(key);
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
@@ -295,7 +316,7 @@ function clearInputs() {
   for (const button of heldPointers.values()) button.classList.remove('held');
   heldPointers.clear();
   steeringPointers.clear();
-  controller.touchSteer = null;
+  showSteering();
 }
 
 export { clearInputs, heldPointers, keyDown, releaseKey, syncPistol, touchPad };

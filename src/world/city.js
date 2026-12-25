@@ -90,6 +90,9 @@ const City = (() => {
   }
   const rampByJunction = [];
   const skyRamp = { d: 1440, x: 3.35, run: 40, rise: 10, half: 2.4 };
+  // Time penalties belong to the results clock. A reset must not skip
+  // a traffic light, a targeting warning or the middle of a dive.
+  let cityTime = 0;
   let patrolAt, officer, cruiserAt, helicopter;
   const passes = [],
     wrecks = [],
@@ -110,6 +113,7 @@ const City = (() => {
   }
 
   function reset() {
+    cityTime = 0;
     companion = null;
     blocks.length = heavy.length = walkers.length = ramps.length = 0;
     patrolAt = 215;
@@ -428,7 +432,7 @@ const City = (() => {
   }
 
   // Cars and pedestrians move parallel to each other while the avenue has a red light.
-  const phase = (b) => (race.elapsed + b.offset) % 16;
+  const phase = (b) => (cityTime + b.offset) % 16;
   function speed(b, dir, x, half) {
     const gap = -dir * x - 7 - half;
     if (gap < -0.1 || phase(b) < 5) return 13;
@@ -472,7 +476,7 @@ const City = (() => {
       v: race.p.speed + 9,
       targetV: race.p.speed + 9,
       color: '15263e',
-      nextRam: race.elapsed + 1.2,
+      nextRam: cityTime + 1.2,
     };
     initCar(car);
     race.traffic.push(car);
@@ -507,13 +511,13 @@ const City = (() => {
       Math.abs(gap) < 2 &&
       beside > 1.6 &&
       beside < 3.8 &&
-      race.elapsed > t.nextRam
+      cityTime > t.nextRam
     ) {
-      t.ramUntil = race.elapsed + 0.88;
-      t.nextRam = race.elapsed + 3.8;
+      t.ramUntil = cityTime + 0.88;
+      t.nextRam = cityTime + 3.8;
       noticeText(t.flank > 0 ? 'RAM FROM RIGHT' : 'RAM FROM LEFT');
     }
-    t.ramming = race.elapsed < t.ramUntil;
+    t.ramming = cityTime < t.ramUntil;
     t.lane = clamp(race.p.x + t.flank * (t.ramming ? -1.6 : 2.55), -5, 5);
     for (const a of ramps) {
       const ahead = a.d - t.d;
@@ -530,7 +534,7 @@ const City = (() => {
     const roof = styleOf(t).roof;
     box(m, '142234', 0, roof + 0.07, 0, 1.24, 0.12, 0.34);
     for (const s of [-1, 1]) {
-      const on = !t.disabled && Math.sin(race.elapsed * 23) * s > 0;
+      const on = !t.disabled && Math.sin(cityTime * 23) * s > 0;
       box(m, on ? (s < 0 ? 'ff292f' : '37baff') : '29384b', s * 0.34, roof + 0.18, 0, 0.56, 0.17, 0.31);
       box(m, 'e6eef1', s * 0.983, 0.79, 0.04, 0.035, 0.32, 1.72);
       box(m, 'efb93e', s * 1.008, 0.8, -0.34, 0.03, 0.24, 0.24, 0, 0, 0.785);
@@ -1313,7 +1317,7 @@ const City = (() => {
       follow(w, dt);
       if (w.ride) return;
     } else if (w.escape) runAway(w, dt);
-    else if (!w.entry) placeWalker(w, race.elapsed);
+    else if (!w.entry) placeWalker(w, cityTime);
     for (const r of bikes) {
       if (
         r.dead ||
@@ -1525,7 +1529,7 @@ const City = (() => {
         y: elevation(d - 18) + 12,
         d: d - 18,
         phase: 'chase',
-        nextShot: race.elapsed + 2.8,
+        nextShot: cityTime + 2.8,
         hp: 4,
         diveAt: Math.max(d + 150, pass.dive),
         walkTime: 0,
@@ -1567,7 +1571,7 @@ const City = (() => {
     h.vx = clamp((h.x - oldX) / dt, -25, 25);
     h.vd = clamp((h.d - oldD) / dt, -60, 90);
     h.vy = clamp((h.y - oldY) / dt, -25, 25);
-    h.roll = 0.09 * Math.sin(race.elapsed * 2) + h.rollV * 0.18;
+    h.roll = 0.09 * Math.sin(cityTime * 2) + h.rollV * 0.18;
     h.rollV *= damp;
     h.pitch = h.phase === 'dive' ? 0.22 : -0.06;
     if (wall(h.x, h.d, h.y, 1.4) || h.y <= height(h.x, h.d, h.y) + 1.4) {
@@ -1596,7 +1600,7 @@ const City = (() => {
     if (race.wreck) {
       h.aim = null;
       h.y = lerp(h.y, elevation(h.d) + 14, dt * 2);
-      h.nextShot = race.elapsed + 2;
+      h.nextShot = cityTime + 2;
       if (h.phase === 'dive') h.phase = 'leave';
       return;
     }
@@ -1607,7 +1611,7 @@ const City = (() => {
     if (walking) h.walkTime += dt;
     if (h.phase === 'chase' && (d >= h.diveAt || h.walkTime >= 10)) {
       h.phase = 'dive';
-      h.start = race.elapsed;
+      h.start = cityTime;
       h.aim = null;
       h.startY = h.y - elevation(h.d);
       h.lead = h.d - d;
@@ -1622,7 +1626,7 @@ const City = (() => {
     }
     if (h.phase === 'dive') {
       // Commit to one lane. The player has time to steer clear.
-      const u = clamp((race.elapsed - h.start) / 1.85, 0, 1);
+      const u = clamp((cityTime - h.start) / 1.85, 0, 1);
       h.x = lerp(h.x, h.lane, 1 - Math.exp(-dt * 5));
       h.d = d + lerp(h.lead, -3, u);
       h.y = elevation(h.d) + lerp(h.startY, h.diveHeight + 1.55, u * u);
@@ -1648,28 +1652,28 @@ const City = (() => {
         : race.p.speed * Math.cos(race.p.heading) - race.p.side * Math.sin(race.p.heading);
     const oldBase = elevation(h.d);
     h.d = lerp(h.d + pace * dt, d + 27, 1 - Math.exp(-dt * 1.6));
-    h.x = lerp(h.x, clamp(x * 0.48 + 3 * Math.sin(race.elapsed * 1.5), -4.5, 4.5), dt * 3);
+    h.x = lerp(h.x, clamp(x * 0.48 + 3 * Math.sin(cityTime * 1.5), -4.5, 4.5), dt * 3);
     h.y =
       elevation(h.d) +
       lerp(
         h.y - oldBase,
-        9.4 + Math.sin(race.elapsed * 2) + (walking ? Math.max(0, y - elevation(d)) : 0),
+        9.4 + Math.sin(cityTime * 2) + (walking ? Math.max(0, y - elevation(d)) : 0),
         dt * 2
       );
-    if (!h.aim && race.elapsed >= h.nextShot) {
+    if (!h.aim && cityTime >= h.nextShot) {
       const lead = walking ? race.foot.walkX || 0 : 0;
       const spread = race.driven ? (Math.random() - 0.5) * 1.8 : 0;
       h.aim = {
         x: x + lead * 0.65 + spread,
         d: d + pace * 0.65,
-        fire: race.elapsed + 0.65,
+        fire: cityTime + 0.65,
         lift: walking ? Math.max(0, y - elevation(d)) : 0,
       };
     }
-    if (h.aim && race.elapsed >= h.aim.fire) {
+    if (h.aim && cityTime >= h.aim.fire) {
       const a = h.aim;
       h.aim = null;
-      h.nextShot = race.elapsed + 1.35;
+      h.nextShot = cityTime + 1.35;
       h.flash = 0.14;
       h.target = a;
       thump(0.45, 0.11, 720);
@@ -1713,7 +1717,7 @@ const City = (() => {
       box(m, navy, s * 1.36, 0.38, 0.28, 0.08, 0.58, 1.46);
       box(
         m,
-        !h.exploded && Math.sin(race.elapsed * 22) * s > 0 ? (s > 0 ? 'ff212b' : '37cfff') : steel,
+        !h.exploded && Math.sin(cityTime * 22) * s > 0 ? (s > 0 ? 'ff212b' : '37cfff') : steel,
         s * 0.68,
         1.2,
         0,
@@ -1726,8 +1730,8 @@ const City = (() => {
     }
     if (h.phase === 'down') return;
     for (let i = 0; i < 2; i++) {
-      box(m, '202432', 0, 1.9, 0, 10.6, 0.08, 0.24, race.elapsed * 32 + (i * PI) / 2);
-      box(m, steel, 0.21, 1.17, 6.25, 0.08, 1.78, 0.16, 0, 0, race.elapsed * 42 + (i * PI) / 2);
+      box(m, '202432', 0, 1.9, 0, 10.6, 0.08, 0.24, cityTime * 32 + (i * PI) / 2);
+      box(m, steel, 0.21, 1.17, 6.25, 0.08, 1.78, 0.16, 0, 0, cityTime * 42 + (i * PI) / 2);
     }
     if (graphics.shadowPass || race.wreck) return;
     if (h.phase === 'dive') {
@@ -1768,6 +1772,7 @@ const City = (() => {
     return cityStepInner(dt);
   }
   function cityStepInner(dt) {
+    cityTime += dt;
     airPatrol(dt);
     patrol();
     dispatch();
@@ -1821,7 +1826,7 @@ const City = (() => {
   function drawOfficer(m, r) {
     box(m, 'ebf1f4', 0, 0.91, 0.84, 0.85, 0.43, 0.42);
     for (const side of [-1, 1]) {
-      const lit = Math.sin(race.elapsed * 19) * side > 0;
+      const lit = Math.sin(cityTime * 19) * side > 0;
       box(m, lit ? (side > 0 ? 'ff273b' : '33caff') : '263861', side * 0.32, 1.2, 0.84, 0.24, 0.18, 0.28);
     }
     if (!r.body) return;
@@ -1866,12 +1871,12 @@ const City = (() => {
     } else m = w.ride ? seatFrame(w) : model(w.x, 0.9 + (w.alt || 0), -w.d, 1, 1, 1, -w.facing);
     const stride =
       w === companion || w.entry
-        ? Math.min(0.85, Math.hypot(w.vx, w.vd) * 0.16) * Math.sin(race.elapsed * 15)
+        ? Math.min(0.85, Math.hypot(w.vx, w.vd) * 0.16) * Math.sin(cityTime * 15)
         : w.escape
-          ? 0.93 * Math.sin(race.elapsed * 16)
+          ? 0.93 * Math.sin(cityTime * 16)
           : !w.sidewalk && phase(w.b) >= 7.5
             ? 0
-            : 0.55 * Math.sin(race.elapsed * 8 + w.d);
+            : 0.55 * Math.sin(cityTime * 8 + w.d);
     const glam = w.look === 'glam',
       strong = w.look === 'strong';
     const shirt = glam ? 'd82f63' : strong ? '203144' : w.color;
@@ -2569,6 +2574,7 @@ const City = (() => {
     spillPassenger,
     pushWalker,
     walkBlocked,
+    crossingBlocked: (test) => heavy.some(test),
     base,
     reset,
     blast,
