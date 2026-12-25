@@ -37,10 +37,65 @@ test('traffic follows legal lanes in both directions and cannot jump legs across
       const near = map.nearest(p.x, p.d, 32);
       assert.ok(near && near.dist < near.r.width, route.id);
       assert.equal(!!map.districts.visit(p.x, p.d, null, 0.35), false, route.id + ' ' + p.x + ',' + p.d);
+      if (p.turn && Math.abs(p.range) < 24 && route.lane > 4) {
+        // The centre of the path can be legal while a bumper clips the verge.
+        const sn = Math.sin(p.heading),
+          cs = Math.cos(p.heading);
+        for (const x of [-1.1, 1.1])
+          for (const z of [-2.2, 2.2]) {
+            const corner = map.nearest(p.x + x * cs + z * sn, p.d - x * sn + z * cs, 32);
+            assert.ok(corner && corner.dist < corner.r.width, route.id + ' at ' + p.turn.node);
+          }
+      }
       roads.add(q.road);
     }
   }
   for (const road of map.roads) if (road.kind !== 'dock') assert.ok(roads.has(road), road.name);
+});
+
+function approach(life, node, id, reverse, kind, range, speed = 0, wait = 0) {
+  const a = life.drivers.find((v) => v.kind === kind && v.route.id === id && v.route.reverse === reverse);
+  const apex = a.route.path.find((p) => p.turn?.node === node && p.range === 0);
+  return Object.assign(a, { at: apex.at - range, speed, wait });
+}
+
+test('a tight inside turn cannot take a car through a bike waiting in front of it', () => {
+  const life = fleet(map);
+  const bike = approach(life, 'mine', 'express', false, 'bike', 19);
+  const car = approach(life, 'mine', 'ridge', false, 'car', 18.4);
+  life.drivers = [car, bike];
+  life.teams = [];
+  for (let i = 0; i < 130; i++) {
+    life.clock += 0.1;
+    schedule(life, [], 0.1);
+    assert.ok(distance(car, bike) > 4);
+    if (i === 0) {
+      assert.equal(car.speed, 0);
+      assert.ok(bike.speed > 0);
+    }
+  }
+  assert.ok(car.range < -22 || !car.turn);
+});
+
+test('a crossing stays clear for the last car in a convoy, then lets a waiting street through', () => {
+  const life = fleet(map);
+  const leaving = approach(life, 'city', 'express', true, 'car', 14, 6);
+  const waiting = approach(life, 'city', 'dunes', false, 'car', 27, 0, 12);
+  life.drivers = [waiting, leaving];
+  life.teams = [];
+  function advance() {
+    life.clock += 0.1;
+    schedule(life, [], 0.1);
+  }
+  advance();
+  assert.equal(life.priority.get('city')?.id, leaving.id);
+  assert.equal(waiting.speed, 0);
+  for (let i = 0; i < 180; i++) {
+    advance();
+    assert.ok(distance(leaving, waiting) > 5);
+  }
+  assert.ok(leaving.range < -22 || !leaving.turn);
+  assert.ok(waiting.range < -22 || !waiting.turn);
 });
 
 test('unobserved traffic keeps moving, racers change places and every crew has a safe rendezvous', () => {
@@ -60,10 +115,12 @@ test('unobserved traffic keeps moving, racers change places and every crew has a
   assert.ok(moving.filter((a) => a.kind === 'car').length > 100);
   assert.ok(moving.filter((a) => a.kind === 'bike').length >= 30);
   assert.equal(life.teams.length, 8);
-  for (let i = 0; i < 2500; i++) {
+  for (let i = 0; i < 7200; i++) {
     life.clock += 0.1;
     schedule(life, [], 0.1);
     if (i % 40 !== 0) continue;
+    for (const a of moving)
+      assert.ok(a.wait < 45, 'Vehicle ' + a.id + ' blocked near ' + a.to + ' at ' + life.clock);
     for (const t of life.teams) {
       const leader = t.riders[0];
       seen.add(leader.name);

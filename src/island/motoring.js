@@ -120,7 +120,16 @@ export function fleet(map) {
         );
       }
     }
-  return { drivers, racers, teams, pool: new Map(), priority: new Map(), clock: 0, last: 0 };
+  return {
+    drivers,
+    racers,
+    teams,
+    pool: new Map(),
+    priority: new Map(),
+    queues: new Map(),
+    clock: 0,
+    last: 0,
+  };
 }
 
 export function poseAt(a, offset, out) {
@@ -151,11 +160,12 @@ function prepareBuckets(life, users) {
   for (const a of life.drivers) if (!a.hidden) index(life, a);
   for (const p of users) if (!p.afloat) index(life, p);
 }
-// One approach at a time has priority through a crossing. Keep it through
-// the turn, permit following vehicles from that street, then release it.
-// An abandoned vehicle cannot hold the junction indefinitely.
+// Inside the braking distance a whole convoy must clear the crossing
+// before the next street gets a turn. Allow a metre or two for reaction.
+const committed = (a) => a.range < 24 + (a.speed * a.speed) / 12;
 function yieldAtJunctions(life) {
-  const priority = life.priority;
+  const { priority, queues } = life;
+  queues.clear();
   for (const [node, a] of priority)
     if (
       a.turn?.node !== node ||
@@ -179,12 +189,16 @@ function yieldAtJunctions(life) {
     )
       continue;
     const node = a.turn.node;
+    if (a.wait > 3 && a.range > 19 && a.range < 38 && a.wait > (queues.get(node)?.wait || 0))
+      queues.set(node, a);
     const time = a.range / Math.max(a.speed, 8) - (a.wait || 0);
     const other = priority.get(node);
     // Once committed, a faster vehicle cannot take priority from its side.
     if (
       !other ||
-      ((other.grant === life.clock || other.range > Math.max(32, other.speed * 3.6)) &&
+      (committed(a) && !committed(other)) ||
+      (committed(a) === committed(other) &&
+        (other.grant === life.clock || other.range > Math.max(32, other.speed * 3.6)) &&
         time < other.range / Math.max(other.speed, 8) - (other.wait || 0))
     ) {
       priority.set(node, a);
@@ -204,7 +218,10 @@ function safeSpeed(a, pace, life, dt) {
     beside = false;
   const first = a.turn && life.priority.get(a.turn.node);
   const yieldNow = first && first.turn.from !== a.turn.from;
-  if (yieldNow && a.range > 19) {
+  // Close the back of a long convoy to give waiting cross traffic a gap.
+  const queue = a.turn && life.queues.get(a.turn.node);
+  const hold = queue && queue.turn.from !== a.turn.from && first?.range < 11 && !committed(a);
+  if ((yieldNow || hold) && a.range > 19) {
     room = Math.min(room, Math.sqrt(10 * Math.max(0, a.range - 27)));
   }
 
@@ -218,6 +235,25 @@ function safeSpeed(a, pace, life, dt) {
           dd = b.d - a.d,
           along = dx * sn + dd * cs;
         if (along > 61 || along < -12) continue;
+        // The tail of a sharp turn can double back towards the approach.
+        // Compare progress from the same approach, even when drivers
+        // choose different exits and their turns have different radii.
+        if (
+          a.turn &&
+          a.turn.node === b.turn?.node &&
+          a.turn.from === b.turn.from &&
+          (a.turn.tight || b.turn.tight) &&
+          Math.min(a.range, b.range) < 20
+        ) {
+          const delta = a.range + a.turn.correction - (b.range + b.turn.correction);
+          if (delta < 0 || (delta === 0 && a.id < b.id)) continue;
+          const gap = delta - 14;
+          room = Math.min(
+            room,
+            Math.max(0, b.speed + gap * 0.84),
+            Math.sqrt(b.speed * b.speed + 10 * Math.max(0, gap))
+          );
+        }
         const side = dx * cs - dd * sn;
         const margin = (bike ? 0.48 : 1.12) + (b.kind === 'car' ? 1.18 : 0.65);
         // Stay out for as long as it takes to clear the other bike.

@@ -10,15 +10,15 @@ export const routes = {
   downtown: 'city west metro heights harbour reef port',
   express:
     'city west metro heights harbour emerald grove estuary beach hills bluff east ranch south custom mine',
-  north: 'bay summit grove estuary strip marsh',
+  north: 'bay summit grove emerald harbour heights free',
   east: 'quarry marsh strip bluff light east',
   quarry: 'quay quarry east ranch',
-  airport: 'marsh strip jet quarry',
-  ridge: 'quay ranch south custom',
+  airport: 'strip jet quarry east bluff',
+  ridge: 'quay ranch south custom mine lab',
   dunes: 'city pad lab mine dunes',
-  depot: 'pier pad lab quay',
-  cove: 'west metro village pier',
-  gully: 'heights free bay summit grove emerald harbour',
+  depot: 'pier pad lab mine custom quay',
+  cove: 'metro village free heights',
+  gully: 'heights free bay marsh strip estuary grove emerald harbour',
 };
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const angle = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
@@ -60,6 +60,7 @@ export function itinerary(map, id, reverse, lane) {
       h2 = angle(b[0], b[1]),
       change = wrap(h2 - h1);
     const cut = clamp(Math.abs(change) * 8, 6, 13);
+    r.tight = Math.abs(change) > 1.87;
     let first = 0,
       last = a.length - 1;
     while (first < b.length - 1 && gap(start, b[first]) < cut) first++;
@@ -68,7 +69,11 @@ export function itinerary(map, id, reverse, lane) {
     prev.end = last;
     // Handle very acute turns without extending a lane beyond a junction.
     const dir = h1 + change * 0.5;
-    const offset = ((r.offset + prev.offset) * 0.5) / Math.max(0.58, Math.cos(change * 0.5));
+    // On a right turn, the inside lane already cuts across the bend.
+    // Pull its control point back towards the junction so the vehicle
+    // fits even on the six-metre half-width of the trail.
+    const inside = change > 0 ? Math.max(0, Math.cos(change)) : 1;
+    const offset = ((r.offset + prev.offset) * 0.5 * inside) / Math.max(0.58, Math.cos(change * 0.5));
     r.bend = [start[0] + Math.cos(dir) * offset, start[1] - Math.sin(dir) * offset, start[2]];
   }
   for (let i = 0; i < legs.length; i++) {
@@ -76,13 +81,24 @@ export function itinerary(map, id, reverse, lane) {
       prev = legs.at(i - 1),
       a = prev.out[prev.end],
       b = r.out[r.begin];
+    // The inner and outer paths reach the bend at different distances.
+    // Measure the approach from a common line across the incoming road.
+    let correction = gap(a, prev.out.at(-1)),
+      last = a;
     for (let k = 1; k < 10; k++) {
       const t = k / 10;
-      if (k === 5) crossings.push({ node: stops[i], index: path.length, from: prev.edge.id });
-      push(
-        a.map((x, j) => x * (1 - t) ** 2 + 2 * r.bend[j] * t * (1 - t) + b[j] * t * t),
-        r
-      );
+      const v = a.map((x, j) => x * (1 - t) ** 2 + 2 * r.bend[j] * t * (1 - t) + b[j] * t * t);
+      correction -= gap(last, v);
+      last = v;
+      if (k === 5)
+        crossings.push({
+          node: stops[i],
+          index: path.length,
+          from: prev.edge.id,
+          correction,
+          tight: r.tight,
+        });
+      push(v, r);
     }
     for (let k = r.begin; k <= r.end; k++) push(r.out[k], r);
   }

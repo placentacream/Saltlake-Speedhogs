@@ -32,7 +32,9 @@ export function meetTeam(map, life, team) {
   const offset = Math.min(125, Math.max(48, first.speed * 3.1));
   let best = -Infinity,
     spawn;
-  for (let i = 0; i < 35; i++) {
+  // If a long queue fills the first stretch, search further up the road.
+  for (let i = 0; i < 79; i++) {
+    if (i === 35 && best >= 0) break;
     const step = offset + (i % 2 ? i + 1 : -i) * 4;
     if (step < 34) continue;
     const p = onLane(team.route, first.at + step);
@@ -45,7 +47,9 @@ export function meetTeam(map, life, team) {
       const b = a.body || a;
       gap = Math.min(gap, (b.x - x) ** 2 + (b.d - d) ** 2);
     }
-    const score = Math.sqrt(gap) - 0.12 * i + Math.min(p.limit, 24) / 5;
+    // Prefer at least 18 m of free space. If even the extended search is
+    // crowded, choose the biggest gap independently of speed and distance.
+    const score = gap < 18 ** 2 ? Math.sqrt(gap) - 18 : Math.sqrt(gap) - 0.12 * i + Math.min(p.limit, 24) / 5;
     if (score > best) {
       best = score;
       spawn = { x, d, heading: p.heading };
