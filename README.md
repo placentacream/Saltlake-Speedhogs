@@ -67,11 +67,13 @@ The top three racers celebrate with anyone aboard at the line. Tap a podium name
 
 ## Racing
 
-Weapons work on foot and on the bike. They’re stowed while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Keys **1** to **5** select fists, machete, spiked bat, pistol and grenades. Your selection carries over when you get off or back on.
+Handheld weapons work on foot and on the bike. Airstrikes also work while driving. Press **M** or tap **Weapon** to cycle through fists, machete and spiked bat. Use **J / K** or **L Hit / R Hit** to strike. Hold and release to charge. Press **G** or tap **Pistol** to draw your pistol, then click or tap a target. Keys **1** to **5** select fists, machete, spiked bat, pistol and grenades. Your selection carries over when you get off or back on.
 
-Press **5** for grenades or **6** for dynamite. Click to throw, or press **Q** for a quick throw. On touchscreens, select **Grenade** or **Dynamite** and tap the target. On a controller, hold D-pad up, choose with the right stick, release the D-pad and use the right trigger. In Physics Test, **Shift+6** spawns a moving rider and **7 / 8 / 9 / 0** handle the remaining test spawns.
+Press **5** for grenades or **6** for dynamite. Click to throw, or press **Q** for a quick throw. On touchscreens, select **Grenade** or **Dynamite** and tap the target. On a controller, hold D-pad up, choose with the right stick, release the D-pad and use the right trigger. In Physics Test, **Shift+6** spawns a moving rider and **Shift+7 / 8 / 9 / 0** handle the remaining test spawns.
 
-Both explosives bounce and detonate after 1.65 seconds. On level ground a dynamite blast cuts roughly 20 m across and 5.6 m deep. Throw into an existing crater to deepen it or overlap blasts to extend the trench. Riders can fall in, including you. Every explosion throws up rubble and can knock a hole in a city building. The game keeps up to 24 blast sites. Repeated dynamite hits at the same spot share a site. Restarting the session clears the terrain.
+Grenades and dynamite bounce and detonate after 1.65 seconds. On level ground a dynamite blast cuts roughly 20 m across and 5.6 m deep. Throw into an existing crater to deepen it or overlap blasts to extend the trench. Riders can fall in, including you. Every explosion throws up rubble and can knock a hole in a city building. The game keeps up to 24 blast sites. Repeated dynamite hits at the same spot share a site. Restarting the session clears the terrain.
+
+Press **7** or select **Airstrike**, then click or tap the ground, a building or a boulder. On a controller, select it with the weapon wheel, aim with the right stick and fire with the right trigger (X / Square while driving). The marker locks onto the spot for 1.6 seconds. The strike cuts a crater roughly 48 m across and 13 m deep, levels nearby city buildings and shatters Hill Country boulders. Reload takes 3 seconds from targeting. Repeated smaller blasts can also bring a building down.
 
 The small FPS counter beside the timer updates twice a second. At racing speed, loose wreckage behind you clears sooner unless it’s still near another rider or moving rapidly towards you.
 

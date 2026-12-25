@@ -1,3 +1,4 @@
+import { stepStrikes } from './airstrike.js';
 import { grenadeStep } from './throwables.js';
 import { unfold, wallContact, recoverOvershoot } from '../park/perimeter.js';
 import { observeJump } from '../park/mode.js';
@@ -55,6 +56,7 @@ function bunnyPoop() {
 // Keep a race alive if the bike's state ever stops being finite.
 function update(dt) {
   grenadeStep(dt);
+  stepStrikes(dt);
   const bike = race.p;
   if (Number.isFinite(bike.d)) bike.lastValidRoad = bike.d;
   try {
