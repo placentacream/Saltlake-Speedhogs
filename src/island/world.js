@@ -44,6 +44,7 @@ function init() {
     'eye',
     'time',
     'enabled',
+    'mood',
     'shadowTex',
     'rider',
     'count',
@@ -165,6 +166,7 @@ export function drawIsland(vp, eye, p) {
     gl.uniform3f(u.rider, p.x, p.alt, -p.d);
     gl.uniform1f(u.time, race.elapsed);
     gl.uniform1f(u.enabled, graphics.shadow ? 1 : 0);
+    gl.uniform1f(u.mood, island.mood || 0);
     gl.uniform1i(u.shadowTex, 0);
     const cuts = [];
     for (const b of blastSites)
@@ -247,7 +249,7 @@ export function drawIsland(vp, eye, p) {
       w.stats.trees++;
     }
   }
-  const actors = moving(island.life, p, depth, clipped, map, island.boat);
+  const actors = moving(island.life, p, depth, clipped, map, island.boat, island.progress?.rings);
   if (actors.data.length) {
     w.actors = upload(actors, w.actors?.b);
     draw(w.actors);

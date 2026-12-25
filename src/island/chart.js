@@ -2,6 +2,7 @@ import { vesselAt } from './sea-lanes.js';
 import { running, teamGuide } from './crews.js';
 import { coastline, lake } from './terrain.js';
 import { colors, distance, ids, places, typeFor } from './trips.js';
+import { trapMedal } from './activities.js';
 
 const size = 7110,
   ink = '#11243a',
@@ -201,6 +202,24 @@ function mark(c, x, y, col, kind, r, visited) {
   c.restore();
 }
 
+function diamond(c, x, y, r, fill, stroke, width = 1.5) {
+  c.beginPath();
+  c.moveTo(x, y - r);
+  c.lineTo(x + r, y);
+  c.lineTo(x, y + r);
+  c.lineTo(x - r, y);
+  c.closePath();
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (stroke) {
+    c.strokeStyle = stroke;
+    c.lineWidth = width;
+    c.stroke();
+  }
+}
+
 export function drawRadar(canvas, s, p, riders = []) {
   const c = canvas.getContext('2d'),
     w = canvas.width,
@@ -246,13 +265,28 @@ export function drawRadar(canvas, s, p, riders = []) {
     const type = typeFor(id);
     circle(c, pt[0], -pt[1], 9 / zoom, colors[type], ink, 3 / zoom);
   }
+  if (s.map.activities && !s.trial) {
+    for (const ring of s.map.activities.rings) {
+      if (s.progress?.rings?.[ring.id]) continue;
+      if ((ring.kind === 'water') !== !!s.boat && distance(p, [ring.x, ring.d]) > 350) continue;
+      if (distance(p, [ring.x, ring.d]) > 620) continue;
+      circle(c, ring.x, -ring.d, 7.5 / zoom, null, ring.kind === 'water' ? aqua : '#ffd838', 3.2 / zoom);
+    }
+    if (!s.boat) {
+      for (const trap of s.map.activities.traps) {
+        if (distance(p, [trap.x, trap.d]) > 620) continue;
+        const gold = trapMedal(trap, s.progress?.traps?.[trap.id]) === 'Gold';
+        diamond(c, trap.x, -trap.d, 8.5 / zoom, gold ? '#ffd838' : '#ff9a2e', ink, 2.4 / zoom);
+      }
+    }
+  }
   for (const rider of riders) player(c, rider.x, -rider.d, rider.heading, 13 / zoom, '#fa6940');
   c.restore();
   player(c, r, r, 0, 20);
 }
 
 let layout = {};
-export function drawAtlas(canvas, s, id, p, riders, crew) {
+export function drawAtlas(canvas, s, id, p, riders, crew, trap) {
   const { map, progress } = s;
   const frame = canvas.getBoundingClientRect();
   const css = Math.min(frame.width, frame.height);
@@ -270,11 +304,17 @@ export function drawAtlas(canvas, s, id, p, riders, crew) {
   // During a time trial show completed gates and the next target. A
   // shortest path back to the start would point the rider the wrong way.
   const last = trial?.index ? course.gates[trial.index - 1].at : 0;
+  const trapNear = trap ? map.nearest(trap.x, trap.d, 40) : null;
   const route = crew
     ? { line: [...crew.route.path.map((q) => q.v), crew.route.path[0].v], length: crew.route.length }
-    : trial
-      ? { line: course.line.slice(0, last + 1), length: course.length - course.stages[last] }
-      : map.route(map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870), map.pathsTo(id));
+    : trap
+      ? map.route(
+          map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870),
+          map.pathsTo(trapNear ? [trapNear.r.a, trapNear.r.b] : 'pier')
+        )
+      : trial
+        ? { line: course.line.slice(0, last + 1), length: course.length - course.stages[last] }
+        : map.route(map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870), map.pathsTo(id));
   c.save();
   c.scale(scale, scale);
   line(c, route.line, '#08243e', 6 / scale);
@@ -296,7 +336,7 @@ export function drawAtlas(canvas, s, id, p, riders, crew) {
   const r = Math.max(7, Math.min(13, css * 0.022));
   const font = Math.max(9, Math.min(15, css * 0.021));
   layout = {};
-  for (const place of crew ? ids : [...ids.filter((k) => k !== id), id]) {
+  for (const place of crew || trap ? ids : [...ids.filter((k) => k !== id), id]) {
     const [x, d] = map.nodes[place],
       u = x * scale,
       v = -d * scale,
@@ -338,6 +378,31 @@ export function drawAtlas(canvas, s, id, p, riders, crew) {
       c.fillText(name, tx, ty);
     }
   }
+  // Uncollected Golden Rings (land and water) and clickable Speed Traps.
+  if (map.activities) {
+    for (const ring of map.activities.rings) {
+      if (progress.rings?.[ring.id]) continue;
+      circle(
+        c,
+        ring.x * scale,
+        -ring.d * scale,
+        Math.max(3.5, r * 0.44),
+        null,
+        ring.kind === 'water' ? aqua : '#ffd838',
+        2.1
+      );
+    }
+    for (const t of map.activities.traps) {
+      const selected = t === trap;
+      const u = t.x * scale,
+        v = -t.d * scale;
+      layout[t.id] = [u + css / 2, v + css / 2];
+      const gold = trapMedal(t, progress.traps?.[t.id]) === 'Gold';
+      if (selected) circle(c, u, v, r * 1.35, '#ffffff42', '#fff', 2);
+      diamond(c, u, v, r * (selected ? 1.05 : 0.72), gold ? '#ffd838' : '#ff9a2e', ink, 1.8);
+      if (progress.traps?.[t.id]) circle(c, u + r * 0.55, v - r * 0.55, Math.max(2, r * 0.2), cream, ink, 1);
+    }
+  }
   // One arrow per group until selected. Offset crowded pins just far
   // enough for each destination to remain tappable on a phone.
   if (!s.life.closed)
@@ -376,6 +441,8 @@ export function drawAtlas(canvas, s, id, p, riders, crew) {
         circle(c, u, v, r * 1.55, ink, cream, 1.6);
       }
       player(c, u, v, leader.heading, r * (selected ? 1.12 : 0.91), pink);
+      if (progress.crews?.[team.id])
+        circle(c, u + r * 0.65, v - r * 0.65, Math.max(2.2, r * 0.23), '#ffd838', ink, 1.2);
     }
   for (const rider of riders) player(c, rider.x * scale, -rider.d * scale, rider.heading, r, '#ff7733');
   player(c, p.x * scale, -p.d * scale, p.heading, r * 1.22);

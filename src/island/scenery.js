@@ -2,6 +2,7 @@ import { waterfront } from './harbour.js';
 import { batch } from './geometry.js';
 import { sea, airpark, yard } from './network.js';
 import { ids, colors, spawnAt, typeFor } from './trips.js';
+import { stuntRamps } from './ramps.js';
 import { clamp } from '../math.js';
 
 export const sector = 192;
@@ -255,11 +256,76 @@ export function districts(map) {
       670
     );
   }
+  // Speed trap radar gantries (masts stand safely outside road edges).
+  for (const trap of map.activities?.traps || []) {
+    const { x, d, y, heading, width } = trap;
+    const dx = Math.cos(heading),
+      dd = -Math.sin(heading);
+    const span = width + 2.4;
+    prop(
+      x,
+      d,
+      (m) => {
+        for (const s of [-1, 1]) {
+          const px = x + dx * span * s,
+            pd = d + dd * span * s;
+          m.box(px, pd, y - 2, 0.9, 0.9, 9.6, ink);
+          m.box(px, pd, y + 3.2, 1.15, 1.15, 2.2, lemon, 10);
+          m.box(px, pd, y + 7.2, 1.3, 1.3, 0.9, turquoise, 10);
+        }
+        m.beam([x - dx * span, d - dd * span, y + 7.1], [x + dx * span, d + dd * span, y + 7.1], 0.34, ink);
+        m.beam(
+          [x - dx * (span - 0.6), d - dd * (span - 0.6), y + 7.6],
+          [x + dx * (span - 0.6), d + dd * (span - 0.6), y + 7.6],
+          0.22,
+          turquoise,
+          10
+        );
+      },
+      780
+    );
+  }
+  // Visual launch chevrons along the four off-road stunt kickers.
+  for (const r of stuntRamps) {
+    const sn = Math.sin(r.heading),
+      cs = Math.cos(r.heading);
+    const rx = cs,
+      rd = -sn;
+    prop(
+      r.x,
+      r.d,
+      (m) => {
+        for (const s of [-1, 1]) {
+          const edge = r.width * 0.52 * s;
+          const a = [r.x + rx * edge, r.d + rd * edge, map.grade(r.x + rx * edge, r.d + rd * edge) + 0.2];
+          const b = [
+            r.x + sn * r.length + rx * edge,
+            r.d + cs * r.length + rd * edge,
+            map.grade(r.x + sn * r.length + rx * edge, r.d + cs * r.length + rd * edge) + 0.35,
+          ];
+          m.beam(a, b, 0.28, lemon, 10);
+        }
+        for (let k = 6; k <= r.length - 2; k += 7) {
+          const cx = r.x + sn * k,
+            cd = r.d + cs * k;
+          const cy = map.grade(cx, cd) + 0.14;
+          const w = r.width * 0.34;
+          const tip = [cx + sn * 2.2, cd + cs * 2.2, map.grade(cx + sn * 2.2, cd + cs * 2.2) + 0.14];
+          const left = [cx - rx * w, cd - rd * w, cy];
+          const right = [cx + rx * w, cd + rd * w, cy];
+          m.beam(left, tip, 0.26, lemon, 10);
+          m.beam(right, tip, 0.26, lemon, 10);
+        }
+      },
+      720
+    );
+  }
   // Sparse background forest. Road verges and all take-off paths stay clear.
   const clear = (x, d) =>
     (Math.abs(x - airpark[0]) < 245 && d > airpark[1] - 55 && d < airpark[1] + 720) ||
     (Math.abs(x - yard[0]) < 155 && Math.abs(d - yard[1]) < 145) ||
-    (Math.abs(x - 1350) < 116 && d > 560 && d < 1825);
+    (Math.abs(x - 1350) < 116 && d > 560 && d < 1825) ||
+    stuntRamps.some((r) => Math.hypot(x - r.x, d - r.d) < r.length + 42);
   for (const r of map.roads) {
     if (['bridge', 'runway'].includes(r.kind) || r.name === 'City Circuit') continue;
     for (let n = 3; n < r.points.length - 3; n += 4) {

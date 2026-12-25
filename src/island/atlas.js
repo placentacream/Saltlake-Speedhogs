@@ -6,8 +6,17 @@ import { togglePause } from '../race/session.js';
 import { drawRadar, drawAtlas, locate } from './chart.js';
 import { island, arrive, beginTrial, setDestination } from './runtime.js';
 import { courseIds, ids, metres, places, typeFor, timeLabel, stock, distance } from './trips.js';
+import {
+  medalForTime,
+  showdownStandings,
+  startShowdown,
+  trapMedal,
+  trialMedals,
+} from './activities.js';
+import { noticeText } from '../ui/hud.js';
 
 const labels = { trial: 'Time trial', park: 'Practice', race: 'Race', view: 'Lookout' };
+const moods = ['Day', 'Sunset', 'Night'];
 function write(id, text) {
   const node = $(id);
   if (node.textContent !== text) node.textContent = text;
@@ -29,11 +38,18 @@ export function updateIslandHud() {
   const current = s.here;
   const route = s.route;
   const trial = s.trial;
-  const marina = current === 'marina' && s.players === 1 && !trial;
+  const sd = s.showdown;
+  const marina = current === 'marina' && s.players === 1 && !trial && !sd;
   const touring = trial?.course.id === 'metro' && trial.start != null;
   write(
     'islandRoad',
-    s.boat ? 'Salt Lake' : trial && !touring ? places[trial.course.id][1] : s.road || 'Saltlake Island'
+    s.boat
+      ? 'Salt Lake'
+      : sd
+        ? sd.team.title
+        : trial && !touring
+          ? places[trial.course.id][1]
+          : s.road || 'Saltlake Island'
   );
   $('islandNav').classList.toggle('caution', !!(route?.advice || route?.missed));
   $('compass').hidden = !route;
@@ -53,28 +69,62 @@ export function updateIslandHud() {
     );
   } else {
     const course = current && s.map.courses[current];
+    const fast = !s.boat && Math.abs(p.speed || 0) >= 12;
     const detail = course
-      ? labels[typeFor(current)] + '  ·  ' + metres(course.length)
+      ? (fast ? places[current][1] + '  ·  Slow to start' : labels[typeFor(current)] + '  ·  ' + metres(course.length))
       : current
-        ? places[current][1] || 'Lookout'
+        ? places[current][1]
+          ? fast
+            ? places[current][1] + '  ·  Slow to start'
+            : places[current][1]
+          : 'Lookout'
         : 'Free ride';
     write(
       'islandTurn',
       s.boat ? metres(distance(p, [-896, 16])) + ' to dock' : marina ? 'Boat hire' : detail
     );
   }
-  const show = !!(
+  const team =
+    s.boat || trial || s.players > 1 || race.wreck || race.mode !== 'race'
+      ? null
+      : sd
+        ? sd.team
+        : s.result && s.result.until > race.elapsed
+          ? null
+          : nearbyTeam(s, p);
+  const leader = team?.riders.find(running);
+  const showPlaceAction = !!(
     current &&
     (places[current][1] || marina) &&
     !trial &&
-    !race.rivals.some((p) => p.local && p.trial && !p.trial.done) &&
+    !sd &&
+    !race.rivals.some((r) => r.local && r.trial && !r.trial.done) &&
     !race.wreck &&
     (!foot || marina) &&
     (s.boat || Math.abs(p.speed) < 12) &&
     race.mode === 'race'
   );
+  const showCrewAction = !!(
+    !showPlaceAction &&
+    leader &&
+    !sd &&
+    !trial &&
+    !s.boat &&
+    s.players === 1 &&
+    !foot &&
+    !race.wreck &&
+    race.mode === 'race'
+  );
+  const show = showPlaceAction || showCrewAction;
   $('islandAction').hidden = !show;
-  if (show) {
+  $('islandAction').dataset.crew = showCrewAction ? team.id : '';
+  if (showCrewAction) {
+    write(
+      'islandActionType',
+      'Crew showdown' + (matchMedia('(pointer:coarse)').matches ? '' : '  /  Enter')
+    );
+    write('islandActionName', 'Challenge ' + team.title);
+  } else if (showPlaceAction) {
     write(
       'islandActionType',
       (marina ? 'Marina' : current in stock ? labels[typeFor(current)] : 'Time trial') +
@@ -94,21 +144,41 @@ export function updateIslandHud() {
     );
   }
   const result = s.result && s.result.until > race.elapsed ? s.result : null;
-  $('islandTime').hidden = !(trial || result);
-  if (trial) write('islandTime', trial.start === null ? 'Ride to start' : timeLabel(trial.elapsed));
+  $('islandTime').hidden = !(trial || sd || result);
+  if (trial)
+    write(
+      'islandTime',
+      trial.start === null
+        ? 'Ride to start'
+        : 'G ' + (trial.index + 1) + '/' + trial.course.gates.length + '  ·  ' + timeLabel(trial.elapsed)
+    );
+  else if (sd) write('islandTime', '#' + sd.place + '/' + sd.total + '  ·  ' + timeLabel(sd.elapsed));
   else if (result) write('islandTime', (result.faster ? 'New best  ' : 'Finish  ') + result.label);
-  const team =
-    s.boat || trial || result || s.players > 1 || race.wreck || race.mode !== 'race'
-      ? null
-      : nearbyTeam(s, p);
-  const leader = team?.riders.find(running);
   $('islandCrew').hidden = !leader;
   if (leader) {
     write('crewTitle', team.title);
-    write('crewLap', 'Lap ' + leader.lap);
-    write('crewRanks', standings(team));
+    write('crewLap', sd ? 'Showdown  ·  ' + metres(Math.max(0, sd.lap - sd.progress)) : 'Lap ' + leader.lap);
+    write('crewRanks', sd ? showdownStandings(sd) : standings(team));
   }
-  $('islandHelp').hidden = race.elapsed > 14 || !!trial || !!foot || !!race.wreck;
+  const stuntEl = $('islandStunt');
+  if (stuntEl) {
+    const st = s.stunt;
+    const live =
+      st && !split() && !trial && !race.wreck && race.mode === 'race' && (st.points > 0 || st.live);
+    const banked = st && !live && !split() && !trial && race.mode === 'race' && st.banked;
+    stuntEl.hidden = !(live || banked);
+    stuntEl.classList.toggle('banked', !!banked);
+    stuntEl.classList.toggle('lost', !!banked?.lost);
+    if (live) {
+      write('stuntScore', (st.mult > 1 ? 'x' + st.mult + '  ·  ' : '') + Math.round(st.points).toLocaleString('en-US'));
+      const feed = [...st.moves.slice(-2), st.live].filter(Boolean).join('  ·  ');
+      write('stuntMoves', feed || 'Combo');
+    } else if (banked) {
+      write('stuntScore', banked.text);
+      write('stuntMoves', s.progress?.bestCombo ? 'Best ' + s.progress.bestCombo.toLocaleString('en-US') : '');
+    }
+  }
+  $('islandHelp').hidden = race.elapsed > 14 || !!trial || !!sd || !!foot || !!race.wreck;
 }
 function updateLocalHud(s) {
   const el = $('localViews');
@@ -159,31 +229,65 @@ export function bindAtlas(launch) {
   const dialog = $('islandAtlas'),
     select = $('atlasPlaces');
   for (const id of ids) select.add(new Option(places[id][0], id));
+  const trapOptions = document.createElement('optgroup');
+  trapOptions.label = 'Speed traps';
   const crewOptions = document.createElement('optgroup');
   crewOptions.label = 'Roaming racers';
   const byId = (id) => island.life.teams.find((t) => t.id === id);
+  const trapById = (id) => island.map?.activities?.traps.find((t) => t.id === id);
   function show(id = select.value) {
     const s = island;
     select.value = id;
     const crew = byId(id);
-    const meters = drawAtlas($('islandChart'), s, id, s.position || race.p, activeRiders(), crew);
+    const trap = trapById(id);
+    const meters = drawAtlas($('islandChart'), s, id, s.position || race.p, activeRiders(), crew, trap);
     if (crew) {
       const leader = crew.riders.find(running) ?? crew.riders[0];
-      write('atlasType', 'Roaming racers  /  Lap ' + leader.lap);
+      const racing = s.showdown?.team === crew;
+      const won = !!s.progress.crews?.[crew.id];
+      write(
+        'atlasType',
+        'Roaming racers  /  Lap ' + leader.lap + (won ? '  ·  Beaten' : '')
+      );
       write('atlasDetail', standings(crew) + '  ·  ' + metres(crew.route.length) + ' loop');
-      $('atlasCancel').hidden = $('atlasStart').hidden = true;
-      write('atlasRoute', s.team === crew ? 'Clear route' : 'Trace loop');
+      $('atlasCancel').hidden = !s.showdown;
+      write('atlasCancel', 'End showdown');
+      $('atlasStart').hidden = racing || s.players > 1;
+      write('atlasStart', won ? 'Rematch crew' : 'Challenge crew');
+      write('atlasRoute', racing ? 'Resume' : s.team === crew ? 'Clear route' : 'Trace loop');
       write('atlasGo', 'Ride along');
+    } else if (trap) {
+      const best = s.progress.traps?.[trap.id] || 0;
+      const medal = trapMedal(trap, best);
+      write('atlasType', 'Speed trap  /  ' + (medal || (best ? 'Recorded' : 'Unrecorded')));
+      write(
+        'atlasDetail',
+        [
+          meters > 40 ? metres(meters) + ' away' : 'Nearby',
+          best ? 'Best ' + best + ' km/h' : 'Gold ' + trap.targets[2] + ' km/h',
+          best && medal !== 'Gold' ? 'Gold ' + trap.targets[2] + ' km/h' : '',
+        ]
+          .filter(Boolean)
+          .join('   ·   ')
+      );
+      $('atlasStart').hidden = true;
+      $('atlasCancel').hidden = !s.trial && !s.showdown;
+      write('atlasCancel', s.showdown ? 'End showdown' : 'End time trial');
+      write('atlasRoute', s.gps?.id === trap.id ? 'Clear route' : 'Set route');
+      write('atlasGo', 'Fast travel');
     } else showPlace(s, id, meters);
     write('atlasProgress', progressText(s));
     $('riderCount').value = String(s.players);
+    if ($('skyMood')) $('skyMood').value = String(s.mood || 0);
     write(
       'localHint',
       s.players > 1
         ? 'P1 Shift + A/D/S · P2 ↑ ← → ↓ · P3 T/F/G/H · P4 I/J/K/L or gamepads'
         : crew
-          ? 'Ride along starts you just ahead of the pack.'
-          : 'Tap a pin or pick a crew to ride with.'
+          ? 'Challenge starts a 1-lap showdown in traffic. Ride along joins ahead.'
+          : trap
+            ? 'Fast travel places you on a 175 m run-up facing the speed trap.'
+            : 'Tap a pin, speed trap or crew. Press L anytime to change sky.'
     );
   }
   function showPlace(s, id, meters) {
@@ -192,6 +296,8 @@ export function bindAtlas(launch) {
     write('atlasType', labels[kind] + (s.progress.visited[id] ? '  /  Visited' : '  /  Unexplored'));
     const best = s.progress.best[id];
     const active = s.trial?.course.id === id;
+    const medal = best && course ? medalForTime(course, best) : '';
+    const targets = !best && course && kind === 'trial' ? trialMedals(course) : null;
     write(
       'atlasDetail',
       [
@@ -205,7 +311,13 @@ export function bindAtlas(launch) {
           : course
             ? metres(course.length) + ' event'
             : places[id][1],
-        best ? 'Best ' + timeLabel(best) : s.progress.wins[id] ? 'Race won' : '',
+        best
+          ? 'Best ' + timeLabel(best) + (medal ? ' (' + medal + ')' : '')
+          : targets
+            ? 'Gold ' + timeLabel(targets.gold)
+            : s.progress.wins[id]
+              ? 'Race won'
+              : '',
       ]
         .filter(Boolean)
         .join('   ·   ')
@@ -228,24 +340,36 @@ export function bindAtlas(launch) {
               ? 'Enter ' + places[id][1]
               : places[id][1] || 'Ride'
     );
-    $('atlasCancel').hidden = !s.trial && !activeRiders().some((p) => p.trial && !p.trial.done);
+    $('atlasCancel').hidden = !s.trial && !s.showdown && !activeRiders().some((p) => p.trial && !p.trial.done);
+    write('atlasCancel', s.showdown ? 'End showdown' : 'End time trial');
     write('atlasRoute', active ? 'Resume' : s.gps?.id === id ? 'Clear route' : 'Set route');
     write('atlasGo', active ? 'Restart trial' : 'Fast travel');
   }
   function progressText(s) {
+    const traps = Object.keys(s.progress.traps || {}).length,
+      trapTotal = s.map.activities?.traps.length || 0;
+    const rings = Object.keys(s.progress.rings || {}).length,
+      ringTotal = s.map.activities?.rings.length || 0;
+    const crews = Object.keys(s.progress.crews || {}).length;
     return (
       Object.keys(s.progress.visited).length +
-      ' / ' +
+      '/' +
       ids.length +
-      ' places   ·   ' +
+      ' places · ' +
       Object.keys(s.progress.best).filter((k) => typeFor(k) === 'trial').length +
-      ' / ' +
+      '/' +
       ids.filter((k) => typeFor(k) === 'trial').length +
-      ' trials  ·  ' +
-      ids.filter((id) => typeFor(id) === 'race' && s.progress.wins[id]).length +
-      ' / ' +
-      ids.filter((id) => typeFor(id) === 'race').length +
-      ' wins'
+      ' trials · ' +
+      traps +
+      '/' +
+      trapTotal +
+      ' traps · ' +
+      rings +
+      '/' +
+      ringTotal +
+      ' rings · ' +
+      crews +
+      '/8 crews'
     );
   }
   function open() {
@@ -253,7 +377,13 @@ export function bindAtlas(launch) {
     if (race.mode === 'race') togglePause();
     if (race.mode !== 'paused') return;
     $('overlay').classList.add('hidden');
+    trapOptions.remove();
     crewOptions.remove();
+    const traps = island.map?.activities?.traps || [];
+    if (traps.length) {
+      trapOptions.replaceChildren(...traps.map((t) => new Option(t.name + ' trap', t.id)));
+      select.append(trapOptions);
+    }
     const teams = island.life.closed ? [] : island.life.teams.filter((t) => t.riders.some(running));
     $('crewLegend').hidden = !teams.length;
     if (teams.length) {
@@ -263,6 +393,7 @@ export function bindAtlas(launch) {
     dialog.showModal();
     show(
       island.trial?.course.id ||
+        island.showdown?.team.id ||
         (teams.includes(island.team) && island.team.id) ||
         island.here ||
         island.gps?.id ||
@@ -275,26 +406,41 @@ export function bindAtlas(launch) {
     if (race.mode === 'paused') togglePause();
     canvas.focus();
   }
-  function travel(id, trial = false, boat = false) {
+  function travel(id, trial = false, boat = false, showdown = false) {
     close();
     island.event = null;
     island.launching = boat;
     island.result = null;
+    const trap = trapById(id);
     if (trial) beginTrial(id);
-    else {
+    else if (trap) {
+      arrive('pier', { ...trap.approach });
+      setDestination(trap.id);
+    } else {
       const crew = byId(id);
       arrive(crew ? crew.route.stops[0] : id);
       setDestination(null);
       island.team = crew || null;
     }
     launch('island');
+    if (showdown) {
+      const crew = byId(id);
+      if (crew) startShowdown(island, crew, race);
+    }
   }
   function event(id) {
+    const crew = byId(id);
+    if (crew && island.players === 1) {
+      if (dialog.open) return travel(id, false, false, true);
+      startShowdown(island, crew, race);
+      noticeText('SHOWDOWN  ·  1 LAP VS ' + crew.title.toUpperCase());
+      return;
+    }
     if (id === 'marina' && island.players === 1) {
       if (island.boat && dialog.open) return close();
       return travel(id, false, !island.boat);
     }
-    if (!id || !places[id][1]) return;
+    if (!id || !places[id]?.[1]) return;
     if (island.players > 1 && !island.map.courses[id]) {
       travel(id);
       return;
@@ -302,7 +448,7 @@ export function bindAtlas(launch) {
     if (id in stock && !(island.players > 1 && island.map.courses[id])) {
       close();
       island.event = id;
-      island.result = island.trial = null;
+      island.result = island.trial = island.showdown = null;
       launch(courseIds[id] ?? id);
     } else travel(id, true);
   }
@@ -315,13 +461,15 @@ export function bindAtlas(launch) {
   $('islandChart').onclick = (ev) => show(locate($('islandChart'), ev));
   $('islandMapButton').onclick = $('openIsland').onclick = open;
   $('islandAction').onclick = () => {
-    if (!$('islandAction').hidden) event(island.here);
+    if ($('islandAction').hidden) return;
+    const crewId = $('islandAction').dataset.crew;
+    event(crewId || island.here);
   };
   $('returnIsland').onclick = $('awardsIsland').onclick = back;
   $('atlasGo').onclick = () => travel(select.value, island.trial?.course.id === select.value);
   $('atlasStart').onclick = () => event(select.value);
   function cancelTrial() {
-    island.trial = island.result = null;
+    island.trial = island.showdown = island.result = null;
     island.localResults = [];
     for (const p of activeRiders()) {
       p.trial = p.route = null;
@@ -329,7 +477,7 @@ export function bindAtlas(launch) {
     }
   }
   $('atlasRoute').onclick = () => {
-    if (island.trial?.course.id === select.value) return close();
+    if (island.trial?.course.id === select.value || island.showdown?.team.id === select.value) return close();
     cancelTrial();
     if (island.boat) travel('marina');
     const team = byId(select.value);
@@ -361,6 +509,10 @@ export function bindAtlas(launch) {
     island.players = Number($('riderCount').value);
     travel(select.value);
   };
+  if ($('skyMood'))
+    $('skyMood').onchange = () => {
+      island.mood = Number($('skyMood').value);
+    };
   $('toolsIsland').onclick = () => {
     const on = document.body.toggleAttribute('data-island-tools');
     $('toolsIsland').setAttribute('aria-expanded', on);
@@ -371,12 +523,17 @@ export function bindAtlas(launch) {
   window.addEventListener('keydown', (e) => {
     if (!track.course?.island || e.ctrlKey || e.metaKey || e.altKey) return;
     if (race.mode !== 'race' || e.repeat) return;
-    if (e.key === 'Tab' || e.key.toLowerCase() === 'i') {
+    const k = e.key.toLowerCase();
+    if (e.key === 'Tab' || k === 'i') {
       e.preventDefault();
       open();
+    } else if (k === 'l' && island.players === 1) {
+      island.mood = ((island.mood || 0) + 1) % 3;
+      noticeText('SKY  ·  ' + moods[island.mood].toUpperCase());
     } else if (e.key === 'Enter' && !$('islandAction').hidden) {
       e.preventDefault();
-      event(island.here);
+      const crewId = $('islandAction').dataset.crew;
+      event(crewId || island.here);
     }
   });
 }

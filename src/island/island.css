@@ -1,6 +1,6 @@
 body:not([data-island]) :is(#islandHud, #toolsIsland),
 [data-island] :is(.top, .controls, #editRace),
-[data-island]:not([data-island-tools]) .actions :is(.throwable, #handling, #physicsRide),
+[data-island]:not([data-island-tools]) .actions :is(.throwable, #airstrikeBtn, #handling, #physicsRide),
 #islandHud [hidden],
 #islandAtlas [hidden],
 #returnIsland[hidden],
@@ -157,6 +157,44 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
   padding: 6px 12px;
   font: italic 950 24px system-ui;
   font-variant-numeric: tabular-nums;
+}
+#islandStunt {
+  position: absolute;
+  top: calc(var(--gapY) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0c1f36e8;
+  border: 2px solid var(--lemon);
+  border-radius: 10px;
+  padding: 5px 14px;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px #03173177;
+  text-transform: uppercase;
+}
+#islandStunt b {
+  display: block;
+  color: var(--lemon);
+  font: italic 1000 20px/1.1 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+#islandStunt span {
+  display: block;
+  color: var(--mint);
+  font: 800 11px/1.25 system-ui;
+}
+#islandStunt.banked {
+  border-color: var(--mint);
+}
+#islandStunt.banked b {
+  color: var(--mint);
+}
+#islandStunt.lost {
+  border-color: #ff5b4d;
+}
+#islandStunt.lost b {
+  color: #ff7a6e;
 }
 #islandHud #islandAction {
   left: var(--gapX);
@@ -420,6 +458,16 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
     font-size: 16px;
     top: calc(var(--gapY) + 47px);
   }
+  #islandStunt {
+    top: calc(var(--gapY) + 60px);
+    padding: 4px 10px;
+  }
+  #islandStunt b {
+    font-size: 15px;
+  }
+  #islandStunt span {
+    font-size: 9px;
+  }
   [data-island] .actions {
     top: var(--top, 9px);
     right: var(--right, 10px);
@@ -599,7 +647,7 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
   }
 }
 
-[data-split] :is(.bottom, #islandNav, #islandTime, #islandHelp, #mountBike) {
+[data-split] :is(.bottom, #islandNav, #islandTime, #islandStunt, #islandHelp, #mountBike) {
   display: none !important;
 }
 [data-split] #islandHud {

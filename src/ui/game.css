@@ -1276,6 +1276,15 @@ body.award-open #aimMark {
 }
 @media (pointer: coarse) and (orientation: portrait), (max-width: 650px) and (orientation: portrait) {
   /* The race buttons take two rows on a narrow phone. */
+  .actions {
+    gap: 3px;
+  }
+  .actions button,
+  .actions #editRace,
+  .actions .throwable {
+    font-size: 9.5px;
+    padding: 3px 4px;
+  }
   #physicsDebug,
   #testSpawns:not([hidden]) {
     top: calc(var(--top) + 132px);
@@ -1332,11 +1341,14 @@ body.award-open #aimMark {
   border-color: #ffd0b9;
 }
 @media (max-width: 690px) and (orientation: landscape) {
+  body .actions {
+    gap: 2px;
+  }
   body .actions button,
   body .actions #editRace,
   body .actions .throwable,
   body[data-park] .actions button {
-    padding-inline: 3px;
-    font-size: 10px;
+    padding-inline: 2.5px;
+    font-size: 9px;
   }
 }

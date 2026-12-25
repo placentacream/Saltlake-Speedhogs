@@ -1,6 +1,7 @@
 import { clamp, lerp } from '../math.js';
 import { parkHeight } from '../park/layout.js';
 import { roadNetwork, sea, airpark, strip, yard } from './network.js';
+import { rampLift } from './ramps.js';
 
 export const step = 4,
   size = 96;
@@ -74,7 +75,7 @@ export function buildIsland(copper) {
     }
     y = platform(y, x, d, [strip[0], 1250, strip[2]], 108, 556, 128);
     y = platform(y, x, d, yard, 145, 135, 92);
-    if (!map.nearest(x, d, 164, nearby)) return y + jump;
+    if (!map.nearest(x, d, 164, nearby)) return y + jump + rampLift(x, d);
     let sum = 0,
       total = 0,
       amount = 0,
@@ -119,7 +120,7 @@ export function buildIsland(copper) {
     // Level the common run-up. The sloping connector from City Circuit
     // used to bank the jump face enough to divert a straight launch.
     const apron = smooth((87 - Math.abs(dx)) / 42) * smooth((dd + 16) / 12) * smooth((600 - dd) / 90);
-    return lerp(surface, airpark[2], apron) + jump;
+    return lerp(surface, airpark[2], apron) + jump + rampLift(x, d);
   }
   const blocks = new Map();
   function warm(i, j, data) {

@@ -224,7 +224,7 @@ export function tickTrial(r, p, time) {
 // Save only durable progress. A reload can never strand a rider out at sea.
 const slot = 'speedhogs.island.v1';
 export function loadProgress() {
-  const progress = { visited: {}, best: {}, wins: {} };
+  const progress = { visited: {}, best: {}, wins: {}, traps: {}, rings: {}, crews: {}, bestCombo: 0 };
   try {
     const saved = JSON.parse(localStorage.getItem(slot));
     for (const id of ids) {
@@ -232,6 +232,17 @@ export function loadProgress() {
       if (saved?.wins?.[id]) progress.wins[id] = true;
       if (Number.isFinite(saved?.best?.[id]) && saved.best[id] > 0) progress.best[id] = saved.best[id];
     }
+    if (saved?.traps && typeof saved.traps === 'object') {
+      for (const [k, v] of Object.entries(saved.traps))
+        if (Number.isFinite(v) && v > 0) progress.traps[k] = v;
+    }
+    if (saved?.rings && typeof saved.rings === 'object') {
+      for (const [k, v] of Object.entries(saved.rings)) if (v) progress.rings[k] = true;
+    }
+    if (saved?.crews && typeof saved.crews === 'object') {
+      for (const [k, v] of Object.entries(saved.crews)) if (v) progress.crews[k] = true;
+    }
+    if (Number.isFinite(saved?.bestCombo) && saved.bestCombo > 0) progress.bestCombo = saved.bestCombo;
   } catch {}
   return progress;
 }

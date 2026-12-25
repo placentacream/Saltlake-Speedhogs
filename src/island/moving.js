@@ -4,6 +4,7 @@ import { boatMesh, foam, spray } from './harbour.js';
 import { vesselAt } from './sea-lanes.js';
 import { sea } from './network.js';
 import { skyTraffic } from './sky-traffic.js';
+import { ringMesh } from './activities.js';
 
 // Reuse the island vertex layout, face shading and camera-relative origin.
 // A sector of moving scenery costs one buffer update and one draw per view.
@@ -152,11 +153,27 @@ function street(life, p, depth, clipped, map) {
     );
   }
 }
-export function moving(life, p, depth, clipped, map, boat) {
+export function moving(life, p, depth, clipped, map, boat, collectedRings) {
   originX = p.x;
   originD = p.d;
   used = 0;
   shipping(life, p, depth, clipped);
+  if (!depth && map?.activities?.rings) {
+    for (const ring of map.activities.rings) {
+      if (collectedRings?.[ring.id]) continue;
+      const dist2 = (ring.x - p.x) ** 2 + (ring.d - p.d) ** 2;
+      if (dist2 > 980 ** 2 || clipped(ring.x, ring.d, ring.y, 6)) continue;
+      const bob = Math.sin(life.clock * 2.6 + ring.x * 0.05) * 0.45;
+      stamp(
+        model('ring' + (ring.kind === 'water' ? 'w' : 'g'), () => ringMesh(ring.kind === 'water')),
+        ring.x,
+        ring.d,
+        ring.y + bob,
+        life.clock * 1.45 + ring.d * 0.01,
+        1
+      );
+    }
+  }
   if (boat) {
     const { x, d, alt, heading, speed, pitch, roll } = boat;
     stamp(

@@ -4,6 +4,9 @@ import { roadAdvice } from './advice.js';
 import { districts } from './scenery.js';
 import { buildIsland } from './terrain.js';
 import { launch, sea, airpark, yard } from './network.js';
+import { buildActivities, medalForTime, showdownGuide, stepActivities, stepShowdown } from './activities.js';
+import { freshStunt, stepStunts } from './stunts.js';
+import { islandChime } from './audio.js';
 import {
   eventCourse,
   ids,
@@ -28,16 +31,21 @@ export const island = {
   trial: null,
   gps: null,
   team: null,
+  showdown: null,
   boat: null,
   route: null,
   event: null,
   edits: [],
   players: 1,
+  mood: 0,
+  stunt: null,
+  customSpawn: null,
 };
 export function islandCourse(copper) {
   if (!island.map) {
     const map = (island.map = buildIsland(copper));
     map.courses = Object.fromEntries(ids.map((id) => [id, eventCourse(map, id)]));
+    map.activities = buildActivities(map);
     map.districts = districts(map);
     map.course.roadside = map.districts.visit;
     island.progress = loadProgress();
@@ -53,14 +61,27 @@ export function recordIslandWin() {
 }
 export function setDestination(id) {
   island.team = null;
-  island.gps = id ? { id, tree: island.map.pathsTo(id) } : null;
+  island.showdown = null;
+  if (!id) {
+    island.gps = null;
+  } else {
+    const trap = island.map.activities?.traps.find((t) => t.id === id);
+    if (trap) {
+      const near = island.map.nearest(trap.x, trap.d, 40);
+      island.gps = { id, trap, tree: island.map.pathsTo(near ? [near.r.a, near.r.b] : 'pier') };
+    } else {
+      island.gps = { id, tree: island.map.pathsTo(id) };
+    }
+  }
   island.route = null;
   island.nextUpdate = 0;
 }
-export function arrive(id) {
+export function arrive(id, spawn = null) {
   island.team = null;
+  island.showdown = null;
   island.result = null;
   island.point = id;
+  island.customSpawn = spawn;
   island.trial = null;
   island.route = null;
 }
@@ -72,17 +93,22 @@ export function beginTrial(id) {
 export function enterIsland() {
   const s = island;
   s.result = null;
+  s.showdown = null;
+  s.stunt = freshStunt();
   s.boat = s.launching ? launchBoat() : null;
   s.launching = false;
-  s.spawn = s.trial
-    ? spawnAt(s.map, s.point)
-    : s.team
-      ? meetTeam(s.map, s.life, s.team)
-      : departure(s.map, s.point);
+  s.spawn = s.customSpawn
+    ? s.customSpawn
+    : s.trial
+      ? spawnAt(s.map, s.point)
+      : s.team
+        ? meetTeam(s.map, s.life, s.team)
+        : departure(s.map, s.point);
+  s.customSpawn = null;
   // A zero-speed drop-in can land on a steep grade. Keep the parked
   // rider's feet down until their first command or an external impact.
   s.spawn.standingStart = !s.trial;
-  s.here = s.team ? nearPlace(s.map, s.spawn) : s.point;
+  s.here = s.team ? nearPlace(s.map, s.spawn) : s.point in places ? s.point : nearPlace(s.map, s.spawn);
   s.position = { ...s.spawn, speed: 0 };
   s.trial = s.trial ? trialAt(s.trial.course) : null;
   if (s.boat) s.position = s.boat;
@@ -149,16 +175,18 @@ function findRoute(p, trial, near) {
       label: 'Gate ' + (index + 1) + ' / ' + course.gates.length,
       point: gate.point,
     };
+  } else if (island.showdown) {
+    return showdownGuide(island.showdown, p, map);
   } else if (island.team) {
     return teamGuide(island.team, p, map, near);
   } else if (gps) {
     near ??= map.nearest(p.x, p.d, 155);
-    const dest = map.nodes[gps.id],
+    const dest = gps.trap ? [gps.trap.x, gps.trap.d, gps.trap.y] : map.nodes[gps.id],
       gap = distance(p, dest);
     const route = near && near.dist < gap ? map.route(near, gps.tree) : { line: [dest], length: 0 };
     if (route.line[0] === dest) route.length = gap;
     else route.length += near.dist;
-    return { ...route, label: places[gps.id][0], point: dest };
+    return { ...route, label: gps.trap ? gps.trap.name + ' trap' : places[gps.id][0], point: dest };
   }
   return null;
 }
@@ -177,12 +205,21 @@ export function advanceTrial(race, trial, p) {
   return crossed;
 }
 export function islandStep(race, dt, notify, reset) {
-  if (island.boat) return;
+  const s = island;
+  stepStunts(s, race, dt, (total) => {
+    if (total > (s.progress.bestCombo || 0)) {
+      s.progress.bestCombo = total;
+      saveProgress(s.progress);
+      return true;
+    }
+    return false;
+  });
+  stepActivities(s, race, dt, notify, saveProgress);
+  if (s.boat) return;
   const p =
       race.foot && !race.driven
         ? { ...race.foot, alt: race.foot.y, heading: race.foot.view, speed: 0 }
-        : race.p,
-    s = island;
+        : race.p;
   if (race.wreck) {
     if (s.players > 1 && (s.downTime += dt) > 5) {
       s.downTime = 0;
@@ -202,10 +239,14 @@ export function islandStep(race, dt, notify, reset) {
     return;
   }
   s.splash = 0;
+  stepShowdown(s, race, notify, saveProgress);
   const trial = s.trial;
   if (trial && (!race.foot || race.driven) && advanceTrial(race, trial, p)) {
     s.nextUpdate = 0;
-    if (trial.done) {
+    if (!trial.done) {
+      race.p.nitro = Math.min(100, (race.p.nitro || 0) + 18);
+      islandChime('gate', trial.index);
+    } else {
       const { id } = trial.course;
       const best = s.progress.best[id];
       const faster = !best || trial.elapsed < best;
@@ -213,12 +254,15 @@ export function islandStep(race, dt, notify, reset) {
         s.progress.best[id] = trial.elapsed;
         saveProgress(s.progress);
       }
+      const medal = medalForTime(trial.course, trial.elapsed);
+      islandChime(medal === 'Gold' || faster ? 'win' : 'bank');
       s.result = {
         id,
         until: race.elapsed + 6,
         elapsed: trial.elapsed,
         faster,
-        label: timeLabel(trial.elapsed),
+        medal,
+        label: (medal ? medal.toUpperCase() + '  ·  ' : '') + timeLabel(trial.elapsed),
       };
       s.trial = null;
     }
@@ -236,5 +280,6 @@ export function islandStep(race, dt, notify, reset) {
     }
     if (s.gps?.id === id) setDestination(null);
   }
+  if (s.gps?.trap && distance(p, [s.gps.trap.x, s.gps.trap.d]) < 34) setDestination(null);
   plan(p);
 }

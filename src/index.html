@@ -87,6 +87,9 @@
           <small id="islandActionType"></small><b id="islandActionName"></b><i>›</i>
         </button>
         <div id="islandTime" hidden></div>
+        <div id="islandStunt" hidden>
+          <b id="stuntScore"></b><span id="stuntMoves"></span>
+        </div>
         <div id="islandCrew" hidden>
           <div><b id="crewTitle"></b><small id="crewLap"></small></div>
           <span id="crewRanks"></span>
@@ -171,7 +174,6 @@
         DYNAMITE<span class="shortcut"> [6]</span>
       </button>
       <button
-        class="throwable"
         id="airstrikeBtn"
         aria-pressed="false"
         title="Select airstrike and click terrain or a building"
@@ -239,12 +241,18 @@
             <button id="atlasCancel" hidden>End time trial</button>
           </div>
           <div class="atlasPlayers">
-            <label for="riderCount">Local riders</label>
+            <label for="riderCount">Riders</label>
             <select id="riderCount">
               <option value="1">1 rider</option>
               <option value="2">2 riders</option>
               <option value="3">3 riders</option>
               <option value="4">4 riders</option>
+            </select>
+            <label for="skyMood">Sky</label>
+            <select id="skyMood">
+              <option value="0">Day</option>
+              <option value="1">Sunset</option>
+              <option value="2">Night</option>
             </select>
           </div>
           <small id="localHint"></small>

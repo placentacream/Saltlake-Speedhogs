@@ -20,16 +20,21 @@ void main(){
 export const fragmentSource = `
 precision highp float;
 uniform vec3 eye,rider;
-uniform float time,enabled;
+uniform float time,enabled,mood;
 uniform sampler2D shadowTex;
 uniform int count;
 uniform vec4 cuts[12];
 varying vec3 world,colour;
 varying vec4 material,shadowPosition;
-const vec3 horizon=vec3(.998,.849,.705);
+const vec3 dayHorizon=vec3(.998,.849,.705);
+const vec3 sunsetHorizon=vec3(1.,.53,.31);
+const vec3 nightHorizon=vec3(.13,.15,.28);
 const vec3 paper=vec3(1.,.964,.85);
 const vec3 gold=vec3(1.,.76,.15);
 const vec3 cyan=vec3(.24,.97,.92);
+vec3 curHorizon(){
+  return mood<.5?dayHorizon:mood<1.5?sunsetHorizon:nightHorizon;
+}
 float hash(vec2 p){
   vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));
   h+=dot(h,h.yzx+19.19);
@@ -42,14 +47,27 @@ float noise(vec2 p) {
 }
 vec3 sky(vec3 r){
   float h=max(0.,r.y);
-  vec3 c=mix(horizon,vec3(.415,.78,.957),smoothstep(.01,.235,h));
-  c=mix(c,vec3(.035,.295,.675),smoothstep(.16,.85,pow(h,.73)));
-  float glow=max(0.,dot(r,normalize(vec3(-.50,.32,-1.))));
+  vec3 hor=curHorizon();
+  vec3 mid=mood<.5?vec3(.415,.78,.957):mood<1.5?vec3(.78,.42,.47):vec3(.07,.11,.24);
+  vec3 top=mood<.5?vec3(.035,.295,.675):mood<1.5?vec3(.19,.14,.38):vec3(.02,.03,.09);
+  vec3 c=mix(hor,mid,smoothstep(.01,.235,h));
+  c=mix(c,top,smoothstep(.16,.85,pow(h,.73)));
+  vec3 sunDir=normalize(mood<1.5&&mood>=.5?vec3(-.55,.12,-1.):vec3(-.50,.32,-1.));
+  float glow=max(0.,dot(r,sunDir));
   vec2 q=r.xz*vec2(1.55,3.67)/max(.026,h)+vec2(time*.006,0.);
   float cloud=.6*noise(q)+.26*noise(q*2.72)+.14*noise(q*5.1);
-  c=mix(c,vec3(.99,.98,.935),smoothstep(.49,.72,cloud)*.88*smoothstep(.03,.17,h));
-  c+=vec3(.45,.27,.07)*(pow(glow,14.)+.75*pow(glow,95.));
-  c=mix(c,vec3(1.,1.,.91),smoothstep(.9976,.998,glow));
+  vec3 cloudCol=mood<.5?vec3(.99,.98,.935):mood<1.5?vec3(1.,.77,.58):vec3(.16,.21,.34);
+  c=mix(c,cloudCol,smoothstep(.49,.72,cloud)*.88*smoothstep(.03,.17,h));
+  if(mood>=1.5){
+    float st=hash(floor(r.xz/max(.08,h)*95.));
+    c+=vec3(.92,.95,1.)*step(.993,st)*smoothstep(.12,.38,h);
+    c+=vec3(.18,.24,.36)*pow(glow,18.);
+    c=mix(c,vec3(.95,.97,1.),smoothstep(.9982,.9986,glow));
+  }else{
+    vec3 sunGlow=mood<.5?vec3(.45,.27,.07):vec3(.78,.34,.09);
+    c+=sunGlow*(pow(glow,14.)+.75*pow(glow,95.));
+    c=mix(c,mood<.5?vec3(1.,1.,.91):vec3(1.,.92,.72),smoothstep(.9976,.998,glow));
+  }
   return c;
 }
 float shade(){
@@ -66,13 +84,16 @@ float shade(){
 vec3 water(vec3 r,float dist){
   vec2 p=world.xz;
   float waves=noise(p*.014);
-  vec3 sea=mix(vec3(.03,.47,.66),vec3(.025,.825,.807),waves);
+  vec3 deep=mood<.5?vec3(.03,.47,.66):mood<1.5?vec3(.08,.26,.46):vec3(.02,.08,.17);
+  vec3 shallow=mood<.5?vec3(.025,.825,.807):mood<1.5?vec3(.24,.52,.62):vec3(.03,.2,.29);
+  vec3 sea=mix(deep,shallow,waves);
   vec2 uv=p*vec2(.48,1.5);
   float a=noise(uv+vec2(time,-time*.74));
   float b=noise(uv*.33+vec2(0.,time*.69));
   float sun=pow(max(0.,dot(normalize(vec3(-.5,-.23,-1.)),r)),27.);
-  sea+=vec3(.22,.22,.17)*smoothstep(.995,1.29,a+.57*b)*(1.+2.*sun);
-  return mix(sea,horizon,.33*smoothstep(-.57,.14,r.y)+.64*smoothstep(570.,1710.,dist));
+  vec3 spec=mood<.5?vec3(.22,.22,.17):mood<1.5?vec3(.55,.32,.14):vec3(.14,.26,.34);
+  sea+=spec*smoothstep(.995,1.29,a+.57*b)*(1.+2.*sun);
+  return mix(sea,curHorizon(),.33*smoothstep(-.57,.14,r.y)+.64*smoothstep(570.,1710.,dist));
 }
 vec3 ground(float kind,float dist) {
   vec3 c=colour;
@@ -149,8 +170,17 @@ void main(){
     vec2 uv=material.yz;
     vec2 f=fract(uv);
     float window=step(.14,f.x)*step(.18,f.y)*step(f.y,.91);
-    vec3 glass=mix(vec3(.13,.245,.37),vec3(.416,.65,.735),hash(floor(uv)));
-    c=mix(c,glass,window*.9);
+    float rnd=hash(floor(uv));
+    vec3 glass=mix(vec3(.13,.245,.37),vec3(.416,.65,.735),rnd);
+    if(mood>=1.5&&rnd>.42){
+      glass=mix(vec3(1.,.78,.32),vec3(.28,.95,.96),step(.82,rnd));
+      c=mix(c*vec3(.38,.43,.58),glass,window);
+    }else if(mood>=.5&&rnd>.68){
+      glass=vec3(1.,.74,.36);
+      c=mix(c,glass,window*.92);
+    }else{
+      c=mix(c,glass,window*.9);
+    }
   }else if(k>7.5&&k<8.5){
     vec2 uv=material.yz;
     float check=mod(floor(uv.x)+floor(uv.y),2.);
@@ -172,8 +202,17 @@ void main(){
     c=mix(vec3(.23,.84,.87),c,smoothstep(.0,.42,foam));
   }
   if(dist<145.&&k<9.5)c*=shade();
-  vec3 haze=mix(vec3(.647,.755,.87),horizon,.42);
+  if(k<9.5){
+    if(mood>=1.5){
+      float head=smoothstep(52.,6.,length(world.xz-rider.xz));
+      c*=mix(vec3(.36,.42,.58),vec3(.88,.9,.96),head*.65);
+    }else if(mood>=.5){
+      c*=vec3(1.06,.92,.82);
+    }
+  }
+  vec3 hor=curHorizon();
+  vec3 haze=mix(mood<.5?vec3(.647,.755,.87):mood<1.5?vec3(.85,.54,.44):vec3(.09,.13,.25),hor,.42);
   c=mix(c,haze,.85*smoothstep(53.,1700.,dist));
-  c=mix(c,horizon,smoothstep(1420.,1890.,dist));
+  c=mix(c,hor,smoothstep(1420.,1890.,dist));
   gl_FragColor=vec4(c,1.);
 }`;

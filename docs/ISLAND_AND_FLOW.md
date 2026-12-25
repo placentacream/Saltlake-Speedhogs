@@ -11,9 +11,17 @@ Open **Map** with a tap or **Tab**. Pick one of 28 places by pin or name. **Set 
 - Practice sites open Free Mode, Drift Pad, Physics Test or 100 km Straight. The island itself also has the opening giant jump and a runway.
 - Discoveries, solo wins and best times for the first rider are saved in this browser when storage is available. Terrain damage survives travel and race visits in the current session. Reloading clears terrain damage.
 
-### Traffic and roaming racers
+### Traffic, roaming racers and showdowns
 
-Pink arrows mark racing crews. On the map, tap an arrow or choose a crew under **Roaming racers**. **Trace loop** directs you to the circuit by road and then follows it. **Ride along** puts you a few seconds ahead of the lead bike. The standings show the crew’s current order and lap. You can follow, overtake or leave at any time. The crew keeps its own race going. The timed events clear motor traffic so a public road record is repeatable.
+Pink arrows mark racing crews. On the map, tap an arrow or choose a crew under **Roaming racers**. **Trace loop** directs you to the circuit by road and then follows it. **Ride along** puts you a few seconds ahead of the lead bike. **Challenge crew** (or pressing **Enter** when riding near a crew) launches a live 1-lap **Crew Showdown** right in island traffic with your live rank alongside the pack; winning records the crew on the map. The timed events clear motor traffic so a public road record is repeatable.
+
+### Freestyle stunts, speed traps, rings and sky moods
+
+- **Freestyle combo loop:** Near misses past traffic (or close wakes in the boat), sustained power drifts, wheelies, takedowns, and big air/flips across the entire island chain into a live multiplier that refills **Nitro** and banks into your best combo. Wiping out drops the unbanked chain.
+- **10 Speed traps:** Roadside radar gantries across major stretches flash your km/h on pass, refill Nitro, and track Bronze, Silver and Gold records. Select any speed trap on the map to **Fast travel** onto a 175 m run-up facing the trap.
+- **16 Speedhog rings and 4 off-road kickers:** Spinning rings hover above jumps, summits, lookouts, four off-road stunt kickers (Drift Pad, Runway Apron, Sunset Dunes, Sunrise Beach) and four **Salt Lake water rings** for the Marina boat. Each ring bursts into sparks and refills Nitro to 100%.
+- **Time trial medals and gate chimes:** Every timed ride awards Bronze, Silver and Gold medals, chimes on gate clearance, and tops up Nitro on each gate.
+- **Sky moods:** Press **L** while riding (or use **Sky** on the map) to switch between **Day**, **Sunset** and **Night** (with glowing city windows and neon gates/rings).
 
 Crowds gather at the starts, kiosks and pier. Walkers and joggers follow the verges, spectators turn and wave, and cyclists use the shoulders. Stop beside the bridge to try the red car. Press **F** or tap **Get off**, turn left and walk to its door. Press **F** or tap **Get in**. Brake to a stop before getting out. A parked car stays where you left it during that session.
 
