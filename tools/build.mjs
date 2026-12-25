@@ -18,6 +18,18 @@ export async function webBuild({ test = false, edition } = {}) {
   if (edition === undefined) edition = await defaultEdition();
   // package.json holds the only copy of the version number.
   const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  // Inline the terrain worker so both editions work from a single HTML file.
+  const worker = await build({
+    entryPoints: ['src/island/mesh-worker.js'],
+    bundle: true,
+    write: false,
+    platform: 'browser',
+    format: 'iife',
+    target: 'es2021',
+    minify: true,
+    legalComments: 'none',
+    loader: { '.json': 'text' },
+  });
   const { outputFiles } = await build({
     entryPoints: ['src/main.js'],
     bundle: true,
@@ -32,6 +44,7 @@ export async function webBuild({ test = false, edition } = {}) {
     define: {
       __TEST__: String(test),
       __EDITION__: JSON.stringify(edition),
+      __ISLAND_WORKER__: JSON.stringify(worker.outputFiles[0].text),
       __VERSION__: JSON.stringify(version),
     },
     loader: { '.json': 'text', '.mp3': 'file', '.woff2': 'dataurl', '.webp': 'dataurl', '.svg': 'text' },

@@ -1,3 +1,4 @@
+import { assignPads } from '../island/local.js';
 import { canvas } from '../render/context.js';
 import { navigateMenu } from '../title/menu.js';
 import { clamp } from '../math.js';
@@ -174,7 +175,8 @@ function menuDirection(b, axis) {
   return y < 0 ? 'ArrowUp' : 'ArrowDown';
 }
 function pollController(dt) {
-  const gp = Array.from(navigator.getGamepads?.() || []).find((g) => g && g.connected);
+  const pads = Array.from(navigator.getGamepads?.() || []).filter((g) => g && g.connected);
+  const gp = assignPads(document.hasFocus() && !document.hidden ? pads : []);
   const wanted = new Set();
   controller.padWalkLook =
     controller.padWalkStrafe =
@@ -244,6 +246,10 @@ function pollController(dt) {
             clientY: r.top + r.height * clamp(mouseAim[1] + ay * dt, 0, 1),
           });
         }
+      }
+      if (racing && track.course?.island && !wheelOpen && edge(0)) {
+        const el = document.getElementById('islandAction');
+        document.getElementById(el.hidden ? 'islandMapButton' : 'islandAction').click();
       }
       if (racing && b(12) && edge(2)) tossGrenade();
       if (edge(8)) togglePhysicsAB();

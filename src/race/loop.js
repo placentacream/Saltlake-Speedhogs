@@ -86,7 +86,7 @@ function loop(t) {
     return;
   }
   const rawFrameMs = t - race.lastTime;
-  const dt = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000 || 0.016));
+  const dt = Math.min(1 / 12, Math.max(0.001, rawFrameMs / 1000 || 0.016));
   race.lastTime = t;
   const diagBegin = performance.now();
   try {
@@ -99,8 +99,8 @@ function loop(t) {
     const tick = 1 / 120;
     let actualSteps = 0;
     race.physicsCarry = race.mode === 'race' ? race.physicsCarry + dt : 0;
-    while (race.physicsCarry + 1e-9 >= tick && actualSteps < 4 && race.mode === 'race') {
-      if (actualSteps >= 2 && performance.now() - perfStart >= 12) break;
+    while (race.physicsCarry + 1e-9 >= tick && actualSteps < 10 && race.mode === 'race') {
+      if (actualSteps >= 4 && performance.now() - perfStart >= 18) break;
       diag.pairSeen.clear();
       const stepStart = performance.now();
       for (const q of loose.debris)

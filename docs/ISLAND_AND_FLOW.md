@@ -1,0 +1,64 @@
+# Saltlake Island and Flow · 0.7.0
+
+## First ride
+
+**Island ride** opens on the approach to Saltwater Bridge. Hold **Gas** or **Shift** for North Bay. The bridge is a long straight with space to practise small corrections. For a first challenge, select **Bridge Dash** at the start. At North Bay, **Summit Climb** heads into the mountains. For jumps, take Hangar Road west to Skyline Airpark.
+
+Open **Map** with a tap or **Tab**. Pick one of 27 places by pin or name. **Set route** adds directions and a line on the road. A missed turn updates the route. **Fast travel** moves the group. The event button starts the selected activity. At a starting point, slow down and tap the activity or press **Enter**.
+
+- The four race roads use existing course data. In solo play the event starts the original race with its rivals, traffic, hazards and results. **Back to island** in the pause menu returns to the start. From the podium it takes you to the finish.
+- Eight timed rides stay on the island. Follow the gates in order. The timer starts when a rider moves a metre beyond the start. **Reset** puts the rider back on a nearby road and adds three seconds to their active time. Use **End time trial** to explore again.
+- Practice sites open Free Mode, Drift Pad, Physics Test or 100 km Straight. The island itself also has the opening giant jump and a runway.
+- Discoveries, solo wins and best times for the first rider are saved in this browser when storage is available. Terrain damage survives travel and race visits in the current session. Reloading clears terrain damage.
+
+### Local split-screen
+
+Pick **Local riders** on the map to gather at the selected location. Everyone rides bikes on the same island. Choose **Race together** to race along a course through gates. The first rider across the start begins everyone's timer. Finishes, recovery penalties and guidance are individual. Touch controls operate the first bike. A shared keyboard or gamepads cover the others.
+
+| Rider | Gas | Left / right | Brake | Nitro | Lift | Reset |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Shift | A / D | S | N | Space | R |
+| 2 | ↑ | ← / → | ↓ | / | . | , |
+| 3 | T | F / H | G | Y | 4 | 5 |
+| 4 | I | J / L | K | O | U | 8 |
+
+With enough gamepads each rider gets one. With fewer pads the first one or two riders can use the keyboard. Some keyboards drop simultaneous key presses. The map and pause menu are shared. There is no network multiplayer.
+
+## How the bike works
+
+[Angus's handover](PHYSICS_CLAUDE_HANDOVER.md) asks for quick corrections, gradual loss of grip and continuous momentum across jumps. The reference implementation splits wheel drive, steering and suspension across separate updates. The H prototype also couples steering response to balance and slip corrections. The new **F · Flow** path handles the coupled forces once per tick. Original, Classic and Carve remain selectable for comparison.
+
+- `src/race/ride.js` converts input into drive, braking, weight shift and steering. Sliding a thumb between the arrows gives intermediate steering. AI keeps its own pace and lane planner. Both feed `rideFlow` in races. Free Mode and the island use the same controlled bike. Cars keep their four-wheel physics.
+- `src/physics/flow.js` calculates velocity at each wheel, spring and damper loads, brake bias and combined tyre forces. Each tyre has a grip budget and a relaxing shear state. The rear can slide under sustained load. Grip returns as the patch unloads. There is no turn duration that triggers a spin.
+- The chassis carries velocity, yaw, bank, pitch and their rates through takeoff. Yaw is around gravity, roll around the forward tangent and pitch around the banked axle. In the air use **A/D**, **Z/X** and **W/S** respectively. Normal load controls the contribution of the tyres and lean balance. Small aerodynamic and rider corrections remain in flight. This is a game model with tuned forces and a simplified inertia model.
+- `src/physics/ride-flow.js` samples terrain and resolves the park perimeter as a circular wall. It refines contacts near the lip and accounts for the changing coordinate frame on drawn roads. The existing collision, ejection and damage systems handle impacts.
+
+## Measured handling
+
+`npm run handling` drives the game through its input handlers at 120 Hz. It records every third tick. The following Chromium run uses the same starting state per test. Turns and braking start at 36 m/s on the flat pad. The 0.2 s tap and full turn use full throttle.
+
+| Measurement | C · Carve | F · Flow |
+| --- | ---: | ---: |
+| From rest to 20 m/s | 3.550 s | 2.475 s |
+| Heading after 0.5 s, short tap | 10.20° | 4.09° |
+| Heading after 0.5 s, held turn | 23.18° | 20.24° |
+| First 90° between heading and travel, held turn | Never in 7.5 s | 3.375 s |
+| First full heading revolution | 6.600 s | 5.525 s |
+| Straight stop to under 0.3 m/s | 61.13 m | 56.29 m |
+| Peak elevation on the Free Mode ramp | 94.00 m | 92.47 m |
+
+![Standing start, heading compared with travel, steering release and tyre tracks](flow-handling.svg)
+
+The original Carve test completes a circle. Flow continues travelling sideways through part of its rotation. The short tap changes direction less, which helps on narrow roads. A useful next comparison is how easily a rider can link two opposite bends on Copper Pass after a long slide.
+
+The comparison is against the selectable Carve in upstream 0.3.291 at `eed1056`. The branch starts at the handover commit `78447f4`. The H branch inspected was `00075e0`. No separate C 1.0, D321, D329, D382–388 or H438–439 snapshots could be verified, so the table makes no numerical claims about them. The existing regression recordings for 0.3.243 and 0.3.290 remain intact.
+
+## Performance and diagnostics
+
+The island uses 51 connected road segments covering 53.6 km and 32 junctions. The route graph, height samples, minimap and checkpoint courses share the same geometry. The near terrain uses 96 m tiles sampled every 4 m, with matching collision triangles. A worker prepares tiles ahead. A synchronous path covers first sight and browsers without workers. The renderer uses camera-relative geometry, instanced plants, distance-based detail and a shared least-recently-used mesh cache. The limits are 256 terrain blocks, 36 staged meshes, eight worker requests and 540 cached mesh buffers or 44 MiB. Split-screen renders multiple views of one simulation.
+
+**F8** opens diagnostics. The rolling capture keeps 3,600 frames and a manual recording keeps up to 18,000. It includes wheel loads, slip, forces, normals, travel, balance, attitude, input, frame stages, dropped ticks and GPU timings where supported. Simulation advances in 1/120 s steps with bounded catch-up after stalls.
+
+`npm run handling` writes `profile.json`, `traces.json` and `handling.svg` in `.artifacts/physics/`. The pile-up uses two rows of four bikes closing at 72 m/s for 480 ticks. Seven riders fell, with peaks of 65 pieces and 47 sleeping. Reusing rotation scratch space and rejecting distant wreck components before detailed contact tests reduced the median tick from 9.0 to 8.2 ms and the 95th percentile from 30.0 to 22.7 ms in a paired cloud run. The debris, sleep and fallen counts matched on every tick.
+
+Heavy crashes can still hitch. A separate warmed run measured 8.1 ms median, 24.5 ms at the 95th percentile and 201.8 ms worst. Ragdoll and debris work dominated. Three render submissions took 471.2 ms on first draw, then 31.0 and 15.6 ms. These timings include CPU submission on cloud Chromium with software WebGL. They do not establish GPU throughput or frame rate on a physical phone.

@@ -80,7 +80,7 @@ const race = {
   sound: true,
   legacyPhysics: false,
   // 0 is the original handling, 1 the v0.3.243 handling and 2 Carve.
-  physicsVariant: 2,
+  physicsVariant: 3, // Flow. Reference models remain selectable.
   leanMode: true,
   nextEntry: 1,
   driven: null,
@@ -96,6 +96,7 @@ const controller = {
   triggerArmed: false,
   padPitch: 0,
   padSteer: 0,
+  touchSteer: null,
   padGas: 0,
   padImpact: 0,
 };

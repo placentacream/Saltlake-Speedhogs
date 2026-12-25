@@ -1,9 +1,13 @@
 import './render/context.js';
+import { updateHud } from './ui/hud.js';
+import { island, arrive, setDestination } from './island/runtime.js';
+import { bindAtlas } from './island/atlas.js';
 import './render/mesh.js';
 import './world/terrain.js';
 import './render/gear.js';
 import './render/rider.js';
-import './physics/bodywork.js';
+import { loose } from './physics/bodywork.js';
+import { diag, physicsBreakdown } from './physics/metrics.js';
 import './render/car.js';
 import './ui/workshop.js';
 import { leaveAwards, results } from './race/results.js';
@@ -46,7 +50,14 @@ export function launch(place) {
   scheduleGame();
 }
 
+bindAtlas(launch);
 $('raceMenu').onclick = $('toTitle').onclick = () => {
+  if (document.body.hasAttribute('data-island')) island.edits = blastSites.splice(0);
+  for (const attr of ['data-island', 'data-island-tools', 'data-split']) document.body.removeAttribute(attr);
+  island.event = null;
+  arrive('pier');
+  if (island.map) setDestination('bay');
+  island.players = 1;
   leaveAwards();
   race.mode = 'menu';
   clearInputs();
@@ -67,6 +78,11 @@ if (__TEST__)
     raceCamera,
     launch,
     demoTest,
+    island,
+    updateHud,
+    loose,
+    diag,
+    physicsBreakdown,
     graphics,
     get results() {
       return results;

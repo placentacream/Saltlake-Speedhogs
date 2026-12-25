@@ -1,0 +1,319 @@
+import { coastline, lake } from './terrain.js';
+import { colors, distance, ids, places, typeFor } from './trips.js';
+
+const size = 7110,
+  ink = '#11243a',
+  sea = '#155371',
+  cream = '#fff3cb',
+  aqua = '#69fff4',
+  orange = '#ff6a32';
+let base, mini;
+function polygon(c, points, closed) {
+  c.beginPath();
+  for (const [x, d] of points) c.lineTo(x, -d);
+  if (closed) c.closePath();
+}
+function line(c, points, col, width) {
+  polygon(c, points);
+  c.strokeStyle = col;
+  c.lineWidth = width;
+  c.stroke();
+}
+function circle(c, x, y, r, fill, stroke, width = 1) {
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (stroke) {
+    c.strokeStyle = stroke;
+    c.lineWidth = width;
+    c.stroke();
+  }
+}
+function shore(inner) {
+  const line = [];
+  for (let i = 0; i < 512; i++) {
+    const a = (i * Math.PI) / 256,
+      x = Math.cos(a),
+      d = Math.sin(a);
+    let r = coastline(x * 3200, d * 3200);
+    if (inner) {
+      r = 760;
+      for (let j = 0; j < 9; j++) r += lake(r * x, r * d);
+    } else for (let j = 0; j < 4; j++) r = coastline(x * r, d * r);
+    line.push([x * r, d * r]);
+  }
+  return line;
+}
+function atlas(map, local) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = local ? 2048 : 1400;
+  const c = canvas.getContext('2d'),
+    unit = canvas.width / size;
+  c.fillStyle = sea;
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.translate(canvas.width / 2, canvas.height / 2);
+  c.scale(unit, unit);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  for (let x = -4000; x <= 4000; x += 500) {
+    line(
+      c,
+      [
+        [x, -4000],
+        [x, 4000],
+      ],
+      '#77e9eb19',
+      5
+    );
+    line(
+      c,
+      [
+        [-4000, x],
+        [4000, x],
+      ],
+      '#77e9eb19',
+      5
+    );
+  }
+  const outer = shore(false),
+    inner = shore(true);
+  for (const [points, fill] of [
+    [outer, '#4f9177'],
+    [inner, sea],
+  ]) {
+    polygon(c, points, true);
+    for (const [width, col] of [
+      [185, '#2986a655'],
+      [76, '#3bbcc9'],
+      [28, '#f7dca2'],
+    ]) {
+      c.lineWidth = width;
+      c.strokeStyle = col;
+      c.stroke();
+    }
+    c.fillStyle = fill;
+    c.fill();
+    c.save();
+    c.clip();
+    if (points === outer) {
+      for (const [x, d, w, h, color] of [
+        [0, -2070, 1490, 650, '#c98c52'],
+        [-1770, -15, 500, 2040, '#648481'],
+        [0, 1500, 730, 650, '#528164'],
+        [1800, 70, 460, 1180, '#8d9b55'],
+        [90, 2430, 1500, 400, '#338878'],
+      ]) {
+        for (let n = 0; n < 4; n++) {
+          const path = [];
+          for (let i = 0; i < 96; i++) {
+            const t = (i * Math.PI) / 48,
+              r = (1 + 0.06 * Math.sin(t * 7) + 0.04 * Math.cos(t * 11)) * (1 - n * 0.18);
+            path.push([x + Math.cos(t) * w * r, d + Math.sin(t) * h * r]);
+          }
+          polygon(c, path, true);
+          c.fillStyle = color + '82';
+          c.fill();
+          c.strokeStyle = '#f7dc9d29';
+          c.lineWidth = 7;
+          c.stroke();
+        }
+      }
+      c.fillStyle = '#192e4480';
+      for (let u = 0; u < 6; u++)
+        for (let v = 0; v < 23; v++) c.fillRect(-2190 + u * 132, -1760 + v * 147, 109, 117);
+      for (const [x, d, w, h] of [
+        [-1220, 1230, 424, 698],
+        [-1070, -1450, 282, 262],
+        [1350, 1200, 213, 1120],
+      ]) {
+        c.fillRect(x - w / 2, -d - h / 2, w, h);
+      }
+    } else if (!local) {
+      c.fillStyle = '#a8d6dc';
+      c.textAlign = 'center';
+      c.font = 'italic 850 117px system-ui';
+      c.fillText('SALT', 130, -25);
+      c.fillText('LAKE', 130, 112);
+    }
+    c.restore();
+  }
+  for (const r of map.roads) line(c, r.points, ink, local ? 32 : 52);
+  for (const r of map.roads) {
+    if (r.kind === 'trail') c.setLineDash([46, 29]);
+    line(c, r.points, r.kind === 'race' ? orange : r.kind === 'trail' ? '#fbc06e' : cream, local ? 15 : 24);
+    c.setLineDash([]);
+  }
+  return canvas;
+}
+function player(c, x, y, a, r, col = '#ffd02c') {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  c.beginPath();
+  c.moveTo(0, -r);
+  c.lineTo(0.7 * r, 0.77 * r);
+  c.lineTo(0, 0.48 * r);
+  c.lineTo(-0.7 * r, 0.77 * r);
+  c.closePath();
+  c.lineJoin = 'round';
+  c.lineWidth = 0.32 * r;
+  c.strokeStyle = ink;
+  c.stroke();
+  c.fillStyle = col;
+  c.fill();
+  c.restore();
+}
+function mark(c, x, y, col, kind, r, visited) {
+  c.save();
+  c.translate(x, y);
+  circle(c, 0, 0, r, col, ink, r * 0.18);
+  if (kind === 'race') {
+    c.fillStyle = ink;
+    c.fillRect(-0.39 * r, -0.46 * r, 0.12 * r, 1.05 * r);
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 2; j++) {
+        c.fillStyle = (i + j) % 2 ? cream : ink;
+        c.fillRect((i * 0.29 - 0.3) * r, (j * 0.31 - 0.46) * r, 0.3 * r, 0.31 * r);
+      }
+  } else if (kind === 'trial') {
+    circle(c, 0, 0, r * 0.45, null, ink, r * 0.138);
+    c.lineWidth = 0.131 * r;
+    c.beginPath();
+    c.moveTo(0, -r * 0.3);
+    c.lineTo(0, 0);
+    c.lineTo(0.23 * r, 0.12 * r);
+    c.stroke();
+  } else if (kind === 'park') {
+    c.fillStyle = ink;
+    c.beginPath();
+    c.moveTo(-0.62 * r, 0.4 * r);
+    c.quadraticCurveTo(0.24 * r, 0.35 * r, 0.38 * r, -0.58 * r);
+    c.lineTo(0.38 * r, 0.4 * r);
+    c.fill();
+  } else circle(c, 0, 0, r * 0.48, ink);
+  if (visited) circle(c, r * 0.66, -r * 0.71, Math.max(2, r * 0.23), cream, ink, r * 0.1);
+  c.restore();
+}
+
+export function drawRadar(canvas, s, p, riders = []) {
+  const c = canvas.getContext('2d'),
+    w = canvas.width,
+    r = w / 2;
+  const zoom = w / (644 + Math.min(360, Math.abs(p.speed || 0) * 7));
+  const angle = p.camera ?? p.heading;
+  c.save();
+  c.fillStyle = sea;
+  c.fillRect(0, 0, w, w);
+  c.translate(r, r);
+  c.rotate(-angle);
+  c.scale(zoom, zoom);
+  c.translate(-p.x, p.d);
+  c.drawImage((mini ??= atlas(s.map, true)), -size * 0.5, -size * 0.5, size, size);
+  if (s.route) {
+    c.lineJoin = 'round';
+    line(c, s.route.line, '#0064a2', 9 / zoom);
+    line(c, s.route.line, aqua, 5 / zoom);
+    if (s.trial) {
+      const q = s.route.point;
+      circle(c, q[0], -q[1], 14 / zoom, aqua, ink, 3 / zoom);
+    }
+  }
+  for (const id of ids) {
+    const pt = s.map.nodes[id];
+    if (distance(p, pt) > 620 || distance(p, pt) < 21) continue;
+    const type = typeFor(id);
+    circle(c, pt[0], -pt[1], 9 / zoom, colors[type], ink, 3 / zoom);
+  }
+  for (const rider of riders) player(c, rider.x, -rider.d, rider.heading, 13 / zoom, '#fa6940');
+  c.restore();
+  player(c, r, r, 0, 20);
+}
+
+let layout = {};
+export function drawAtlas(canvas, s, id, p, riders) {
+  const { map, progress } = s;
+  const frame = canvas.getBoundingClientRect();
+  const css = Math.min(frame.width, frame.height);
+  if (!css) return;
+  const w = (canvas.width = canvas.height = Math.round(css * Math.min(2, devicePixelRatio || 1)));
+  const scale = css / size;
+  const c = canvas.getContext('2d');
+  c.scale(w / css, w / css);
+  c.drawImage((base ??= atlas(map, false)), 0, 0, css, css);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.translate(css / 2, css / 2);
+  const route = map.route(map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870), map.pathsTo(id));
+  c.save();
+  c.scale(scale, scale);
+  line(c, route.line, '#08243e', 6 / scale);
+  line(c, route.line, aqua, 3 / scale);
+  if (map.courses[id]) {
+    c.setLineDash([7 / scale, 5 / scale]);
+    line(c, map.courses[id].line, '#ffdc31', 3.2 / scale);
+    c.setLineDash([]);
+  }
+  c.restore();
+  const r = Math.max(7, Math.min(13, css * 0.022));
+  const font = Math.max(9, Math.min(15, css * 0.021));
+  layout = {};
+  for (const place of [...ids.filter((k) => k !== id), id]) {
+    const [x, d] = map.nodes[place],
+      u = x * scale,
+      v = -d * scale,
+      kind = typeFor(place);
+    const radius = place === id ? r * 1.25 : kind === 'view' ? r * 0.55 : r;
+    layout[place] = [u + css / 2, v + css / 2];
+    if (place === id) circle(c, u, v, radius + 3, '#ffffff42', '#fff', 2);
+    mark(c, u, v, colors[kind], kind, radius, progress.visited[place]);
+    if (
+      place === id ||
+      ([
+        'hills',
+        'emerald',
+        'city',
+        'custom',
+        'free',
+        'summit',
+        'strip',
+        'light',
+        'pad',
+        'port',
+        'dunes',
+        'pier',
+      ].includes(place) &&
+        css > 400)
+    ) {
+      let name = places[place][0].toUpperCase();
+      c.font = 'italic 900 ' + font + 'px system-ui';
+      c.textAlign = 'center';
+      const w = c.measureText(name).width;
+      const above = place === 'emerald' || place === 'pad' || place === 'strip';
+      const tx = clampLabel(u, css, w),
+        ty = above ? v - radius - 6 : v + radius + font + 4;
+      c.lineWidth = 3;
+      c.strokeStyle = ink;
+      c.strokeText(name, tx, ty);
+      c.fillStyle = place === id ? '#ffdf43' : '#fff7e1';
+      c.fillText(name, tx, ty);
+    }
+  }
+  for (const rider of riders) player(c, rider.x * scale, -rider.d * scale, rider.heading, r, '#ff7733');
+  player(c, p.x * scale, -p.d * scale, p.heading, r * 1.22);
+  return route.length;
+}
+function clampLabel(x, w, l) {
+  return Math.max((-w + l) / 2 + 6, Math.min((w - l) / 2 - 6, x));
+}
+export function locate(canvas, ev) {
+  const rect = canvas.getBoundingClientRect();
+  const x = ev.clientX - rect.left,
+    y = ev.clientY - rect.top;
+  return Object.keys(layout).sort((a, b) => {
+    const gap = (k) => Math.hypot(x - layout[k][0], y - layout[k][1]);
+    return gap(a) - gap(b);
+  })[0];
+}

@@ -82,7 +82,7 @@ test('the garage saves a rider and keeps the chosen vehicle when leaving the liv
   assertClean();
 });
 
-test('test spawns, debug instruments, weapon keys, both physics options, gamepad and drift pad remain accessible', async (t) => {
+test('test spawns, debug instruments, weapon keys, four physics options, gamepad and drift pad remain accessible', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     width: 720,
@@ -131,7 +131,16 @@ test('test spawns, debug instruments, weapon keys, both physics options, gamepad
     ];
   });
   assert.ok(pad[0] > 3);
-  assert.deepEqual(pad.slice(1), ['Drift Pad', true, 0]);
+  assert.deepEqual(pad.slice(1), ['Drift Pad', false, 0]);
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics B · Classic');
+  for (const [label, legacy] of [
+    ['F · Flow', false],
+    ['A · Original', true],
+  ]) {
+    await page.evaluate(() => document.getElementById('physicsRide').click());
+    assert.equal(await page.locator('#physicsAB').textContent(), 'Physics ' + label);
+    assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), legacy);
+  }
   assertClean();
 });
 

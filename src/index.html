@@ -70,6 +70,26 @@
         </div>
       </section>
       <div id="speech"></div>
+      <div id="islandHud">
+        <button id="islandMapButton" aria-label="Island map and fast travel" title="Island map (Tab)">
+          <canvas id="islandRadar" width="260" height="260"></canvas>
+          <b>MAP <kbd>Tab</kbd></b>
+        </button>
+        <div id="islandNav">
+          <div id="compass">
+            <svg viewBox="0 0 24 24">
+              <path fill="currentColor" d="M12 1 2 12l4 3 4-5v12h4V10l4 5 4-3z" />
+            </svg>
+          </div>
+          <div><small id="islandRoad"></small><strong id="islandTurn"></strong></div>
+        </div>
+        <button id="islandAction" hidden>
+          <small id="islandActionType"></small><b id="islandActionName"></b><i>›</i>
+        </button>
+        <div id="islandTime" hidden></div>
+        <div id="islandHelp"><b>Shift</b> Gas <b>A / D</b> Turn <b>S</b> Brake <b>N</b> Nitro</div>
+        <div id="localViews" hidden></div>
+      </div>
       <div class="top">
         <div>
           <div class="wordmark">Saltlake <b>Speedhogs</b></div>
@@ -146,9 +166,15 @@
       >
         DYNAMITE<span class="shortcut"> [6]</span>
       </button>
+      <button id="toolsIsland" aria-expanded="false">TOOLS</button>
       <button id="editRace">EDIT<span class="shortcut"> [E]</span></button
       ><button id="handling" title="Switch steering (H)">LEAN</button
-      ><button id="physicsRide" title="Switch Physics A/C" aria-label="Switch Physics A/C">PHYSICS C</button
+      ><button
+        id="physicsRide"
+        title="Switch physics · Flow, Original, Carve, Classic"
+        aria-label="Switch physics"
+      >
+        PHYSICS F</button
       ><button id="resetRoad" title="Return to the road (+3 seconds)">
         RESET<span class="shortcut"> TO ROAD [R]</span></button
       ><button id="pause" aria-label="Pause race">PAUSE</button>
@@ -171,6 +197,48 @@
         <button class="gas" data-k="shift">GAS</button>
       </div>
     </div>
+    <dialog id="islandAtlas" aria-labelledby="islandMapTitle">
+      <section class="atlasPaper">
+        <canvas
+          id="islandChart"
+          width="720"
+          height="720"
+          aria-label="Map of Saltlake Island. Tap a marker or select a place from the list."
+        ></canvas>
+        <aside>
+          <header>
+            <span>SALTLAKE <b>SPEEDHOGS</b></span
+            ><button id="atlasClose" aria-label="Close map">×</button>
+          </header>
+          <h2 id="islandMapTitle">Island map</h2>
+          <div class="atlasLegend"><b>Race</b><b>Time trial</b><b>Park</b><b>View</b></div>
+          <div id="atlasProgress"></div>
+          <label for="atlasPlaces" id="atlasType">Destination</label>
+          <div class="atlasSelect">
+            <button id="prevPlace" aria-label="Previous destination">‹</button>
+            <select id="atlasPlaces"></select>
+            <button id="nextPlace" aria-label="Next destination">›</button>
+          </div>
+          <div id="atlasDetail"></div>
+          <div class="atlasActions">
+            <button id="atlasRoute">Set route</button>
+            <button id="atlasGo">Fast travel</button>
+            <button id="atlasStart">Start event</button>
+            <button id="atlasCancel" hidden>End time trial</button>
+          </div>
+          <div class="atlasPlayers">
+            <label for="riderCount">Local riders</label>
+            <select id="riderCount">
+              <option value="1">1 rider</option>
+              <option value="2">2 riders</option>
+              <option value="3">3 riders</option>
+              <option value="4">4 riders</option>
+            </select>
+          </div>
+          <small id="localHint"></small>
+        </aside>
+      </section>
+    </dialog>
     <section id="awards" aria-label="Race results" hidden>
       <div id="resultsWrap">
         <div>
@@ -185,7 +253,8 @@
           <h3 id="reportName" aria-live="polite"></h3>
           <dl id="statList"></dl>
           <div id="awardActions">
-            <button id="again">Race again</button><button id="raceMenu">Race menu</button>
+            <button id="again">Race again</button><button id="raceMenu">Race menu</button
+            ><button id="awardsIsland" hidden>Back to island</button>
           </div>
         </div>
       </div>
@@ -250,6 +319,12 @@
               <path d="M3 21V8l9-5 9 5v13H3ZM7 21V11h10v10M7 14h10M7 17h10" stroke-width="2" />
             </svg>
             <span>Garage</span><i></i><b aria-hidden="true" class="creeper"></b>
+          </button>
+          <button class="pick" id="islandMenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" stroke-width="2" />
+            </svg>
+            <span>Island ride</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" id="editMenu">
             <svg viewBox="0 0 24 24">
@@ -363,9 +438,11 @@
         <p id="desc"></p>
         <button class="start" id="start">Resume</button>
         <button id="restartRace" hidden>Restart race</button>
+        <button id="openIsland" hidden>Island map</button>
+        <button id="returnIsland" hidden>Back to island</button>
         <button id="pauseControls">Controls</button>
         <button id="toTitle">Main menu</button>
-        <button id="physicsAB">Physics C · Carve</button>
+        <button id="physicsAB">Physics F · Flow</button>
       </section>
     </div>
     <div id="studio" hidden>

@@ -261,6 +261,8 @@ test('keyboard play from the title through a compound stunt, pause, restart and 
   await simulate(page, 1780);
   await page.keyboard.up('Shift');
   assert.match(await page.locator('#parkLabel').textContent(), /3 rings/);
+  const best = await page.locator('#parkBest').textContent();
+  assert.ok(parseInt(best) > 175, best);
   assert.equal(await page.locator('#prompt').isVisible(), false);
   await press('Escape');
   await click('toTitle');
@@ -279,7 +281,7 @@ test('keyboard play from the title through a compound stunt, pause, restart and 
   await press('p');
   await click('toTitle');
   await click('freeMenu');
-  assert.equal(await page.locator('#parkBest').textContent(), '187 m');
+  assert.equal(await page.locator('#parkBest').textContent(), best);
   assertClean();
 });
 

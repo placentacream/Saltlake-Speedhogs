@@ -1,4 +1,6 @@
+import { islandCourse } from '../island/runtime.js';
 import { edition } from '../edition.js';
+import copperSource from '../../examples/copper-pass.json';
 import { makePath } from '../world/path.js';
 import { City } from '../world/city.js';
 import { jumpCrests, originalCourse } from '../world/terrain.js';
@@ -9,6 +11,7 @@ import { $, gl } from '../render/context.js';
 import { airpark } from '../park/layout.js';
 import { setRiderStyle } from '../render/rider.js';
 
+const copperPass = JSON.parse(copperSource);
 const emerald = {
   name: 'Emerald Pass',
   jungle: true,
@@ -82,7 +85,9 @@ export function installCourse(route, marker = null) {
 }
 
 export function selectCourse(id) {
-  track.edition = id === 'custom' ? edition : null;
+  // Custom editions may replace the menu's featured course. The island
+  // still needs its authored Copper Pass footprint and matching event.
+  track.edition = id === 'copper' ? copperPass : id === 'custom' ? edition : null;
   setRiderStyle(track.edition?.rider);
   const crew = [track.edition?.rider.name, track.edition?.bike.name].filter(Boolean);
   const highlight = document.createElement('b');
@@ -90,6 +95,7 @@ export function selectCourse(id) {
   document
     .querySelector('.wordmark')
     .replaceChildren(crew.length ? (crew.length === 2 ? crew[0] + ' · ' : '') : 'Saltlake ', highlight);
+  if (id === 'island') return installCourse(islandCourse(copperPass.course));
   if (id === 'city') return installCourse({ ...City.base, city: true });
   if (id === 'hills') return installCourse(originalCourse);
   if (id === 'emerald') return installCourse(emerald);
@@ -97,6 +103,6 @@ export function selectCourse(id) {
   if (id === 'long') return installCourse(longStraight);
   if (id === 'pad') return installCourse(driftPad);
   if (id === 'free') return installCourse(airpark);
-  if (id === 'custom' && edition) return installCourse(edition.course);
+  if (track.edition) return installCourse(track.edition.course);
   throw Error('Unknown course ' + id);
 }
