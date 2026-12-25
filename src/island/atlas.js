@@ -13,6 +13,7 @@ import {
   trapMedal,
   trialMedals,
 } from './activities.js';
+import { sectionAt } from './sections.js';
 import { noticeText } from '../ui/hud.js';
 
 const labels = { trial: 'Time trial', park: 'Practice', race: 'Race', view: 'Lookout' };
@@ -231,16 +232,20 @@ export function bindAtlas(launch) {
   for (const id of ids) select.add(new Option(places[id][0], id));
   const trapOptions = document.createElement('optgroup');
   trapOptions.label = 'Speed traps';
+  const rampOptions = document.createElement('optgroup');
+  rampOptions.label = 'Stunt ramps';
   const crewOptions = document.createElement('optgroup');
   crewOptions.label = 'Roaming racers';
   const byId = (id) => island.life.teams.find((t) => t.id === id);
   const trapById = (id) => island.map?.activities?.traps.find((t) => t.id === id);
+  const rampById = (id) => island.map?.activities?.ramps?.find((r) => r.id === id);
   function show(id = select.value) {
     const s = island;
     select.value = id;
     const crew = byId(id);
     const trap = trapById(id);
-    const meters = drawAtlas($('islandChart'), s, id, s.position || race.p, activeRiders(), crew, trap);
+    const ramp = rampById(id);
+    const meters = drawAtlas($('islandChart'), s, id, s.position || race.p, activeRiders(), crew, trap, ramp);
     if (crew) {
       const leader = crew.riders.find(running) ?? crew.riders[0];
       const racing = s.showdown?.team === crew;
@@ -259,7 +264,7 @@ export function bindAtlas(launch) {
     } else if (trap) {
       const best = s.progress.traps?.[trap.id] || 0;
       const medal = trapMedal(trap, best);
-      write('atlasType', 'Speed trap  /  ' + (medal || (best ? 'Recorded' : 'Unrecorded')));
+      write('atlasType', 'Speed trap  ·  ' + sectionAt(trap.x, trap.d) + '  /  ' + (medal || (best ? 'Recorded' : 'Unrecorded')));
       write(
         'atlasDetail',
         [
@@ -275,6 +280,19 @@ export function bindAtlas(launch) {
       write('atlasCancel', s.showdown ? 'End showdown' : 'End time trial');
       write('atlasRoute', s.gps?.id === trap.id ? 'Clear route' : 'Set route');
       write('atlasGo', 'Fast travel');
+    } else if (ramp) {
+      write('atlasType', 'Stunt ramp  ·  ' + sectionAt(ramp.x, ramp.d));
+      write(
+        'atlasDetail',
+        [meters > 40 ? metres(meters) + ' away' : 'Nearby', ramp.height + ' m kicker  ·  Golden ring launch']
+          .filter(Boolean)
+          .join('   ·   ')
+      );
+      $('atlasStart').hidden = true;
+      $('atlasCancel').hidden = !s.trial && !s.showdown;
+      write('atlasCancel', s.showdown ? 'End showdown' : 'End time trial');
+      write('atlasRoute', s.gps?.id === ramp.id ? 'Clear route' : 'Set route');
+      write('atlasGo', 'Fast travel');
     } else showPlace(s, id, meters);
     write('atlasProgress', progressText(s));
     $('riderCount').value = String(s.players);
@@ -287,13 +305,19 @@ export function bindAtlas(launch) {
           ? 'Challenge starts a 1-lap showdown in traffic. Ride along joins ahead.'
           : trap
             ? 'Fast travel places you on a 175 m run-up facing the speed trap.'
-            : 'Tap a pin, speed trap or crew. Press L anytime to change sky.'
+            : ramp
+              ? 'Fast travel places you on a 95 m launch run-up facing the kicker.'
+              : 'Tap any pin, speed trap, ramp or crew. Press L to change sky.'
     );
   }
   function showPlace(s, id, meters) {
     const kind = typeFor(id);
     const course = s.map.courses[id];
-    write('atlasType', labels[kind] + (s.progress.visited[id] ? '  /  Visited' : '  /  Unexplored'));
+    const [px, pd] = s.map.nodes[id];
+    write(
+      'atlasType',
+      labels[kind] + '  ·  ' + sectionAt(px, pd) + (s.progress.visited[id] ? '  /  Visited' : '  /  Unexplored')
+    );
     const best = s.progress.best[id];
     const active = s.trial?.course.id === id;
     const medal = best && course ? medalForTime(course, best) : '';
@@ -378,11 +402,17 @@ export function bindAtlas(launch) {
     if (race.mode !== 'paused') return;
     $('overlay').classList.add('hidden');
     trapOptions.remove();
+    rampOptions.remove();
     crewOptions.remove();
     const traps = island.map?.activities?.traps || [];
     if (traps.length) {
       trapOptions.replaceChildren(...traps.map((t) => new Option(t.name + ' trap', t.id)));
       select.append(trapOptions);
+    }
+    const ramps = island.map?.activities?.ramps || [];
+    if (ramps.length) {
+      rampOptions.replaceChildren(...ramps.map((r) => new Option(r.name, r.id)));
+      select.append(rampOptions);
     }
     const teams = island.life.closed ? [] : island.life.teams.filter((t) => t.riders.some(running));
     $('crewLegend').hidden = !teams.length;
@@ -412,10 +442,18 @@ export function bindAtlas(launch) {
     island.launching = boat;
     island.result = null;
     const trap = trapById(id);
+    const ramp = rampById(id);
     if (trial) beginTrial(id);
     else if (trap) {
       arrive('pier', { ...trap.approach });
       setDestination(trap.id);
+    } else if (ramp) {
+      const sn = Math.sin(ramp.heading),
+        cs = Math.cos(ramp.heading);
+      const sx = ramp.x - sn * 95,
+        sd = ramp.d - cs * 95;
+      arrive('pier', { x: sx, d: sd, alt: island.map.grade(sx, sd), heading: ramp.heading, pitch: 0 });
+      setDestination(ramp.id);
     } else {
       const crew = byId(id);
       arrive(crew ? crew.route.stops[0] : id);
@@ -520,6 +558,7 @@ export function bindAtlas(launch) {
   window.addEventListener('resize', () => {
     if (dialog.open) show();
   });
+  let lastGasHint = -10;
   window.addEventListener('keydown', (e) => {
     if (!track.course?.island || e.ctrlKey || e.metaKey || e.altKey) return;
     if (race.mode !== 'race' || e.repeat) return;
@@ -530,6 +569,18 @@ export function bindAtlas(launch) {
     } else if (k === 'l' && island.players === 1) {
       island.mood = ((island.mood || 0) + 1) % 3;
       noticeText('SKY  ·  ' + moods[island.mood].toUpperCase());
+    } else if (
+      (k === 'w' || e.key === 'ArrowUp') &&
+      island.players === 1 &&
+      !island.boat &&
+      !race.foot &&
+      !race.wreck &&
+      race.p.grounded &&
+      Math.abs(race.p.speed || 0) < 0.8 &&
+      race.elapsed - lastGasHint > 2.5
+    ) {
+      lastGasHint = race.elapsed;
+      noticeText('HOLD SHIFT FOR GAS  ·  A / D STEER');
     } else if (e.key === 'Enter' && !$('islandAction').hidden) {
       e.preventDefault();
       const crewId = $('islandAction').dataset.crew;

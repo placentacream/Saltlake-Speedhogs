@@ -201,5 +201,30 @@ test('island UI supports sky mood cycling, speed trap fast travel and crew showd
   assert.equal(sd.active, true);
   assert.match(sd.ranks, /YOU/);
   assert.match(sd.time, /#1/);
+
+  // Verify narrow desktop layout keeps GET OFF clear of the minimap and W prompts Shift.
+  await page.setViewportSize({ width: 733, height: 804 });
+  await page.keyboard.press('Tab');
+  await page.selectOption('#atlasPlaces', 'ramp-dunes');
+  assert.match(await page.textContent('#atlasType'), /Stunt ramp.*Red Rock Dunes/);
+  await page.click('#atlasGo');
+  const ux = await page.evaluate(() => {
+    const { update, updateHud } = playtest;
+    for (let i = 0; i < 6; i++) update(1 / 120);
+    updateHud();
+    const map = document.getElementById('islandMapButton').getBoundingClientRect();
+    const mount = document.getElementById('mountBike').getBoundingClientRect();
+    const overlaps =
+      mount.width > 0 &&
+      mount.left < map.right &&
+      mount.right > map.left &&
+      mount.top < map.bottom &&
+      mount.bottom > map.top;
+    return { overlaps, mountLeft: mount.left, mapRight: map.right, gps: playtest.island.gps?.id };
+  });
+  assert.equal(ux.overlaps, false, JSON.stringify(ux));
+  assert.equal(ux.gps, 'ramp-dunes');
+  await page.keyboard.press('w');
+  assert.match(await page.textContent('#prompt'), /HOLD SHIFT FOR GAS/);
   assertClean();
 });

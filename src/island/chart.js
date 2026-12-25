@@ -3,6 +3,7 @@ import { running, teamGuide } from './crews.js';
 import { coastline, lake } from './terrain.js';
 import { colors, distance, ids, places, typeFor } from './trips.js';
 import { trapMedal } from './activities.js';
+import { sections } from './sections.js';
 
 const size = 7110,
   ink = '#11243a',
@@ -103,25 +104,33 @@ function atlas(map, local) {
     c.save();
     c.clip();
     if (points === outer) {
-      for (const [x, d, w, h, color] of [
-        [0, -2070, 1490, 650, '#c98c52'],
-        [-1770, -15, 500, 2040, '#648481'],
-        [0, 1500, 730, 650, '#528164'],
-        [1800, 70, 460, 1180, '#8d9b55'],
-        [90, 2430, 1500, 400, '#338878'],
-      ]) {
+      for (const sec of sections) {
         for (let n = 0; n < 4; n++) {
           const path = [];
           for (let i = 0; i < 96; i++) {
             const t = (i * Math.PI) / 48,
-              r = (1 + 0.06 * Math.sin(t * 7) + 0.04 * Math.cos(t * 11)) * (1 - n * 0.18);
-            path.push([x + Math.cos(t) * w * r, d + Math.sin(t) * h * r]);
+              r = (1 + 0.06 * Math.sin(t * 7) + 0.04 * Math.cos(t * 11)) * (1 - n * 0.19);
+            path.push([sec.mapX + Math.cos(t) * sec.rx * r, sec.mapD + Math.sin(t) * sec.rd * r]);
           }
           polygon(c, path, true);
-          c.fillStyle = color + '82';
+          c.fillStyle = sec.color + '72';
           c.fill();
-          c.strokeStyle = '#f7dc9d29';
-          c.lineWidth = 7;
+          c.strokeStyle = n === 3 ? '#fff3cb36' : '#f7dc9d24';
+          c.lineWidth = n === 3 ? 10 : 7;
+          c.stroke();
+        }
+      }
+      // Subtle topographic contours for Mount Aurora & Wind Highlands.
+      for (const [cx, cd, rx, rd] of [
+        [-40, 1560, 560, 320],
+        [1640, -100, 440, 740],
+        [480, -1680, 620, 280],
+      ]) {
+        for (let k = 1; k <= 3; k++) {
+          c.beginPath();
+          c.ellipse(cx, -cd, rx * (1 - k * 0.23), rd * (1 - k * 0.23), 0, 0, Math.PI * 2);
+          c.strokeStyle = '#fff3cb26';
+          c.lineWidth = 8;
           c.stroke();
         }
       }
@@ -134,6 +143,38 @@ function atlas(map, local) {
         [1350, 1200, 213, 1120],
       ]) {
         c.fillRect(x - w / 2, -d - h / 2, w, h);
+      }
+      // Runway centerline ticks and Palm Cove boardwalk silhouette.
+      c.strokeStyle = '#fff3cb66';
+      c.lineWidth = 14;
+      c.setLineDash([45, 45]);
+      line(
+        c,
+        [
+          [1350, 650],
+          [1350, 1170],
+        ],
+        '#fff3cb77',
+        12
+      );
+      c.setLineDash([]);
+      c.fillStyle = '#ad6137';
+      c.fillRect(-956, -34, 54, 36);
+      // Soft cartographic district names on the full map.
+      if (!local) {
+        c.textAlign = 'center';
+        c.font = 'italic 800 92px system-ui';
+        c.fillStyle = '#fff7e144';
+        for (const [label, x, d] of [
+          ['RED ROCK DUNES', 60, -2340],
+          ['EMERALD COAST', 480, 2500],
+          ['WIND HIGHLANDS', 1760, -640],
+          ['PALM COVE', -1170, -340],
+          ['VOLCANO RIDGE', -80, 1360],
+          ['MIDTOWN', -1840, -1040],
+        ]) {
+          c.fillText(label, x, -d);
+        }
       }
     } else if (!local) {
       c.fillStyle = '#a8d6dc';
@@ -220,6 +261,22 @@ function diamond(c, x, y, r, fill, stroke, width = 1.5) {
   }
 }
 
+function rampGlyph(c, x, y, r, selected) {
+  c.save();
+  c.translate(x, y);
+  c.beginPath();
+  c.moveTo(-r, r * 0.62);
+  c.lineTo(r, r * 0.62);
+  c.lineTo(r, -r * 0.72);
+  c.closePath();
+  c.fillStyle = selected ? '#ffffff' : '#b7ff42';
+  c.fill();
+  c.strokeStyle = ink;
+  c.lineWidth = 1.6;
+  c.stroke();
+  c.restore();
+}
+
 export function drawRadar(canvas, s, p, riders = []) {
   const c = canvas.getContext('2d'),
     w = canvas.width,
@@ -278,6 +335,10 @@ export function drawRadar(canvas, s, p, riders = []) {
         const gold = trapMedal(trap, s.progress?.traps?.[trap.id]) === 'Gold';
         diamond(c, trap.x, -trap.d, 8.5 / zoom, gold ? '#ffd838' : '#ff9a2e', ink, 2.4 / zoom);
       }
+      for (const ramp of s.map.activities.ramps || []) {
+        if (distance(p, [ramp.x, ramp.d]) > 620) continue;
+        rampGlyph(c, ramp.x, -ramp.d, 8.5 / zoom, false);
+      }
     }
   }
   for (const rider of riders) player(c, rider.x, -rider.d, rider.heading, 13 / zoom, '#fa6940');
@@ -286,7 +347,7 @@ export function drawRadar(canvas, s, p, riders = []) {
 }
 
 let layout = {};
-export function drawAtlas(canvas, s, id, p, riders, crew, trap) {
+export function drawAtlas(canvas, s, id, p, riders, crew, trap, ramp) {
   const { map, progress } = s;
   const frame = canvas.getBoundingClientRect();
   const css = Math.min(frame.width, frame.height);
@@ -304,13 +365,14 @@ export function drawAtlas(canvas, s, id, p, riders, crew, trap) {
   // During a time trial show completed gates and the next target. A
   // shortest path back to the start would point the rider the wrong way.
   const last = trial?.index ? course.gates[trial.index - 1].at : 0;
-  const trapNear = trap ? map.nearest(trap.x, trap.d, 40) : null;
+  const targetPoint = trap || ramp;
+  const targetNear = targetPoint ? map.nearest(targetPoint.x, targetPoint.d, 260) : null;
   const route = crew
     ? { line: [...crew.route.path.map((q) => q.v), crew.route.path[0].v], length: crew.route.length }
-    : trap
+    : targetPoint
       ? map.route(
           map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870),
-          map.pathsTo(trapNear ? [trapNear.r.a, trapNear.r.b] : 'pier')
+          map.pathsTo(targetNear ? [targetNear.r.a, targetNear.r.b] : 'pier')
         )
       : trial
         ? { line: course.line.slice(0, last + 1), length: course.length - course.stages[last] }
@@ -334,9 +396,10 @@ export function drawAtlas(canvas, s, id, p, riders, crew, trap) {
   }
   c.restore();
   const r = Math.max(7, Math.min(13, css * 0.022));
-  const font = Math.max(9, Math.min(15, css * 0.021));
+  const font = Math.max(9, Math.min(13.5, css * 0.019));
   layout = {};
-  for (const place of crew || trap ? ids : [...ids.filter((k) => k !== id), id]) {
+  const labeled = [];
+  for (const place of crew || targetPoint ? ids : [...ids.filter((k) => k !== id), id]) {
     const [x, d] = map.nodes[place],
       u = x * scale,
       v = -d * scale,
@@ -364,21 +427,10 @@ export function drawAtlas(canvas, s, id, p, riders, crew, trap) {
       ].includes(place) &&
         css > 400)
     ) {
-      let name = places[place][0].toUpperCase();
-      c.font = 'italic 900 ' + font + 'px system-ui';
-      c.textAlign = 'center';
-      const w = c.measureText(name).width;
-      const above = place === 'emerald' || place === 'pad' || place === 'strip';
-      const tx = clampLabel(u, css, w),
-        ty = above ? v - radius - 6 : v + radius + font + 4;
-      c.lineWidth = 3;
-      c.strokeStyle = ink;
-      c.strokeText(name, tx, ty);
-      c.fillStyle = place === id ? '#ffdf43' : '#fff7e1';
-      c.fillText(name, tx, ty);
+      labeled.push({ place, u, v, radius, selected: place === id });
     }
   }
-  // Uncollected Golden Rings (land and water) and clickable Speed Traps.
+  // Uncollected Golden Rings (land and water), clickable Speed Traps and Stunt Ramps.
   if (map.activities) {
     for (const ring of map.activities.rings) {
       if (progress.rings?.[ring.id]) continue;
@@ -402,6 +454,74 @@ export function drawAtlas(canvas, s, id, p, riders, crew, trap) {
       diamond(c, u, v, r * (selected ? 1.05 : 0.72), gold ? '#ffd838' : '#ff9a2e', ink, 1.8);
       if (progress.traps?.[t.id]) circle(c, u + r * 0.55, v - r * 0.55, Math.max(2, r * 0.2), cream, ink, 1);
     }
+    for (const rm of map.activities.ramps || []) {
+      const selected = rm === ramp;
+      const u = rm.x * scale,
+        v = -rm.d * scale;
+      layout[rm.id] = [u + css / 2, v + css / 2];
+      if (selected) circle(c, u, v, r * 1.35, '#ffffff42', '#fff', 2);
+      rampGlyph(c, u, v, r * (selected ? 1.05 : 0.74), selected);
+    }
+  }
+  // Place text labels last with greedy bounding-box collision avoidance so labels never overlap.
+  c.font = 'italic 900 ' + font + 'px system-ui';
+  c.textAlign = 'center';
+  const placedBoxes = [];
+  const pinBoxes = labeled.map(({ u, v, radius }) => [u - radius - 2, v - radius - 2, u + radius + 2, v + radius + 2]);
+  const overlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const pref = {
+    emerald: 'top',
+    summit: 'top',
+    hills: 'right',
+    strip: 'left',
+    pad: 'left',
+    pier: 'right',
+    free: 'left',
+    metro: 'left',
+    port: 'left',
+    light: 'bottom',
+    dunes: 'bottom',
+    city: 'bottom',
+    custom: 'bottom',
+  };
+  labeled.sort((a, b) => Number(b.selected) - Number(a.selected));
+  for (const item of labeled) {
+    const name = places[item.place][0].toUpperCase();
+    const tw = c.measureText(name).width;
+    const th = font + 3;
+    const pad = item.radius + 5;
+    const order = [pref[item.place] || 'bottom', 'top', 'bottom', 'right', 'left'];
+    let best = null,
+      bestScore = Infinity;
+    for (const dir of order) {
+      let cx = item.u,
+        by = item.v + pad + font;
+      if (dir === 'top') by = item.v - pad;
+      else if (dir === 'right') {
+        cx = item.u + pad + tw * 0.5;
+        by = item.v + font * 0.35;
+      } else if (dir === 'left') {
+        cx = item.u - pad - tw * 0.5;
+        by = item.v + font * 0.35;
+      }
+      cx = clampLabel(cx, css, tw);
+      by = Math.max(-css / 2 + th + 4, Math.min(css / 2 - 4, by));
+      const box = [cx - tw * 0.5 - 3, by - font - 2, cx + tw * 0.5 + 3, by + 3];
+      let score = 0;
+      for (const b of placedBoxes) if (overlaps(box, b)) score += 100;
+      for (const b of pinBoxes) if (overlaps(box, b)) score += 8;
+      if (score < bestScore) {
+        bestScore = score;
+        best = { cx, by, box };
+        if (score === 0) break;
+      }
+    }
+    placedBoxes.push(best.box);
+    c.lineWidth = 3.2;
+    c.strokeStyle = ink;
+    c.strokeText(name, best.cx, best.by);
+    c.fillStyle = item.selected ? '#ffdf43' : '#fff7e1';
+    c.fillText(name, best.cx, best.by);
   }
   // One arrow per group until selected. Offset crowded pins just far
   // enough for each destination to remain tappable on a phone.

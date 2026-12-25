@@ -5,6 +5,7 @@ import { districts } from './scenery.js';
 import { buildIsland } from './terrain.js';
 import { launch, sea, airpark, yard } from './network.js';
 import { buildActivities, medalForTime, showdownGuide, stepActivities, stepShowdown } from './activities.js';
+import { sectionAt } from './sections.js';
 import { freshStunt, stepStunts } from './stunts.js';
 import { islandChime } from './audio.js';
 import {
@@ -66,9 +67,11 @@ export function setDestination(id) {
     island.gps = null;
   } else {
     const trap = island.map.activities?.traps.find((t) => t.id === id);
-    if (trap) {
-      const near = island.map.nearest(trap.x, trap.d, 40);
-      island.gps = { id, trap, tree: island.map.pathsTo(near ? [near.r.a, near.r.b] : 'pier') };
+    const ramp = !trap && island.map.activities?.ramps?.find((r) => r.id === id);
+    if (trap || ramp) {
+      const target = trap || ramp;
+      const near = island.map.nearest(target.x, target.d, 260);
+      island.gps = { id, trap, ramp, tree: island.map.pathsTo(near ? [near.r.a, near.r.b] : 'pier') };
     } else {
       island.gps = { id, tree: island.map.pathsTo(id) };
     }
@@ -132,9 +135,7 @@ function plan(p) {
       ? places[island.here][0]
       : near && near.dist < near.r.width + 7
         ? near.r.name
-        : Math.abs(p.x - airpark[0]) < 230 && p.d - airpark[1] > -80 && p.d - airpark[1] < 710
-          ? 'Skyline Airpark'
-          : 'Backcountry';
+        : sectionAt(p.x, p.d);
   island.route = guidanceFor(p, island.trial, near);
 }
 export function guidanceFor(p, trial, near) {
@@ -181,12 +182,17 @@ function findRoute(p, trial, near) {
     return teamGuide(island.team, p, map, near);
   } else if (gps) {
     near ??= map.nearest(p.x, p.d, 155);
-    const dest = gps.trap ? [gps.trap.x, gps.trap.d, gps.trap.y] : map.nodes[gps.id],
+    const dest = gps.trap
+        ? [gps.trap.x, gps.trap.d, gps.trap.y]
+        : gps.ramp
+          ? [gps.ramp.x, gps.ramp.d, map.grade(gps.ramp.x, gps.ramp.d)]
+          : map.nodes[gps.id],
       gap = distance(p, dest);
     const route = near && near.dist < gap ? map.route(near, gps.tree) : { line: [dest], length: 0 };
     if (route.line[0] === dest) route.length = gap;
     else route.length += near.dist;
-    return { ...route, label: gps.trap ? gps.trap.name + ' trap' : places[gps.id][0], point: dest };
+    const label = gps.trap ? gps.trap.name + ' trap' : gps.ramp ? gps.ramp.name : places[gps.id][0];
+    return { ...route, label, point: dest };
   }
   return null;
 }
@@ -281,5 +287,6 @@ export function islandStep(race, dt, notify, reset) {
     if (s.gps?.id === id) setDestination(null);
   }
   if (s.gps?.trap && distance(p, [s.gps.trap.x, s.gps.trap.d]) < 34) setDestination(null);
+  if (s.gps?.ramp && distance(p, [s.gps.ramp.x, s.gps.ramp.d]) < 40) setDestination(null);
   plan(p);
 }

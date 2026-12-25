@@ -434,9 +434,12 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
     font-size: 10px;
     padding: 2px 10px;
   }
-  #islandMapButton kbd,
-  #islandHelp {
+  #islandMapButton kbd {
     display: none;
+  }
+  #islandHelp {
+    bottom: 112px;
+    font-size: 11px;
   }
   #islandNav {
     gap: 5px;
@@ -494,6 +497,11 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
   #islandAction i {
     right: 8px;
     font-size: 27px;
+  }
+}
+@media (pointer: coarse) {
+  #islandHelp {
+    display: none;
   }
   [data-island] #mountBike {
     top: auto;

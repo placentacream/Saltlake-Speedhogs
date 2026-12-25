@@ -1,4 +1,5 @@
 import { waterfront } from './harbour.js';
+import { addLandmarks } from './landmarks.js';
 import { batch } from './geometry.js';
 import { sea, airpark, yard } from './network.js';
 import { ids, colors, spawnAt, typeFor } from './trips.js';
@@ -196,6 +197,7 @@ export function districts(map) {
     solid(x, d, y, 2.5, 2.5, 90);
   }
   waterfront(map, prop, solid);
+  addLandmarks(map, prop, solid);
   bridge(map, prop, solid, tree);
   for (const id of ids) {
     if (id === 'marina') continue;
