@@ -70,7 +70,7 @@ function groundCut(x, d, h) {
       !b.radius ||
       Math.abs(d - b.d) > 1.86 * b.radius ||
       Math.abs(x - b.x) > 1.86 * b.radius ||
-      (track.course?.city && Math.abs(h - b.base) > 3)
+      (track.course?.city && !b.airstrike && Math.abs(h - b.base) > 3)
     )
       continue;
     const dx = (x - b.x) / b.radius,
@@ -115,6 +115,7 @@ function breachWall(x, d, y, radius, bike) {
   const hit = City.solidWall(x, d, y, radius, bike);
   if (!hit) return;
   for (const b of blastSites) {
+    if (b.airstrike) continue;
     const dx = b.x - x,
       dd = b.d - d,
       dy = b.y - y,
@@ -205,7 +206,7 @@ function blastMeshes(b) {
       }
     }
   }
-  if (track.course?.city && Math.abs(b.x) + b.size > 7) {
+  if (!b.airstrike && track.course?.city && Math.abs(b.x) + b.size > 7) {
     function inside(i, j) {
       const a = (i * Math.PI) / 28,
         t = (j * Math.PI) / 26,
@@ -221,6 +222,7 @@ function blastMeshes(b) {
         const [x, y, d] = inside(i + 0.5, j + 0.5);
         if (
           y < b.base - 0.1 ||
+          City.collapsingAt(x, d) ||
           !City.solidWall(x, d, y, 0.15) ||
           blastSites.some((o) => o !== b && Math.hypot(x - o.x, y - o.y, d - o.d) < o.size - 0.04)
         )
@@ -264,10 +266,10 @@ function blastMeshes(b) {
   );
   graphics.bound = null;
 }
-function scar(x, y, d, power, wide = false) {
+function scar(x, y, d, power, wide = false, airstrike = false) {
   if (!Number.isFinite(x + y + d) || race.mode !== 'race') return;
-  const base = unbrokenGround(x, d, y),
-    size = wide ? 10 : Math.min(5.6, power * 0.37);
+  const base = unbrokenGround(x, d, airstrike ? -Infinity : y),
+    size = airstrike ? 24 : wide ? 10 : Math.min(5.6, power * 0.37);
   // Inside a pit a timed charge can burst before reaching the new bottom.
   // Only height above the intact surface attenuates that downward cut.
   const gap = wide ? Math.max(0, y - base) : Math.abs(y - base);
@@ -289,7 +291,21 @@ function scar(x, y, d, power, wide = false) {
   if (b) {
     blastSites.splice(blastSites.indexOf(b), 1);
     b.depth += depth;
-  } else b = { x, y, d, base, size, radius, wide, phase: Math.random() * 6.283185, depth, soil, meshes: [] };
+  } else
+    b = {
+      x,
+      y,
+      d,
+      base,
+      size,
+      radius,
+      wide,
+      airstrike,
+      phase: Math.random() * 6.283185,
+      depth,
+      soil,
+      meshes: [],
+    };
   const old = blastSites.length >= 24 ? blastSites.shift() : null;
   if (old) for (const [g] of old.meshes) gl.deleteBuffer(g.b);
   blastSites.push(b);
@@ -307,7 +323,7 @@ function cutScene(on) {
       if (Math.abs(b.d - race.p.d) < 360)
         data.push(
           ...pathPoint([b.x, b.y, -b.d]),
-          track.course?.city ? b.size : -b.size,
+          track.course?.city && !b.airstrike ? b.size : -b.size,
           b.base,
           b.radius,
           b.wide ? -b.phase : b.phase,

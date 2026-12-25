@@ -96,7 +96,7 @@ test('test spawns, debug instruments, weapon keys, both physics options, gamepad
   assert.equal(await page.locator('#physicsDebug').isVisible(), true);
   await page.keyboard.press('p');
   assert.equal(await page.locator('#physicsDebug').isVisible(), false);
-  for (const key of ['Shift+6', '7', '8', '9']) await page.keyboard.press(key);
+  for (const key of ['Shift+6', 'Shift+7', '8', '9']) await page.keyboard.press(key);
   const counts = () => page.evaluate(() => [playtest.race.traffic.length, playtest.race.rivals.length]);
   assert.deepEqual(await counts(), [2, 2]);
   await page.keyboard.press('0');

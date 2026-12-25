@@ -1,3 +1,4 @@
+import { clearStrikes } from './airstrike.js';
 import { clearBlasts } from './throwables.js';
 import { selectedBike } from '../garage/builds.js';
 import { syncMusic, gameMusic } from '../music/player.js';
@@ -30,6 +31,7 @@ const keys = new Set();
 
 function fresh({ demo = false } = {}) {
   clearBlasts();
+  clearStrikes();
   race.physicsCarry = 0;
   resetResults();
   if (track.course?.emerald) passPrepare();
