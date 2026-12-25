@@ -246,15 +246,26 @@ export function drawAtlas(canvas, s, id, p, riders) {
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.translate(css / 2, css / 2);
-  const route = map.route(map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870), map.pathsTo(id));
+  const trial = s.trial?.course.id === id ? s.trial : null;
+  const course = map.courses[id];
+  // During a time trial show completed gates and the next target. A
+  // shortest path back to the start would point the rider the wrong way.
+  const last = trial?.index ? course.gates[trial.index - 1].at : 0;
+  const route = trial
+    ? { line: course.line.slice(0, last + 1), length: course.length - course.stages[last] }
+    : map.route(map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870), map.pathsTo(id));
   c.save();
   c.scale(scale, scale);
   line(c, route.line, '#08243e', 6 / scale);
   line(c, route.line, aqua, 3 / scale);
-  if (map.courses[id]) {
+  if (course) {
     c.setLineDash([7 / scale, 5 / scale]);
-    line(c, map.courses[id].line, '#ffdc31', 3.2 / scale);
+    line(c, course.line.slice(last), '#ffdc31', 3.2 / scale);
     c.setLineDash([]);
+  }
+  if (trial) {
+    const [x, d] = course.gates[trial.index].point;
+    circle(c, x, -d, 6 / scale, ink, aqua, 2.5 / scale);
   }
   c.restore();
   const r = Math.max(7, Math.min(13, css * 0.022));
@@ -272,6 +283,7 @@ export function drawAtlas(canvas, s, id, p, riders) {
     if (
       place === id ||
       ([
+        'metro',
         'hills',
         'emerald',
         'city',

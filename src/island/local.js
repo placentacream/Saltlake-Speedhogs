@@ -122,7 +122,7 @@ export function stepLocal(p, dt, ride) {
   p.splash = p.alt < sea - 0.64 ? p.splash + dt : 0;
   if (input.reset || p.downTime > 5 || p.splash > 0.38 || !Number.isFinite(p.x + p.d + p.alt)) {
     if (p.debris) for (const piece of p.debris) if (!piece.doll) loose.debris.push(piece);
-    const spot = Number.isFinite(p.x + p.d + p.heading) ? recovery(island.map, p) : island.spawn;
+    const spot = Number.isFinite(p.x + p.d + p.heading) ? recovery(island.map, p, p.trial) : island.spawn;
     prepare(p, spot, p.local * 1.7);
     penalizeReset(p.trial);
     p.nextRoute = 0;

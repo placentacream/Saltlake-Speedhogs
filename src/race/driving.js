@@ -286,7 +286,7 @@ function clearLane(distance) {
 function recoverSupercar(distance, penalty = 3) {
   if (race.finishRun) return;
   const park = race.park && parkSpawn(race, contactHeight, loose.debris);
-  const site = track.course?.island && recovery(island.map, race.p);
+  const site = track.course?.island && recovery(island.map, race.p, island.trial);
   const { x, d } = site || park || clearLane(distance);
   if (race.driven) {
     race.driven.disabled = true;
@@ -336,7 +336,7 @@ function resetCar() {
     t.disabled = t.exploded || t.damage >= 0.9;
     t.collisionPose = null;
   }
-  const site = track.course?.island && recovery(island.map, race.p);
+  const site = track.course?.island && recovery(island.map, race.p, island.trial);
   t.d = clamp(t.d, 0, track.length - 5);
   t.X = center(t.d);
   t.x = t.v = t.VX = t.vx = t.spin = t.roll = t.rollV = t.dive = t.diveV = t.wheelAngle = t.delay = 0;

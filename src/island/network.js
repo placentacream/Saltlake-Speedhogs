@@ -157,6 +157,15 @@ export function roadNetwork(copper) {
   });
   function link(a, b, via, name, width = 8, kind) {
     const points = curve([nodes[a], ...via, nodes[b]]);
+    // Meet the avenue at its own grade and introduce the side road's
+    // slope beyond the junction, keeping the centre of every lane level.
+    const avenue = [nodes[a], nodes[b]].find((p) => p[0] === nodes.city[0]);
+    if (avenue) {
+      for (const p of points) {
+        const t = clamp((distance(p, avenue) - 26) / 86, 0, 1);
+        if (t < 1) p[2] = lerp(elevation(p[1] - nodes.city[1]), p[2], t * t * (3 - 2 * t));
+      }
+    }
     // Leave a flat apron where all three approach roads meet the jump.
     if (a === 'free' || b === 'free')
       for (const p of points) {

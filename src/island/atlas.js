@@ -4,17 +4,7 @@ import { views, split } from './local.js';
 import { togglePause } from '../race/session.js';
 import { drawRadar, drawAtlas, locate } from './chart.js';
 import { island, arrive, beginTrial, setDestination } from './runtime.js';
-import {
-  courseIds,
-  ids,
-  metres,
-  places,
-  typeFor,
-  timeLabel,
-  stock,
-  saveProgress,
-  distance,
-} from './trips.js';
+import { courseIds, ids, metres, places, typeFor, timeLabel, stock, distance } from './trips.js';
 
 const labels = { trial: 'Time trial', park: 'Practice', race: 'Race', view: 'Lookout' };
 function write(id, text) {
@@ -38,15 +28,33 @@ export function updateIslandHud() {
   const current = s.here;
   const route = s.route;
   const trial = s.trial;
-  write('islandRoad', trial ? places[trial.course.id][1] : s.road || 'Saltlake Island');
+  const touring = trial?.course.id === 'metro' && trial.start != null;
+  write('islandRoad', trial && !touring ? places[trial.course.id][1] : s.road || 'Saltlake Island');
+  $('islandNav').classList.toggle('caution', !!(route?.advice || route?.missed));
   $('compass').hidden = !route;
   if (route) {
     const next =
       route.line.find((q) => distance(p, q) > Math.max(29, Math.abs(p.speed || 0) * 1.15)) || route.point;
     const turn = Math.atan2(next[0] - p.x, next[1] - p.d) - (p.camera ?? p.heading);
     $('compass').style.transform = 'rotate(' + turn + 'rad)';
-    write('islandTurn', route.label + '  ·  ' + metres(route.length));
-  } else write('islandTurn', current ? places[current][0] : 'Free ride');
+    const cue = route.advice;
+    write(
+      'islandTurn',
+      cue
+        ? 'Brake  ·  ' + cue.hazard + ' in ' + metres(cue.distance)
+        : route.missed
+          ? 'Missed gate  ·  ' + metres(distance(p, route.point))
+          : route.label + '  ·  ' + metres(route.length)
+    );
+  } else {
+    const course = current && s.map.courses[current];
+    const detail = course
+      ? labels[typeFor(current)] + '  ·  ' + metres(course.length)
+      : current
+        ? places[current][1] || 'Lookout'
+        : 'Free ride';
+    write('islandTurn', detail);
+  }
   const show = !!(
     current &&
     places[current][1] &&
@@ -64,7 +72,10 @@ export function updateIslandHud() {
       (current in stock ? labels[typeFor(current)] : 'Time trial') +
         (matchMedia('(pointer:coarse)').matches ? '' : '  /  Enter')
     );
-    write('islandActionName', current in stock ? places[current][0] : places[current][1]);
+    write(
+      'islandActionName',
+      typeFor(current) === 'race' ? (s.players > 1 ? 'Race together' : 'Start race') : places[current][1]
+    );
   }
   const result = s.result && s.result.until > race.elapsed ? s.result : null;
   $('islandTime').hidden = !(trial || result);
@@ -129,17 +140,26 @@ export function bindAtlas(launch) {
     const course = s.map.courses[id];
     write('atlasType', labels[kind] + (s.progress.visited[id] ? '  /  Visited' : '  /  Unexplored'));
     const best = s.progress.best[id];
+    const active = s.trial?.course.id === id;
     write(
       'atlasDetail',
       [
-        meters > 40 ? metres(meters) + ' away' : 'You’re here',
-        course ? metres(course.length) + ' event' : places[id][1],
+        active
+          ? 'Gate ' + (s.trial.index + 1) + ' / ' + course.gates.length
+          : meters > 40
+            ? metres(meters) + ' away'
+            : 'You’re here',
+        active
+          ? metres(s.route?.length ?? course.length) + ' left'
+          : course
+            ? metres(course.length) + ' event'
+            : places[id][1],
         best ? 'Best ' + timeLabel(best) : s.progress.wins[id] ? 'Race won' : '',
       ]
         .filter(Boolean)
         .join('   ·   ')
     );
-    $('atlasStart').hidden = kind === 'view';
+    $('atlasStart').hidden = active || kind === 'view';
     write(
       'atlasStart',
       kind === 'park' && s.players > 1
@@ -153,7 +173,8 @@ export function bindAtlas(launch) {
             : places[id][1] || 'Ride'
     );
     $('atlasCancel').hidden = !s.trial && !activeRiders().some((p) => p.trial && !p.trial.done);
-    write('atlasRoute', s.gps?.id === id ? 'Clear route' : 'Set route');
+    write('atlasRoute', active ? 'Resume' : s.gps?.id === id ? 'Clear route' : 'Set route');
+    write('atlasGo', active ? 'Restart trial' : 'Fast travel');
     write(
       'atlasProgress',
       Object.keys(s.progress.visited).length +
@@ -163,7 +184,11 @@ export function bindAtlas(launch) {
         Object.keys(s.progress.best).filter((k) => typeFor(k) === 'trial').length +
         ' / ' +
         ids.filter((k) => typeFor(k) === 'trial').length +
-        ' trials'
+        ' trials  ·  ' +
+        ids.filter((id) => typeFor(id) === 'race' && s.progress.wins[id]).length +
+        ' / ' +
+        ids.filter((id) => typeFor(id) === 'race').length +
+        ' wins'
     );
     $('riderCount').value = String(s.players);
     write(
@@ -215,10 +240,6 @@ export function bindAtlas(launch) {
     const id = island.event;
     if (!id) return;
     const finished = race.mode === 'finished';
-    if (finished && race.finishRun?.place === 1) {
-      island.progress.wins[id] = true;
-      saveProgress(island.progress);
-    }
     travel(finished ? stock[id] : id);
   }
   $('islandChart').onclick = (ev) => show(locate($('islandChart'), ev));
@@ -227,7 +248,7 @@ export function bindAtlas(launch) {
     if (!$('islandAction').hidden) event(island.here);
   };
   $('returnIsland').onclick = $('awardsIsland').onclick = back;
-  $('atlasGo').onclick = () => travel(select.value);
+  $('atlasGo').onclick = () => travel(select.value, island.trial?.course.id === select.value);
   $('atlasStart').onclick = () => event(select.value);
   function cancelTrial() {
     island.trial = island.result = null;
@@ -238,6 +259,7 @@ export function bindAtlas(launch) {
     }
   }
   $('atlasRoute').onclick = () => {
+    if (island.trial?.course.id === select.value) return close();
     cancelTrial();
     setDestination(island.gps?.id === select.value ? null : select.value);
     close();

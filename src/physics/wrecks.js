@@ -446,7 +446,7 @@ function debrisStepProfiled(r, dt) {
     race.p.health = 100;
     if (body?.pool) body.pool.released = race.elapsed;
     race.p.debris = null;
-    const site = track.course?.island && recovery(island.map, race.p);
+    const site = track.course?.island && recovery(island.map, race.p, island.trial);
     const spawn = race.park && parkSpawn(race, contactHeight, loose.debris);
     if (!spawn && !site) Object.assign(race.p, roadRemount(race.p.d, clamp(race.p.x, -4.6, 4.6)));
     race.wreck = null;

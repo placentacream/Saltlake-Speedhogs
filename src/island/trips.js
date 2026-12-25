@@ -20,7 +20,11 @@ export const places = {
   village: ['Palm Cove'],
   reef: ['Coral Reef'],
   south: ['South Bluff'],
-  metro: ['Midtown'],
+  metro: [
+    'Midtown',
+    'Island Grand Tour',
+    'metro heights harbour emerald grove estuary beach hills bluff east ranch south custom mine city west metro',
+  ],
   ranch: ['Wind Farm'],
   grove: ['Fern Gully'],
   marsh: ['The Wetlands'],
@@ -113,7 +117,16 @@ function locationAt(map, x, d, heading) {
   const pitch = Math.atan((map.heightAt(x + dx, d + dd) - map.heightAt(x - dx, d - dd)) / 2);
   return { x, d, alt: map.heightAt(x, d), heading, pitch };
 }
-export function recovery(map, p) {
+export function recovery(map, p, trial = null) {
+  // A junction can be closer to a different road after a missed turn.
+  // A timed rider always restarts on their own last completed gate,
+  // pointing down the outgoing leg. No reset can skip a checkpoint.
+  if (trial && !trial.done) {
+    const { gates, line } = trial.course;
+    const at = trial.index ? gates[trial.index - 1].at : 0;
+    const [x, d] = line[at];
+    return locationAt(map, x, d, direction(line[at], line[at + 1]));
+  }
   const near = map.nearest(p.x, p.d, 170) || map.nearest(p.x, p.d, 1800);
   if (!near) return spawnAt(map, 'pier');
   const angle = near.heading + (Math.cos(p.heading - near.heading) < 0 ? Math.PI : 0);

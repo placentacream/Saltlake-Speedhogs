@@ -14,6 +14,8 @@ Choose **Island ride** or open `?mode=island`. Hold **Gas** or **Shift** to cros
 
 Tap **Map** or press **Tab**. Pick a marker or a name, then choose **Set route**, **Fast travel** or the event button. Ride through the gates in order to set a time. The four original races have start locations on the island. After a race, choose **Back to island** to ride away from the finish. Choose **Local riders** on the map for two to four riders on one screen.
 
+**Island Grand Tour** at **Midtown** links all four race roads in one 16.6 km lap. Open `?mode=tour` to start there. Watch for amber braking cues and use **Reset** to return to the last gate with a three-second penalty.
+
 See the [island guide and measured handling comparison](docs/ISLAND_AND_FLOW.md) for routes, shared controls, physics and test data.
 
 ## Soundtrack

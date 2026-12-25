@@ -71,11 +71,18 @@ export function buildIsland(copper) {
     let sum = 0,
       total = 0,
       amount = 0,
+      avenueDistance = 24 * 24,
       deck,
       deckBlend;
     for (const { r, dist, y: height } of nearby) {
       const bridge = r.kind === 'bridge';
-      if (bridge) {
+      if (r.name === 'City Circuit' && dist < avenueDistance) {
+        // Keep cross streets from banking the four lanes. At a junction
+        // either adjacent section can provide the nearest height sample.
+        avenueDistance = dist;
+        deck = height;
+        deckBlend = smooth((24 - Math.sqrt(dist)) / 12);
+      } else if (bridge) {
         // A rigid bridge has no road camber. Blend at its outer edges,
         // not across its running surface, even where an approach crosses.
         const width = 4 + 8 * smooth((870 - Math.abs(d)) / 22);

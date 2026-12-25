@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { browserFor, gamePage } from './harness.mjs';
 import { buildIsland } from '../src/island/terrain.js';
+import { roadAdvice } from '../src/island/advice.js';
 import { districts } from '../src/island/scenery.js';
 import { sea } from '../src/island/network.js';
 import {
@@ -12,6 +13,7 @@ import {
   trialAt,
   tickTrial,
   penalizeReset,
+  recovery,
   spawnAt,
   nearPlace,
   loadProgress,
@@ -24,7 +26,7 @@ map.courses = Object.fromEntries(ids.map((id) => [id, eventCourse(map, id)]));
 
 test('every destination can be reached from every junction and all four race roads are continuous', () => {
   assert.equal(ids.filter((id) => typeFor(id) === 'race').length, 4);
-  assert.equal(ids.filter((id) => typeFor(id) === 'trial').length, 8);
+  assert.equal(ids.filter((id) => typeFor(id) === 'trial').length, 9);
   for (const id of ids) {
     const spawn = spawnAt(map, id);
     assert.equal(nearPlace(map, spawn), id);
@@ -46,6 +48,53 @@ test('every destination can be reached from every junction and all four race roa
   }
 });
 
+test('the Grand Tour rides all four courses in order and recovery faces the next leg', () => {
+  const tour = map.courses.metro;
+  assert.equal(tour.gates.length, 119);
+  assert.equal(tour.line[0], map.nodes.metro);
+  assert.deepEqual(tour.line.at(-1), map.nodes.metro);
+  const names = new Set();
+  let previous = 0;
+  for (const [index, gate] of tour.gates.entries()) {
+    assert.ok(gate.length - previous > 60 && gate.length - previous < 180);
+    previous = gate.length;
+    const trial = { course: tour, index };
+    const spot = recovery(map, { x: 2400, d: -1300, heading: 0 }, trial);
+    const at = index === 0 ? 0 : tour.gates[index - 1].at;
+    assert.equal(spot.x, tour.line[at][0]);
+    assert.equal(spot.d, tour.line[at][1]);
+    const [x, d] = tour.line[at + 1];
+    assert.ok(Math.sin(spot.heading) * (x - spot.x) + Math.cos(spot.heading) * (d - spot.d) > 0);
+    const road = map.nearest(x, d).r;
+    if (road.kind === 'race') names.add(road.name);
+  }
+  assert.deepEqual([...names], ['City Circuit', 'Emerald Pass', 'Hill Country', 'Copper Pass']);
+  assert.ok(Math.abs(tour.length - 16573) < 1);
+});
+
+test('braking advice scales with the approach speed and distinguishes turns from a crest', () => {
+  const road = [
+    [0, 0, 0],
+    [0, 20, 0],
+    [0, 40, 0],
+  ];
+  assert.equal(roadAdvice(road, 50), null);
+  for (const [end, hazard] of [
+    [[-12, 40, 0], 'Left'],
+    [[12, 40, 0], 'Right'],
+    [[0, 52, -8], 'Crest'],
+  ]) {
+    const approach = [...road, end];
+    assert.equal(roadAdvice(approach, 10), null);
+    assert.deepEqual(roadAdvice(approach, 40), { hazard, distance: 40 });
+  }
+  const { line, stages } = map.courses.metro;
+  const beforeJump = stages.findIndex((s) => s > 9650);
+  const cue = roadAdvice(line.slice(beforeJump), 40);
+  assert.equal(cue?.hazard, 'Crest');
+  assert.ok(cue.distance >= 80);
+});
+
 test('the streamed surface matches road grades and no solid blocks the centre line', () => {
   const { visit } = districts(map);
   let samples = 0;
@@ -63,6 +112,11 @@ test('the streamed surface matches road grades and no solid blocks the centre li
   assert.ok(samples > 6000 && map.blocks.size <= 256);
   const [x, d, h] = map.nodes.free;
   assert.ok(Math.abs(map.heightAt(x, d + 156) - h - 64) < 0.01);
+  const [avenue, start] = map.nodes.city;
+  for (let block = start; block <= map.nodes.harbour[1]; block += 4) {
+    assert.equal(map.heightAt(avenue - 8, block), map.heightAt(avenue, block));
+    assert.equal(map.heightAt(avenue + 8, block), map.heightAt(avenue, block));
+  }
   for (let i = 0; i < 225; i += 3) assert.equal(map.heightAt(x + 1, d + i), map.heightAt(x - 1, d + i));
 });
 
@@ -104,6 +158,101 @@ test('checkpoints are ordered, single-use and preserve the best times between se
     if (keep === undefined) delete globalThis.localStorage;
     else Object.defineProperty(globalThis, 'localStorage', keep);
   }
+});
+
+test('the tour link keeps a missed checkpoint, map resume, restart and a solo win coherent', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    phone: true,
+    width: 320,
+    height: 568,
+    reducedMotion: 'reduce',
+    search: '?mode=tour',
+  });
+  await page.waitForFunction(() => window.playtest?.race?.mode === 'race', null, { polling: 100 });
+  const tap = (id) => page.locator('#' + id).tap();
+  await page.keyboard.down('Shift');
+  const result = await page.evaluate(() => {
+    const { race, island, update, updateHud } = playtest;
+    for (let i = 0; i < 1200; i++) update(1 / 120);
+    updateHud();
+    return {
+      gates: island.trial.index,
+      road: island.road,
+      points: island.route.line.length,
+      offset: race.p.x - island.map.nodes.metro[0],
+    };
+  });
+  await page.keyboard.up('Shift');
+  assert.ok(result.gates > 0 && result.points < 125, JSON.stringify(result));
+  assert.equal(result.road, 'City Circuit');
+  assert.ok(Math.abs(result.offset) < 0.25, JSON.stringify(result));
+  await tap('islandMapButton');
+  assert.equal(await page.inputValue('#atlasPlaces'), 'metro');
+  assert.equal(await page.textContent('#atlasRoute'), 'Resume');
+  assert.match(await page.textContent('#atlasDetail'), /119.*left/);
+  await tap('atlasRoute');
+  const missed = await page.evaluate(() => {
+    const { race, island, update, updateHud } = playtest;
+    const gate = island.trial.course.gates[island.trial.index];
+    // Start just beyond the gate without passing through its radius.
+    // Rebuild the mounted joints at this position as on a normal spawn.
+    race.p.d = gate.point[1] + 45;
+    race.p.alt = island.map.heightAt(race.p.x, race.p.d);
+    race.p.body = null;
+    for (let i = 0; i < 16; i++) update(1 / 120);
+    updateHud();
+    return { label: document.getElementById('islandTurn').textContent, wreck: !!race.wreck };
+  });
+  assert.equal(missed.wreck, false);
+  assert.match(missed.label, /Missed gate/);
+  await page.keyboard.press('r');
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const {
+        race,
+        island: { trial },
+      } = playtest;
+      const [x, d] = trial.course.gates[trial.index - 1].point;
+      return [trial.index, trial.penalty, Math.hypot(race.p.x - x, race.p.d - d)];
+    }),
+    [result.gates, 3, 0]
+  );
+  await tap('islandMapButton');
+  assert.equal(await page.textContent('#atlasGo'), 'Restart trial');
+  await tap('atlasGo');
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const { trial } = playtest.island;
+      return [trial.index, trial.start, trial.penalty];
+    }),
+    [0, null, 0]
+  );
+  await tap('islandMapButton');
+  await page.selectOption('#atlasPlaces', 'city');
+  await tap('atlasStart');
+  await page.evaluate(() => {
+    const { race, track } = playtest;
+    race.p.d = track.length - 5;
+    race.traffic = [];
+    race.rivals = [];
+  });
+  await page.keyboard.press('r');
+  await page.keyboard.down('Shift');
+  const win = await page.evaluate(() => {
+    const { race, update } = playtest;
+    for (let i = 0; i < 1800 && race.mode === 'race'; i++) update(1 / 120);
+    return [
+      race.mode,
+      race.finishRun?.place,
+      JSON.parse(localStorage.getItem('speedhogs.island.v1')).wins.city,
+    ];
+  });
+  await page.keyboard.up('Shift');
+  assert.deepEqual(win, ['finished', 1, true]);
+  await tap('awardsIsland');
+  assert.equal(await page.evaluate(() => playtest.island.here), 'harbour');
+  assertClean();
 });
 
 test('direct island link, two thumbs, moving steering, map, timed bridge, race return and four local riders', async (t) => {

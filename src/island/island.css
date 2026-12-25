@@ -139,6 +139,15 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
   border-radius: 50%;
   box-shadow: 0 2px 4px #0a425755;
 }
+#islandNav.caution #compass {
+  background: var(--lemon);
+}
+#islandNav.caution #islandTurn {
+  color: var(--lemon);
+  background: var(--navy);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
 #islandTime {
   right: var(--gapX);
   top: calc(var(--gapY) + 51px);

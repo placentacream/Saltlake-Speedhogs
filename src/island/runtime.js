@@ -1,3 +1,4 @@
+import { roadAdvice } from './advice.js';
 import { districts } from './scenery.js';
 import { buildIsland } from './terrain.js';
 import { launch, sea, airpark, yard } from './network.js';
@@ -38,6 +39,12 @@ export function islandCourse(copper) {
     setDestination('bay');
   }
   return island.map.course;
+}
+export function recordIslandWin() {
+  const { event, progress } = island;
+  if (!event || !progress || progress.wins[event]) return;
+  progress.wins[event] = true;
+  saveProgress(progress);
 }
 export function setDestination(id) {
   island.gps = id ? { id, tree: island.map.pathsTo(id) } : null;
@@ -88,6 +95,13 @@ function plan(p) {
   island.route = guidanceFor(p, island.trial, near);
 }
 export function guidanceFor(p, trial, near) {
+  const route = findRoute(p, trial, near);
+  if (route && !route.missed && p.grounded) {
+    route.advice = roadAdvice(route.line, Math.hypot(p.speed, p.side || 0), p.build?.grip);
+  }
+  return route;
+}
+function findRoute(p, trial, near) {
   const { map, gps } = island;
   if (trial) {
     if (trial.done) return null;
@@ -104,8 +118,14 @@ export function guidanceFor(p, trial, near) {
         best = dist;
       }
     }
+    // The radar shows at most 502 m ahead. Keep the live guidance small
+    // even on the full tour, while the paused map can show the whole lap.
+    let stop = win;
+    while (stop < course.line.length && course.stages[stop] - course.stages[win] <= 545) stop++;
+    const missed = win === gate.at && best > 20;
     return {
-      line: course.line.slice(win),
+      line: missed ? [[p.x, p.d, p.alt], gate.point] : course.line.slice(win, stop),
+      missed,
       gate,
       finish: index + 1 === course.gates.length,
       length: course.length - course.stages[win] + best,

@@ -19,7 +19,7 @@ function returnToRoad() {
     return;
   }
   if (race.mode !== 'race' || race.finishRun) return;
-  const site = track.course?.island && recovery(island.map, race.p);
+  const site = track.course?.island && recovery(island.map, race.p, island.trial);
   if (
     results.startCar &&
     (!race.driven ||

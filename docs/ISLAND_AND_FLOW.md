@@ -7,9 +7,19 @@
 Open **Map** with a tap or **Tab**. Pick one of 27 places by pin or name. **Set route** adds directions and a line on the road. A missed turn updates the route. **Fast travel** moves the group. The event button starts the selected activity. At a starting point, slow down and tap the activity or press **Enter**.
 
 - The four race roads use existing course data. In solo play the event starts the original race with its rivals, traffic, hazards and results. **Back to island** in the pause menu returns to the start. From the podium it takes you to the finish.
-- Eight timed rides stay on the island. Follow the gates in order. The timer starts when a rider moves a metre beyond the start. **Reset** puts the rider back on a nearby road and adds three seconds to their active time. Use **End time trial** to explore again.
+- Nine timed rides stay on the island. Follow the gates in order. The timer starts when a rider moves a metre beyond the start. During a run, **Reset** returns that rider to their last cleared gate, facing the outgoing leg, and adds three seconds to their time. While exploring it finds the nearest road. Use **End time trial** to explore again.
 - Practice sites open Free Mode, Drift Pad, Physics Test or 100 km Straight. The island itself also has the opening giant jump and a runway.
 - Discoveries, solo wins and best times for the first rider are saved in this browser when storage is available. Terrain damage survives travel and race visits in the current session. Reloading clears terrain damage.
+
+### Island Grand Tour
+
+Start at **Midtown** or open `?mode=tour`. The 16.6 km loop goes north on City Circuit, east across Emerald Pass, south along Hill Country and west through Copper Pass before returning to Midtown. All 119 gates use the same island simulation. The regular race entrances still offer their separate fields of opponents.
+
+The map shows the completed section in turquoise and the course ahead in dashed yellow. **Resume** keeps the timer and gates. **Restart trial** starts a fresh lap. If a rider overshoots a gate, the compass points back to it. During a run the radar uses only the next 545 m of route geometry.
+
+Amber chevrons and a **Brake** cue flag an approaching tight bend or launch crest when speed calls for it. The estimate uses road curvature, tyre grip, braking distance and 0.65 s of reaction time. It is advisory. The game never applies the brakes for the rider.
+
+`node --test tests/tour.test.mjs` drives the full loop with keyboard events. The pilot looks ahead for bends and slows for the crest cue. It uses the normal 120 Hz simulation and makes decisions 12 times a second. The test checks every gate, the saved finish, errors, wrecks and penalties. Its runtime is independent of real-time rendering.
 
 ### Local split-screen
 

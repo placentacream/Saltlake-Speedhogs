@@ -59,7 +59,7 @@ const touch = {
     ['Vault', 'Jump over a car'],
     ['Get off', 'Dismount when stopped'],
     ['Reset', 'Reset or restart the jump'],
-    'In the air, hold Nose ↓ or Brake ↑ to rotate. Tap the opposite button to level out.',
+    'Slide between the steering arrows for small turns. Use Nose ↓ or Brake ↑ in the air. On the island, tap Map for events. Amber arrows warn of a bend or crest.',
   ],
   walk: [
     ['Forward / Back', 'Walk'],

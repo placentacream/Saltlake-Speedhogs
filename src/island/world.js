@@ -116,11 +116,12 @@ function guidance(route) {
         D = d - s * a + c * b;
       return [X, D, map.heightAt(X, D) + 0.105];
     };
+    const warning = route.advice && total <= route.advice.distance + 5;
     for (const side of [-1, 1]) {
       const a = v(0, 1.3),
         b = v(1.55 * side, -0.55);
-      m.quad(a, b, [b[0], b[1], b[2] + 0.25], [a[0], a[1], a[2] + 0.25], '21dfe5');
-      m.quad(v(0, 0.12), v(1.55 * side, -1.72), b, a, '13efee', 10);
+      m.quad(a, b, [b[0], b[1], b[2] + 0.25], [a[0], a[1], a[2] + 0.25], warning ? 'ffc52e' : '21dfe5');
+      m.quad(v(0, 0.12), v(1.55 * side, -1.72), b, a, warning ? 'ffb20a' : '13efee', 10);
     }
   }
   const gate = route.gate;

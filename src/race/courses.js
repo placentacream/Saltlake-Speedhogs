@@ -1,4 +1,4 @@
-import { islandCourse } from '../island/runtime.js';
+import { islandCourse, beginTrial } from '../island/runtime.js';
 import { edition } from '../edition.js';
 import copperSource from '../../examples/copper-pass.json';
 import { makePath } from '../world/path.js';
@@ -95,7 +95,11 @@ export function selectCourse(id) {
   document
     .querySelector('.wordmark')
     .replaceChildren(crew.length ? (crew.length === 2 ? crew[0] + ' · ' : '') : 'Saltlake ', highlight);
-  if (id === 'island') return installCourse(islandCourse(copperPass.course));
+  if (id === 'island' || id === 'tour') {
+    installCourse(islandCourse(copperPass.course));
+    if (id === 'tour') beginTrial('metro');
+    return;
+  }
   if (id === 'city') return installCourse({ ...City.base, city: true });
   if (id === 'hills') return installCourse(originalCourse);
   if (id === 'emerald') return installCourse(emerald);
