@@ -25,9 +25,12 @@ function pickStrike(u, v) {
   const { gunEye: eye, gunMatrix: m, aimShift } = graphics;
   if (!eye || !m || !aimShift) return;
   const [ox, oy, focus] = aimShift;
-  const sx = (2 * u - 1 - ox) / (m[0] ** 2 + m[4] ** 2 + m[8] ** 2);
-  const sy = (1 - 2 * v - oy) / (m[1] ** 2 + m[5] ** 2 + m[9] ** 2);
-  const ray = [0, 4, 8].map((i) => m[i + 3] + sx * m[i] + sy * m[i + 1]);
+  const forward = [m[3], m[7], m[11]];
+  const right = forward.map((f, i) => m[4 * i] - ox * f);
+  const up = forward.map((f, i) => m[4 * i + 1] - oy * f);
+  const sx = (2 * u - 1 - ox) / Math.hypot(...right) ** 2;
+  const sy = (1 - 2 * v - oy) / Math.hypot(...up) ** 2;
+  const ray = forward.map((f, i) => f + sx * right[i] + sy * up[i]);
   const scale = 1 / Math.hypot(...ray);
   function hit(t) {
     const [x, y, z] = unbend(
