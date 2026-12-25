@@ -18,6 +18,7 @@ export const places = {
   lab: ['The Workshop', 'Physics Test'],
   jet: ['South Runway', '100 km Straight'],
   village: ['Palm Cove'],
+  marina: ['Palm Cove Marina'],
   reef: ['Coral Reef'],
   south: ['South Bluff'],
   metro: [
@@ -108,10 +109,43 @@ export function spawnAt(map, id) {
   const [x, d] = map.nodes[id];
   const point = map.connections[id][0];
   const next = point.points[point.a === id ? 1 : point.points.length - 2];
-  const heading = id === 'free' || id === 'pad' ? 0 : (map.courses[id]?.heading ?? direction([x, d], next));
+  const heading =
+    id === 'marina'
+      ? Math.PI / 2
+      : id === 'free' || id === 'pad'
+        ? 0
+        : (map.courses[id]?.heading ?? direction([x, d], next));
   return locationAt(map, x, d, heading);
 }
-function locationAt(map, x, d, heading) {
+// Free riders start beyond the conflict area of a junction. The event
+// is still in reach, and its timed start stays on the original grid.
+export function departure(map, id) {
+  const start = spawnAt(map, id);
+  if (id === 'marina') return locationAt(map, -928, 16, Math.PI / 2);
+  if (id === 'free' || id === 'pad') return locationAt(map, start.x, start.d + (id === 'free' ? 10 : 29), 0);
+  const road = map.connections[id].find((r) => {
+    const next = r.points[r.a === id ? 1 : r.points.length - 2];
+    return Math.cos(direction(map.nodes[id], next) - start.heading) > 0.999;
+  });
+  if (!road) return start;
+  const points = road.a === id ? road.points : road.points.slice().reverse();
+  let left = 30;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i],
+      len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len >= left)
+      return locationAt(
+        map,
+        a[0] + ((b[0] - a[0]) * left) / len,
+        a[1] + ((b[1] - a[1]) * left) / len,
+        direction(a, b)
+      );
+    left -= len;
+  }
+  return start;
+}
+export function locationAt(map, x, d, heading) {
   const dx = Math.sin(heading),
     dd = Math.cos(heading);
   const pitch = Math.atan((map.heightAt(x + dx, d + dd) - map.heightAt(x - dx, d - dd)) / 2);
@@ -137,6 +171,7 @@ export function placeBike(p, spawn, offset = 0, back = 0, map) {
   const x = spawn.x + offset * Math.cos(heading) - back * Math.sin(heading);
   const d = spawn.d - offset * Math.sin(heading) - back * Math.cos(heading);
   Object.assign(p, spawn, {
+    standingStart: !!spawn.standingStart,
     x,
     worldX: x,
     d,

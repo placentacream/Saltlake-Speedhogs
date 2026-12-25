@@ -120,6 +120,13 @@ vec3 ground(float kind,float dist) {
     c*=.91+.12*noise(world.xz*.21)+.083*hash(floor(world.xz*4.));
     c=mix(paper,c,smoothstep(-96.,-95.,world.y));
   }
+  if(world.x>=-952.&&world.x<=-904.&&abs(world.z+16.)<=16.){
+    float plank=floor(world.x*2.5);
+    float joint=fract(world.x*2.5);
+    c=mix(vec3(.61,.357,.191),vec3(.84,.59,.35),hash(vec2(plank,0.)));
+    c*=mix(.74,1.,smoothstep(.02,.085,joint));
+    if(abs(world.z+16.)>15.45||world.x> -904.7)c=gold;
+  }
   vec2 delta=world.xz-rider.xz;
   c*=1.-.53*max(0.,1.-length(delta)*.76)*clamp(1.-abs(rider.y-world.y)*.65,0.,1.);
   return c;
@@ -153,6 +160,16 @@ void main(){
     c=mix(c,paper,step(.49,fract(uv.x-.61*abs(uv.y-.5))));
   }else if(k>9.5&&k<10.5){
     c=mix(c,paper,.42+.3*sin(time*3.));
+  }
+  if(k>10.5){
+    // Break the wake into streaks in local coordinates. Holes show the
+    // actual moving water below and thin out towards the stern trail.
+    vec2 uv=material.yz;
+    float n=noise(uv*vec2(9.,30.)-vec2(0.,time*10.));
+    float streak=noise(uv*vec2(16.,8.)-vec2(time*.31,time*4.));
+    float foam=n*.61+streak*.39-abs(uv.x-.5)*.71-.47*uv.y;
+    if(foam<.015)discard;
+    c=mix(vec3(.23,.84,.87),c,smoothstep(.0,.42,foam));
   }
   if(dist<145.&&k<9.5)c*=shade();
   vec3 haze=mix(vec3(.647,.755,.87),horizon,.42);

@@ -54,7 +54,9 @@ export function launch(place) {
 bindAtlas(launch);
 $('raceMenu').onclick = $('toTitle').onclick = () => {
   if (document.body.hasAttribute('data-island')) island.edits = blastSites.splice(0);
-  for (const attr of ['data-island', 'data-island-tools', 'data-split']) document.body.removeAttribute(attr);
+  for (const attr of ['data-island', 'data-island-tools', 'data-split', 'data-boat'])
+    document.body.removeAttribute(attr);
+  island.boat = null;
   island.event = null;
   arrive('pier');
   if (island.map) setDestination('bay');

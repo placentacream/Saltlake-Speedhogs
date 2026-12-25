@@ -1,6 +1,9 @@
 import { blastSites, cutScene, drawBlastSites } from '../race/throwables.js';
 import { split, views } from '../island/local.js';
+import { nearCar, nearBike, nearWalker } from '../island/moving.js';
+import { island } from '../island/runtime.js';
 import { drawIsland } from '../island/world.js';
+import { boatCamera } from '../island/boating.js';
 import { islandCamera } from '../island/camera.js';
 import { drawPark } from '../park/world.js';
 import { parkCamera } from '../park/camera.js';
@@ -116,6 +119,8 @@ function render(dt, shot) {
 }
 
 function renderScene(dt, shot, rect, focusRider) {
+  if (track.course?.island && (island.boat || (race.foot && !race.driven)) && focusRider === race.p)
+    focusRider = island.position ?? focusRider;
   const {
     d,
     x,
@@ -150,20 +155,41 @@ function renderScene(dt, shot, rect, focusRider) {
         bike(e.bike);
         City.drawWalker(e.runner);
       }
+    if (track.course?.island) {
+      for (const w of island.life.nearby)
+        if (
+          (w.role !== 'cycle' || w.points) &&
+          (w.points || (w.x - focusRider.x) ** 2 + (w.d - focusRider.d) ** 2 < nearWalker ** 2) &&
+          (!graphics.clipPlanes || !outside(model(w.x, w.alt + 1, -w.d, 2, 2, 2)))
+        )
+          City.drawWalker(w);
+    }
     for (const t of race.traffic)
       if (
+        (t.driverId == null ||
+          t.tumble ||
+          (t.x - focusRider.x) ** 2 + (t.d - focusRider.d) ** 2 < nearCar ** 2) &&
         t.d > d - behind &&
         t.d < d + ahead &&
-        (!track.course?.city ||
+        (!(track.course?.city || track.course?.island) ||
           !graphics.clipPlanes ||
           !outside(model(t.X, carHeight(t) + 0.7, -t.d, 2.5, 2, 3)))
       )
         car(t);
     // The police wreck can slide far from the rider's last race position.
     for (const r of race.rivals)
-      if (r.debris ? r.debris.some(inDebrisRange) : r.police || (r.d > d - behind && r.d < d + ahead))
+      if (
+        r.debris
+          ? r.debris.some(inDebrisRange)
+          : r.police ||
+            (r.d > d - behind &&
+              r.d < d + ahead &&
+              (r.driverId == null ||
+                ((r.x - focusRider.x) ** 2 + (r.d - focusRider.d) ** 2 < nearBike ** 2 &&
+                  (!graphics.clipPlanes || !outside(model(r.x, r.alt + 1, -r.d, 1.6, 2, 1.6))))))
+      )
         bike(r);
-    if (!rect || Math.abs(race.p.d - d) < 330) bike(race.parkedBike || race.p, true);
+    if (!island.boat && (!rect || Math.abs(race.p.d - d) < 330)) bike(race.parkedBike || race.p, true);
     drawLoose();
   }
   const projection = perspective(
@@ -218,10 +244,11 @@ function renderScene(dt, shot, rect, focusRider) {
     if (track.course?.island) drawIsland(graphics.lightVP, eye, focusRider);
     else if (race.park) drawPark(graphics.lightVP, eye, race.p);
     else road(d, reverseView);
-    graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
+    graphics.batchCity = !!((track.course?.city || track.course?.island) && instanceExt && !track.path3);
     try {
       scenery(d, reverseView);
       drawTraffic(20, 110);
+      if (track.course?.island) flushParts();
     } finally {
       graphics.batchCity = false;
     }
@@ -282,13 +309,14 @@ function renderScene(dt, shot, rect, focusRider) {
     );
   else if (race.park) drawPark(vp, eye, race.p);
   else if (!track.course?.city) road(d, reverseView);
-  graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
+  graphics.batchCity = !!((track.course?.city || track.course?.island) && instanceExt && !track.path3);
   try {
     scenery(d, reverseView);
     // Vehicles queued with the scenery must not have crater holes cut in them.
     if (blastSites.length) flushParts();
     cutScene(false);
     drawTraffic(150, 320);
+    if (track.course?.island) flushParts();
   } finally {
     graphics.batchCity = false;
   }
@@ -368,6 +396,7 @@ function renderScene(dt, shot, rect, focusRider) {
 export { render, tuneCityScale };
 
 export function raceCamera(dt) {
+  if (track.course?.island && island.boat) return boatCamera(island.boat);
   // Update cosmetic pose once per frame, shared by shadow and main passes.
   let dabTarget =
     race.p.grounded && !race.wreck

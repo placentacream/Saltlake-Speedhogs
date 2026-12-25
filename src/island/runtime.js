@@ -1,3 +1,5 @@
+import { launchBoat } from './boating.js';
+import { meetTeam, teamGuide } from './crews.js';
 import { roadAdvice } from './advice.js';
 import { districts } from './scenery.js';
 import { buildIsland } from './terrain.js';
@@ -8,6 +10,7 @@ import {
   loadProgress,
   saveProgress,
   nearPlace,
+  departure,
   spawnAt,
   distance,
   places,
@@ -24,6 +27,8 @@ export const island = {
   position: null,
   trial: null,
   gps: null,
+  team: null,
+  boat: null,
   route: null,
   event: null,
   edits: [],
@@ -47,11 +52,13 @@ export function recordIslandWin() {
   saveProgress(progress);
 }
 export function setDestination(id) {
+  island.team = null;
   island.gps = id ? { id, tree: island.map.pathsTo(id) } : null;
   island.route = null;
   island.nextUpdate = 0;
 }
 export function arrive(id) {
+  island.team = null;
   island.result = null;
   island.point = id;
   island.trial = null;
@@ -65,13 +72,23 @@ export function beginTrial(id) {
 export function enterIsland() {
   const s = island;
   s.result = null;
-  s.here = s.point;
-  s.spawn = spawnAt(s.map, s.point);
+  s.boat = s.launching ? launchBoat() : null;
+  s.launching = false;
+  s.spawn = s.trial
+    ? spawnAt(s.map, s.point)
+    : s.team
+      ? meetTeam(s.map, s.life, s.team)
+      : departure(s.map, s.point);
+  // A zero-speed drop-in can land on a steep grade. Keep the parked
+  // rider's feet down until their first command or an external impact.
+  s.spawn.standingStart = !s.trial;
+  s.here = s.team ? nearPlace(s.map, s.spawn) : s.point;
   s.position = { ...s.spawn, speed: 0 };
   s.trial = s.trial ? trialAt(s.trial.course) : null;
-  plan(s.position);
+  if (s.boat) s.position = s.boat;
+  else plan(s.position);
   s.nextUpdate = s.splash = s.downTime = 0;
-  if (!s.trial && !s.gps && s.point === launch) setDestination('bay');
+  if (!s.trial && !s.gps && !s.team && s.point === launch) setDestination('bay');
   return s.spawn;
 }
 export function roadPenalty(p) {
@@ -132,6 +149,8 @@ function findRoute(p, trial, near) {
       label: 'Gate ' + (index + 1) + ' / ' + course.gates.length,
       point: gate.point,
     };
+  } else if (island.team) {
+    return teamGuide(island.team, p, map, near);
   } else if (gps) {
     near ??= map.nearest(p.x, p.d, 155);
     const dest = map.nodes[gps.id],
@@ -158,6 +177,7 @@ export function advanceTrial(race, trial, p) {
   return crossed;
 }
 export function islandStep(race, dt, notify, reset) {
+  if (island.boat) return;
   const p =
       race.foot && !race.driven
         ? { ...race.foot, alt: race.foot.y, heading: race.foot.view, speed: 0 }

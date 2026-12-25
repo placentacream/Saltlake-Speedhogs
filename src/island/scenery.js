@@ -1,3 +1,4 @@
+import { waterfront } from './harbour.js';
 import { batch } from './geometry.js';
 import { sea, airpark, yard } from './network.js';
 import { ids, colors, spawnAt, typeFor } from './trips.js';
@@ -18,7 +19,8 @@ const random = (n) => {
 // Static scenery lives in sectors, independently of visual terrain LOD. The
 // solid proxies are available even when the renderer has evicted a sector.
 export function districts(map) {
-  const groups = new Map(),
+  const rotors = [],
+    groups = new Map(),
     solids = new Map();
   function group(x, d) {
     const i = Math.floor(x / sector),
@@ -139,7 +141,7 @@ export function districts(map) {
   solid(2707, 933, beacon, 17, 17, 55);
   for (const [x, d] of [
     [-2450, -420],
-    [-2462, -465],
+    [-2480, -465],
     [-2390, -490],
   ]) {
     const y = map.grade(x, d) - 4;
@@ -164,18 +166,16 @@ export function districts(map) {
       d,
       ({ beam, mast }) => {
         mast(x, d, y - 2, 3.6, 1.5, 72, white);
-        for (let i = 0; i < 3; i++) {
-          const t = (i * 2 * Math.PI) / 3 + n * 0.42;
-          beam([x, d - 4, y + 70], [x + 32 * Math.sin(t), d - 4, y + 70 + 32 * Math.cos(t)], 1.25, white);
-        }
+        beam([x, d, y + 70], [x, d - 4, y + 70], 1.34, ink);
       },
       1880
     );
+    rotors.push([x, d - 4, y + 70]);
     solid(x, d, y, 6, 6, 74);
   }
   for (const [x, d] of [
     [55, 1620],
-    [120, 1625],
+    [120, 1660],
     [-3, 1640],
   ]) {
     const y = map.grade(x, d);
@@ -194,29 +194,13 @@ export function districts(map) {
     );
     solid(x, d, y, 2.5, 2.5, 90);
   }
-  for (let n = 0; n < 24; n++) {
-    const x = -790 + random(n * 11) * 1420,
-      d = -430 + random(n) * 850;
-    if (Math.abs(x + 600) < 65 || map.grade(x, d) >= sea - 2) continue;
-    const h = 9 + random(n + 40) * 9;
-    prop(x, d, ({ box, triangle, beam }) => {
-      box(x, d, sea - 0.56, 9, 3, 1.6, ink);
-      box(x, d, sea + 1, 10, 3, 0.48, white);
-      beam([x, d, sea + 1], [x, d, sea + h], 0.09, ink);
-      triangle([x - 0.24, d, sea + 2], [x - 0.24, d, sea + h], [x - 5, d, sea + 2], white);
-      triangle(
-        [x + 0.24, d, sea + 2],
-        [x + 0.24, d, sea + h * 0.87],
-        [x + 4, d, sea + 2],
-        n % 2 ? red : lemon
-      );
-    });
-  }
+  waterfront(map, prop, solid);
   bridge(map, prop, solid, tree);
   for (const id of ids) {
+    if (id === 'marina') continue;
     const spawn = spawnAt(map, id);
     const { heading } = spawn;
-    const ahead = id === 'pier' ? 55 : 0;
+    const ahead = id === 'pier' ? 85 : 0;
     const x = spawn.x + Math.sin(heading) * ahead,
       d = spawn.d + Math.cos(heading) * ahead,
       alt = map.grade(x, d);
@@ -303,7 +287,7 @@ export function districts(map) {
     if (y < sea + 1 || y > 97) continue;
     tree(x, d, y, 6 + random(i * 55) * 13, y < -67 ? 0 : d < -1150 ? 2 : 1);
   }
-  return { groups, visit };
+  return { groups, visit, rotors };
 }
 
 function bridge(map, prop, solid, tree) {
@@ -350,11 +334,46 @@ function bridge(map, prop, solid, tree) {
     prop(
       x,
       d,
-      ({ beam, box }, detail) => {
+      ({ beam, box, add, quad }, detail) => {
+        if (Math.abs(d + 8) < 688) {
+          // Match the full-resolution four-metre wheel samples on the span.
+          const sample = (side, v) =>
+            add([x + side * 10.8, v, roadY(v) + 0.012], [0.26, 0.29, 0.34], 3, side * 10.8, v + 870, 10);
+          for (let v = d; v < e; v += 4) {
+            sample(-1, v);
+            sample(1, v);
+            sample(1, v + 4);
+            sample(-1, v);
+            sample(1, v + 4);
+            sample(-1, v + 4);
+          }
+          for (const s of [-1, 1]) {
+            const a = x + s * 10.8;
+            quad([a, d, y], [a, d, y - 1.8], [a, e, z - 1.8], [a, e, z], '374c61');
+            beam([a, d, y - 1.75], [a, e, z - 1.75], 0.28, 'de5030');
+            beam([a, d, y - 3.4], [a, e, z - 3.4], 0.21, 'b83524');
+            for (let k = 0; k < 4; k++) {
+              const f = d + k * 4;
+              beam(
+                [a, f, roadY(f) - (k % 2 ? 1.75 : 3.4)],
+                [a, f + 4, roadY(f + 4) - (k % 2 ? 3.4 : 1.75)],
+                0.145,
+                'c03927'
+              );
+            }
+          }
+          quad(
+            [x - 10.8, d, y - 1.8],
+            [x + 10.8, d, y - 1.8],
+            [x + 10.8, e, z - 1.8],
+            [x - 10.8, e, z - 1.8],
+            '1e2c42'
+          );
+        }
         for (const s of [-1, 1]) {
           const u = x + s * 13.7;
           beam([u, d, cable(d)], [u, e, cable(e)], 0.46, 'b93529');
-          beam([u, d, y], [u, d, cable(d)], 0.121, 'ad382e');
+          beam([u, d, y], [u, d, cable(d)], 0.19, 'ad382e');
           const X = x + s * 10.6;
           beam([X, d, y + 0.44], [X, e, z + 0.44], 0.48, 'eae1ce');
           if (!detail) continue;

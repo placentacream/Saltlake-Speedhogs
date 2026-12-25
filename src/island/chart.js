@@ -1,3 +1,5 @@
+import { vesselAt } from './sea-lanes.js';
+import { running, teamGuide } from './crews.js';
 import { coastline, lake } from './terrain.js';
 import { colors, distance, ids, places, typeFor } from './trips.js';
 
@@ -6,7 +8,8 @@ const size = 7110,
   sea = '#155371',
   cream = '#fff3cb',
   aqua = '#69fff4',
-  orange = '#ff6a32';
+  orange = '#ff6a32',
+  pink = '#ff528f';
 let base, mini;
 function polygon(c, points, closed) {
   c.beginPath();
@@ -221,6 +224,22 @@ export function drawRadar(canvas, s, p, riders = []) {
       circle(c, q[0], -q[1], 14 / zoom, aqua, ink, 3 / zoom);
     }
   }
+  if (s.boat) {
+    for (const vessel of s.life.boats) {
+      const u = vesselAt(vessel, s.life.clock);
+      if ((p.x - u.x) ** 2 + (p.d - u.d) ** 2 > 530 ** 2) continue;
+      player(c, u.x, -u.d, u.heading, (vessel.kind === 'ferry' ? 12 : 8) / zoom, cream);
+    }
+    circle(c, -896, -16, 11 / zoom, orange, cream, 2 / zoom);
+  } else if (s.life && !s.life.closed) {
+    for (const a of s.life.drivers) {
+      if (a.hidden || a.parked || a.body?.dead) continue;
+      const u = a.body || a;
+      if ((p.x - u.x) ** 2 + (p.d - u.d) ** 2 > 525 ** 2) continue;
+      if (a.kind === 'racer') player(c, u.x, -u.d, u.heading, 12 / zoom, pink);
+      else circle(c, u.x, -u.d, (a.kind === 'car' ? 4 : 3) / zoom, '#fcf5d6', ink, 1.9 / zoom);
+    }
+  }
   for (const id of ids) {
     const pt = s.map.nodes[id];
     if (distance(p, pt) > 620 || distance(p, pt) < 21) continue;
@@ -233,7 +252,7 @@ export function drawRadar(canvas, s, p, riders = []) {
 }
 
 let layout = {};
-export function drawAtlas(canvas, s, id, p, riders) {
+export function drawAtlas(canvas, s, id, p, riders, crew) {
   const { map, progress } = s;
   const frame = canvas.getBoundingClientRect();
   const css = Math.min(frame.width, frame.height);
@@ -251,13 +270,19 @@ export function drawAtlas(canvas, s, id, p, riders) {
   // During a time trial show completed gates and the next target. A
   // shortest path back to the start would point the rider the wrong way.
   const last = trial?.index ? course.gates[trial.index - 1].at : 0;
-  const route = trial
-    ? { line: course.line.slice(0, last + 1), length: course.length - course.stages[last] }
-    : map.route(map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870), map.pathsTo(id));
+  const route = crew
+    ? { line: [...crew.route.path.map((q) => q.v), crew.route.path[0].v], length: crew.route.length }
+    : trial
+      ? { line: course.line.slice(0, last + 1), length: course.length - course.stages[last] }
+      : map.route(map.nearest(p.x, p.d, 1900) ?? map.nearest(-600, -870), map.pathsTo(id));
   c.save();
   c.scale(scale, scale);
   line(c, route.line, '#08243e', 6 / scale);
-  line(c, route.line, aqua, 3 / scale);
+  line(c, route.line, crew ? pink : aqua, 3 / scale);
+  if (crew) {
+    const approach = teamGuide(crew, p, map);
+    if (approach.joining) line(c, approach.line, aqua, 3 / scale);
+  }
   if (course) {
     c.setLineDash([7 / scale, 5 / scale]);
     line(c, course.line.slice(last), '#ffdc31', 3.2 / scale);
@@ -271,7 +296,7 @@ export function drawAtlas(canvas, s, id, p, riders) {
   const r = Math.max(7, Math.min(13, css * 0.022));
   const font = Math.max(9, Math.min(15, css * 0.021));
   layout = {};
-  for (const place of [...ids.filter((k) => k !== id), id]) {
+  for (const place of crew ? ids : [...ids.filter((k) => k !== id), id]) {
     const [x, d] = map.nodes[place],
       u = x * scale,
       v = -d * scale,
@@ -313,6 +338,45 @@ export function drawAtlas(canvas, s, id, p, riders) {
       c.fillText(name, tx, ty);
     }
   }
+  // One arrow per group until selected. Offset crowded pins just far
+  // enough for each destination to remain tappable on a phone.
+  if (!s.life.closed)
+    for (const team of s.life.teams) {
+      const live = team.riders.filter(running);
+      if (!live.length) continue;
+      const selected = team === crew;
+      const leader = live[0].body || live[0];
+      const x = leader.x * scale,
+        y = -leader.d * scale;
+      let u = x,
+        v = y;
+      const gap = r * 2.15;
+      for (let n = 0; n < 18; n++) {
+        if (
+          !Object.values(layout).some(([a, b]) => (a - css / 2 - u) ** 2 + (b - css / 2 - v) ** 2 < gap ** 2)
+        )
+          break;
+        const d = gap * (1 + n * 0.054);
+        u = x + Math.sin(n * 2.4) * d;
+        v = y + Math.cos(n * 2.4) * d;
+      }
+      if (x !== u || y !== v)
+        line(
+          c,
+          [
+            [x, -y],
+            [u, -v],
+          ],
+          pink,
+          1.6
+        );
+      layout[team.id] = [u + css / 2, v + css / 2];
+      if (selected) {
+        for (const a of live) circle(c, a.x * scale, -a.d * scale, 3, pink, ink, 1.2);
+        circle(c, u, v, r * 1.55, ink, cream, 1.6);
+      }
+      player(c, u, v, leader.heading, r * (selected ? 1.12 : 0.91), pink);
+    }
   for (const rider of riders) player(c, rider.x * scale, -rider.d * scale, rider.heading, r, '#ff7733');
   player(c, p.x * scale, -p.d * scale, p.heading, r * 1.22);
   return route.length;

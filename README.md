@@ -14,6 +14,10 @@ Choose **Island ride** or open `?mode=island`. Hold **Gas** or **Shift** to cros
 
 Tap **Map** or press **Tab**. Pick a marker or a name, then choose **Set route**, **Fast travel** or the event button. Ride through the gates in order to set a time. The four original races have start locations on the island. After a race, choose **Back to island** to ride away from the finish. Choose **Local riders** on the map for two to four riders on one screen.
 
+**Roaming racers** show up in pink. Select a crew on the map and choose **Ride along** to start just ahead of them or **Trace loop** to find their route from where you are. Cars and commuter bikes share the roads. Stop and press **F** or tap **Get off** to walk up to a parked car, then press **F** or tap **Get in**.
+
+**Palm Cove Marina** is available from the map and at `?mode=marina`. In solo play, choose **Take a boat** to drive around the lagoon. Steer and accelerate as you would on the bike. Hold the brake to reverse. Choose **Return to dock** to continue by road.
+
 **Island Grand Tour** at **Midtown** links all four race roads in one 16.6 km lap. Open `?mode=tour` to start there. Watch for amber braking cues and use **Reset** to return to the last gate with a three-second penalty.
 
 See the [island guide and measured handling comparison](docs/ISLAND_AND_FLOW.md) for routes, shared controls, physics and test data.

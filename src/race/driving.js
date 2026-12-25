@@ -93,6 +93,11 @@ function enterCar(t) {
   cancelStrike();
   race.activeFighter = null;
   race.driven = t;
+  if (t.driverId != null) {
+    // The player now owns this particular chassis, even after parking it.
+    island.life.drivers[t.driverId].parked = true;
+    t.roadHeading = null;
+  }
   race.parkedBike = race.p;
   // Oncoming vehicles use a reversed mesh. Make forward match the bonnet.
   if (t.targetV < 0) t.az += PI;

@@ -1,3 +1,4 @@
+import { launchBoat } from '../island/boating.js';
 import { island } from '../island/runtime.js';
 import { recovery, placeBike, penalizeReset } from '../island/trips.js';
 import { roadRemount } from './remount.js';
@@ -19,6 +20,11 @@ function returnToRoad() {
     return;
   }
   if (race.mode !== 'race' || race.finishRun) return;
+  if (island.boat) {
+    island.position = island.boat = launchBoat();
+    clearInputs();
+    return;
+  }
   const site = track.course?.island && recovery(island.map, race.p, island.trial);
   if (
     results.startCar &&

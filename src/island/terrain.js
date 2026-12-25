@@ -24,7 +24,7 @@ export function lake(x, d) {
   return 680 - Math.hypot((x + 55) * 0.73, d) + 36 * Math.sin(x / 118) + 18 * Math.cos(d / 57);
 }
 
-function natural(x, d) {
+export function natural(x, d) {
   const rim = coastline(x, d) - Math.hypot(x, d);
   const lagoon = lake(x, d);
   const shore = Math.min(rim, -lagoon);
@@ -38,6 +38,13 @@ function natural(x, d) {
   const plateau = sea + 44 + highlands + 18 * ribs + 6 * Math.sin(x / 42 + d / 64) * Math.cos(d / 38);
   const slope = smooth(shore / 470);
   return lerp(sea + Math.min(shore * 0.12, 12), plateau, slope);
+}
+
+// The bridge is a second surface. Boats and the visible shoreline share
+// the same lake floor, while ground traffic follows the deck above it.
+export function landHeight(x, d, surface) {
+  const blend = Math.min((168 - Math.abs(x + 600)) / 60, (676 - Math.abs(d)) / 102);
+  return blend > 0 ? lerp(surface, natural(x, d), smooth(blend)) : surface;
 }
 
 function platform(y, x, d, [cx, cd, height], w, l, margin) {
@@ -90,7 +97,12 @@ export function buildIsland(copper) {
         deckBlend = smooth((width + 5 - Math.sqrt(dist)) / 5);
       }
       const width = r.name === 'City Circuit' ? 62 : r.width + (bridge ? 2 : 6);
-      const span = bridge ? 16 + 125 * smooth((Math.abs(d) - 440) / 210) : 146;
+      const span =
+        r.kind === 'dock'
+          ? 9 + 78 * smooth((-960 - x) / 84)
+          : bridge
+            ? 16 + 125 * smooth((Math.abs(d) - 440) / 210)
+            : 146;
       const blend = 1 - smooth((Math.sqrt(dist) - width) / Math.min(span, 164 - width));
       const w = blend / (0.25 + dist);
       sum += height * w;
@@ -98,6 +110,11 @@ export function buildIsland(copper) {
       amount = Math.max(amount, blend);
     }
     const surface = total ? lerp(y, sum / total, amount) : y;
+    // The boardwalk meets the descent at grade and ends just above water.
+    if (x >= -960 && x <= -900 && Math.abs(d - 16) <= 20) {
+      const edge = Math.max(Math.abs(d - 16) - 16, x + 904, -952 - x);
+      return lerp(sea + 1.8, x < -952 ? surface : y, smooth(edge / 4));
+    }
     if (deckBlend) return lerp(surface, deck, deckBlend);
     // Level the common run-up. The sloping connector from City Circuit
     // used to bank the jump face enough to divert a straight launch.
@@ -151,6 +168,8 @@ export function buildIsland(copper) {
     name: 'Saltlake Island',
     island: true,
     openGround: true,
+    // Keep walking in world coordinates too, including the outlying coasts.
+    bounds: { left: -3600, right: 3600, near: -3600, far: 3600 },
     distance: 3900,
     curves: 0,
     hills: 0,

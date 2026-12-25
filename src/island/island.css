@@ -648,3 +648,113 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
     top: 9px;
   }
 }
+
+#islandCrew {
+  position: absolute;
+  top: calc(var(--gapY) + 86px);
+  right: var(--gapX);
+  border-radius: 7px;
+  border-left: 4px solid #ff528f;
+  background: #0c1f36e8;
+  box-shadow: 0 2px 5px #03173160;
+  padding: 7px 11px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ivory);
+  pointer-events: none;
+}
+#islandCrew div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 3px;
+}
+#crewTitle {
+  color: #ff82aa;
+  font: italic 950 14px/1 system-ui;
+  letter-spacing: -0.03em;
+}
+#crewLap {
+  font: 900 10px/1 system-ui;
+}
+#crewRanks {
+  white-space: pre;
+  display: block;
+  font: 800 11px/1.35 system-ui;
+}
+.atlasLegend #crewLegend:before {
+  background: #ff528f;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%);
+}
+[data-island-tools] #islandCrew {
+  display: none;
+}
+@media (max-width: 880px), (max-height: 560px), (pointer: coarse) {
+  #islandCrew {
+    padding: 6px 8px;
+    border-left-width: 3px;
+  }
+  #crewTitle {
+    font-size: 12px;
+  }
+  #crewRanks {
+    font-size: 10px;
+  }
+  #crewLap {
+    font-size: 9px;
+  }
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  .atlasLegend {
+    font-size: 10px;
+    gap: 5px;
+  }
+  #islandCrew {
+    top: calc(var(--gapY) + var(--radar) + 18px);
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #islandCrew {
+    top: 98px;
+  }
+}
+@media (max-width: 409px) and (orientation: portrait) {
+  #islandAtlas h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .atlasLegend {
+    position: static;
+    margin: 0;
+    font-size: 11px;
+  }
+  #islandCrew {
+    padding: 6px;
+  }
+  #crewRanks {
+    font-size: 9px;
+  }
+  #crewTitle {
+    font-size: 11px;
+  }
+}
+@media (max-width: 330px) {
+  #islandAction:not([hidden]) ~ #islandCrew {
+    display: none;
+  }
+}
+
+[data-boat] :is(.meters, #toolsIsland) {
+  display: none !important;
+}
+[data-boat] .touch button:not(.steer, .brake, .gas) {
+  visibility: hidden;
+}
+[data-boat] #islandHelp span {
+  display: none;
+}

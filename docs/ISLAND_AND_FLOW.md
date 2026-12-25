@@ -1,15 +1,25 @@
-# Saltlake Island and Flow · 0.7.0
+# Saltlake Island and Flow · 0.8.0
 
 ## First ride
 
 **Island ride** opens on the approach to Saltwater Bridge. Hold **Gas** or **Shift** for North Bay. The bridge is a long straight with space to practise small corrections. For a first challenge, select **Bridge Dash** at the start. At North Bay, **Summit Climb** heads into the mountains. For jumps, take Hangar Road west to Skyline Airpark.
 
-Open **Map** with a tap or **Tab**. Pick one of 27 places by pin or name. **Set route** adds directions and a line on the road. A missed turn updates the route. **Fast travel** moves the group. The event button starts the selected activity. At a starting point, slow down and tap the activity or press **Enter**.
+Open **Map** with a tap or **Tab**. Pick one of 28 places by pin or name. **Set route** adds directions and a line on the road. A missed turn updates the route. **Fast travel** moves the group. The event button starts the selected activity. At a starting point, slow down and tap the activity or press **Enter**.
 
 - The four race roads use existing course data. In solo play the event starts the original race with its rivals, traffic, hazards and results. **Back to island** in the pause menu returns to the start. From the podium it takes you to the finish.
 - Nine timed rides stay on the island. Follow the gates in order. The timer starts when a rider moves a metre beyond the start. During a run, **Reset** returns that rider to their last cleared gate, facing the outgoing leg, and adds three seconds to their time. While exploring it finds the nearest road. Use **End time trial** to explore again.
 - Practice sites open Free Mode, Drift Pad, Physics Test or 100 km Straight. The island itself also has the opening giant jump and a runway.
 - Discoveries, solo wins and best times for the first rider are saved in this browser when storage is available. Terrain damage survives travel and race visits in the current session. Reloading clears terrain damage.
+
+### Traffic and roaming racers
+
+Pink arrows mark racing crews. On the map, tap an arrow or choose a crew under **Roaming racers**. **Trace loop** directs you to the circuit by road and then follows it. **Ride along** puts you a few seconds ahead of the lead bike. The standings show the crew’s current order and lap. You can follow, overtake or leave at any time. The crew keeps its own race going. The timed events clear motor traffic so a public road record is repeatable.
+
+Crowds gather at the starts, kiosks and pier. Walkers and joggers follow the verges, spectators turn and wave, and cyclists use the shoulders. Stop beside the bridge to try the red car. Press **F** or tap **Get off**, turn left and walk to its door. Press **F** or tap **Get in**. Brake to a stop before getting out. A parked car stays where you left it during that session.
+
+### Palm Cove Marina
+
+Open `?mode=marina` or find **Palm Cove Marina** on the west side of the lagoon. In solo play, choose **Take a boat** or press **Enter** at the pier. Use **Gas** or **Shift** and steer with the arrows or **A / D**. Hold **Brake** or **S** for reverse. You can cross under Saltwater Bridge between the concrete supports. The orange radar dot marks the dock. **Reset** returns the boat to its mooring. **Return to dock** puts you back on the pier.
 
 ### Island Grand Tour
 
@@ -69,7 +79,11 @@ The comparison is against the selectable Carve in upstream 0.3.291 at `eed1056`.
 
 ## Performance and diagnostics
 
-The island uses 51 connected road segments covering 53.6 km and 32 junctions. The route graph, height samples, minimap and checkpoint courses share the same geometry. The near terrain uses 96 m tiles sampled every 4 m, with matching collision triangles. A worker prepares tiles ahead. A synchronous path covers first sight and browsers without workers. The renderer uses camera-relative geometry, instanced plants, distance-based detail and a shared least-recently-used mesh cache. The limits are 256 terrain blocks, 36 staged meshes, eight worker requests and 540 cached mesh buffers or 44 MiB. Split-screen renders multiple views of one simulation.
+The island uses 52 connected road segments covering 53.8 km and 33 junctions. The route graph, height samples, minimap and checkpoint courses share the same geometry. The near terrain uses 96 m tiles sampled every 4 m, with matching collision triangles. A worker prepares tiles ahead. A synchronous path covers first sight and browsers without workers. The renderer uses camera-relative geometry, instanced plants, distance-based detail and a shared least-recently-used mesh cache. The limits are 256 terrain blocks, 36 staged meshes, eight worker requests and 540 cached mesh buffers or 44 MiB. Split-screen renders multiple views of one simulation.
+
+Island traffic uses 15 two-way circuits on the road network. The initial population includes 161 moving cars, 44 commuter motorbikes, 18 racers in eight crews and 42 parked cars. Beyond the riders’ immediate area, drivers follow lane distances at 10 Hz, with lookahead for bends, queues and junctions. Within 73 metres they use the game’s vehicle physics. The bodies stay active to 118 metres to avoid changing representations repeatedly. Local players share this set of vehicles.
+
+Pedestrians, cyclists, 44 vessels and aircraft use the same island clock. Only nearby people need individual contact checks. Distant vehicles, water traffic and moving scenery share a reusable mesh buffer. The rental and other vessels use the lake floor below the suspended deck. Run `node --test tests/population.test.mjs` to check route continuity, crew positions, foot traffic, the boat crossing, a parked car round trip and phone controls.
 
 **F8** opens diagnostics. The rolling capture keeps 3,600 frames and a manual recording keeps up to 18,000. It includes wheel loads, slip, forces, normals, travel, balance, attitude, input, frame stages, dropped ticks and GPU timings where supported. Simulation advances in 1/120 s steps with bounded catch-up after stalls.
 

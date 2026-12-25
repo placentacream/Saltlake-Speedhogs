@@ -1,4 +1,6 @@
+import { steerBoat } from '../island/boating.js';
 import { rideControlled } from './ride.js';
+import { activityStep, rideIslandBike } from '../island/population.js';
 import { stepLocal } from '../island/local.js';
 import { islandStep, island } from '../island/runtime.js';
 import { rideFlow, usingFlow } from '../physics/ride-flow.js';
@@ -121,7 +123,7 @@ function advance(dt) {
     debrisStep(race.p, dt);
   } else {
     const arrows = !track.course?.island || island.players === 1;
-    rideControlled(race.p, dt, {
+    const controls = {
       ...controller,
       gas: keys.has('shift'),
       digital: keyboardHeld.has('shift'),
@@ -135,7 +137,9 @@ function advance(dt) {
           +(keys.has('d') || (arrows && keys.has('arrowright'))) -
             +(keys.has('a') || (arrows && keys.has('arrowleft')))),
       backInput: keys.has('s') || (arrows && keys.has('arrowdown')),
-    });
+    };
+    if (island.boat) steerBoat(island.boat, dt, controls, island.map, island.life);
+    else rideControlled(race.p, dt, controls);
   }
   for (let v of race.particles) {
     v.life -= dt;
@@ -154,6 +158,7 @@ function advance(dt) {
     }
   }
   race.particles = race.particles.filter((v) => v.life > 0);
+  if (track.course?.island) activityStep(dt);
   if (!race.driven) challenge();
   else if (race.elapsed > race.speechUntil) $('speech').style.display = 'none';
   for (let r of race.rivals) {
@@ -168,6 +173,10 @@ function advance(dt) {
     if (r.debris) {
       r.downTime = (r.downTime || 0) + dt;
       if (r.downTime < 5 || r.debris.some(inDebrisRange)) debrisStep(r, dt);
+      continue;
+    }
+    if (r.driverId != null) {
+      if (!r.dead) rideIslandBike(r, dt);
       continue;
     }
     if (r.dead) {

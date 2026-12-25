@@ -152,6 +152,7 @@ export function roadNetwork(copper) {
     dunes: [-500, -2570, -86],
     lab: [-100, -1420, -23],
     village: [-1100, 70, -75],
+    marina: [-920, 16, sea + 1.8],
     jet: [1350, 610, -66],
     reef: [-2380, 1100, -85],
   });
@@ -172,6 +173,7 @@ export function roadNetwork(copper) {
         const t = clamp((distance(p, airpark) - 83) / 110, 0, 1);
         p[2] = lerp(airpark[2], p[2], t * t * (3 - 2 * t));
       }
+    if (kind === 'dock') for (const p of points) if (p[0] > -961) p[2] = sea + 1.8;
     road(a, b, points, name, width, kind);
   }
   link(
@@ -425,6 +427,19 @@ export function roadNetwork(copper) {
   );
   link('port', 'west', [[-2160, -464, -64]], 'Sunset Boulevard', 10);
   link('reef', 'heights', [[-2080, 1112, -56]], 'Sunset Boulevard', 10);
+  link(
+    'village',
+    'marina',
+    [
+      [-1055, 69, -76],
+      [-1001, 39, -85],
+      [-961, 16, -94.2],
+      [-942, 16, -94.2],
+    ],
+    'Marina Walk',
+    7,
+    'dock'
+  );
   // A reusable scratch pad records one projection per nearby road when
   // building a tile. Weights can then blend cuttings between two roads.
   const samples = roads.map((r) => ({ r, y: 0, dist: 0, stamp: 0 }));
@@ -483,7 +498,8 @@ export function roadNetwork(copper) {
   }
   // Shortest paths only run on a destination change or a missed junction.
   function pathsTo(to) {
-    const costs = { [to]: 0 },
+    // A traced racing loop can be joined at any of its junctions.
+    const costs = Object.fromEntries((Array.isArray(to) ? to : [to]).map((id) => [id, 0])),
       next = {},
       todo = new Set(Object.keys(nodes));
     while (todo.size) {

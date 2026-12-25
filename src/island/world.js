@@ -2,6 +2,7 @@ import { gl, shader, program, an, ap, riderUV } from '../render/context.js';
 import { graphics, race } from '../state.js';
 import { model } from '../math.js';
 import { blastSites } from '../race/throwables.js';
+import { moving } from './moving.js';
 import { drawMarks } from '../render/tracks.js';
 import { island } from './runtime.js';
 import { idFor, stream } from './stream.js';
@@ -246,6 +247,12 @@ export function drawIsland(vp, eye, p) {
       w.stats.trees++;
     }
   }
+  const actors = moving(island.life, p, depth, clipped, map, island.boat);
+  if (actors.data.length) {
+    w.actors = upload(actors, w.actors?.b);
+    draw(w.actors);
+    if (!depth) w.stats.movingTriangles = w.actors.n / 3;
+  }
   if (!depth) {
     if (ext) {
       gl.enableVertexAttribArray(instance);
@@ -276,7 +283,8 @@ export function drawIsland(vp, eye, p) {
     draw(w.sky, ex, ed, eye[1]);
     gl.disableVertexAttribArray(riderUV);
     gl.useProgram(program);
-    if (race.mode === 'race') w.stream.ahead(p.x + Math.sin(p.camera) * 32, p.d + Math.cos(p.camera) * 32);
+    if (race.mode === 'race')
+      w.stream.ahead(p.x + Math.sin(p.camera ?? p.heading) * 32, p.d + Math.cos(p.camera ?? p.heading) * 32);
     island.stats = { ...w.stats, cached: w.cache.size, bytes: w.bytes, ...w.stream.stats };
     drawMarks(p.d);
   }

@@ -1,3 +1,4 @@
+import { island } from '../island/runtime.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { PI, clamp, lerp } from '../math.js';
@@ -109,6 +110,7 @@ function canMount() {
 }
 function updateMountButton() {
   mountButton.hidden =
+    !!island.boat ||
     race.mode !== 'race' ||
     !!race.finishRun ||
     !!race.foot?.fall ||

@@ -20,6 +20,11 @@ export function rideControlled(p, dt, input) {
   let gas = !padBrake && !race.finishRun && (boosting || input.gas),
     brake = p.grounded && (backInput || !!race.finishRun || padBrake > 0),
     steer = input.turn;
+  if (p.standingStart) {
+    if (!gas && !brake && !steer && !input.lift && p.grounded && Math.hypot(p.speed, p.side, p.vy) < 0.2)
+      return;
+    p.standingStart = false;
+  }
   p.airRoll = input.roll;
   // LT brakes first. Once stopped, soften reverse torque as the wheel reaches walking speed.
   const reversing = padBrake > 0 && !race.finishRun && !backInput && p.grounded && p.speed <= 0.05;

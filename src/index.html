@@ -87,7 +87,11 @@
           <small id="islandActionType"></small><b id="islandActionName"></b><i>›</i>
         </button>
         <div id="islandTime" hidden></div>
-        <div id="islandHelp"><b>Shift</b> Gas <b>A / D</b> Turn <b>S</b> Brake <b>N</b> Nitro</div>
+        <div id="islandCrew" hidden>
+          <div><b id="crewTitle"></b><small id="crewLap"></small></div>
+          <span id="crewRanks"></span>
+        </div>
+        <div id="islandHelp"><b>Shift</b> Gas <b>A / D</b> Turn <b>S</b> Brake <span><b>N</b> Nitro</span></div>
         <div id="localViews" hidden></div>
       </div>
       <div class="top">
@@ -211,7 +215,7 @@
             ><button id="atlasClose" aria-label="Close map">×</button>
           </header>
           <h2 id="islandMapTitle">Island map</h2>
-          <div class="atlasLegend"><b>Race</b><b>Time trial</b><b>Park</b><b>View</b></div>
+          <div class="atlasLegend"><b>Race</b><b>Time trial</b><b>Park</b><b>View</b><b id="crewLegend">Riders</b></div>
           <div id="atlasProgress"></div>
           <label for="atlasPlaces" id="atlasType">Destination</label>
           <div class="atlasSelect">

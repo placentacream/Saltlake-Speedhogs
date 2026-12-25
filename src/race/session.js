@@ -1,3 +1,4 @@
+import { populate } from '../island/population.js';
 import { startLocals } from '../island/local.js';
 import { enterIsland, island } from '../island/runtime.js';
 import { placeBike } from '../island/trips.js';
@@ -39,6 +40,8 @@ function fresh({ demo = false } = {}) {
   const exploring = !!track.course?.island;
   document.body.toggleAttribute('data-island', exploring);
   const islandStart = exploring ? enterIsland() : null;
+  if (!exploring) island.boat = null;
+  document.body.toggleAttribute('data-boat', !!island.boat);
   if (exploring) blastSites.push(...island.edits.splice(0));
   $('returnIsland').hidden = $('awardsIsland').hidden = exploring || !island.event;
   $('openIsland').hidden = !exploring;
@@ -139,7 +142,7 @@ function fresh({ demo = false } = {}) {
   resetHaulage();
   if (track.course?.city) City.reset();
   const startInCar = (results.startCar =
-    !demo && (!exploring || island.players === 1) && $('vehicleChoice').value === 'car');
+    !demo && !island.boat && (!exploring || island.players === 1) && $('vehicleChoice').value === 'car');
   const bay = track.course?.city ? -3.55 : -3.9;
   const starter =
     (track.course?.physicsTest || track.course?.openGround) && !startInCar
@@ -182,6 +185,7 @@ function fresh({ demo = false } = {}) {
     syncPistol();
     walkingUI();
   }
+  if (islandStart) populate();
   if (track.course?.free) enterPark();
   else leavePark();
   updateHud();

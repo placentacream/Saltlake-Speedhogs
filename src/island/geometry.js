@@ -1,6 +1,6 @@
 import { clamp, lerp } from '../math.js';
 import { sea, airpark, yard } from './network.js';
-import { size, step, smooth } from './terrain.js';
+import { size, step, smooth, landHeight } from './terrain.js';
 
 // Coordinates in this module are [east, north, height]. Convert once on
 // upload. Colour and material share two attributes with the game's meshes.
@@ -141,7 +141,8 @@ export function tileLand(map, i, j, span, stride) {
     for (let a = 0; a <= n; a++) {
       const X = x + a * stride,
         D = d + b * stride,
-        y = precise ? precise[vertices.length] : map.grade(X, D);
+        surface = precise ? precise[vertices.length] : map.grade(X, D);
+      const y = landHeight(X, D, surface);
       vertices.push([X, D, y]);
       low = Math.min(low, y);
       high = Math.max(high, y);

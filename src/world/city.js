@@ -908,6 +908,10 @@ const City = (() => {
         b.d -= k * d;
       }
       for (const n of w.points) {
+        if (w.islander) {
+          n.y = Math.max(n.y, contactHeight(n.x, n.d, n.y) + n.r);
+          continue;
+        }
         const h = wall(n.x, n.d, n.y, n.r);
         if (h) {
           n.x += h.nx * h.depth;
@@ -926,10 +930,13 @@ const City = (() => {
         head[key] += correction;
         neck[key] -= correction * 0.35;
       }
-      head.y = Math.max(elevation(head.d) + head.r, head.y);
+      head.y = Math.max(
+        (w.islander ? contactHeight(head.x, head.d, head.y) : elevation(head.d)) + head.r,
+        head.y
+      );
     }
     for (const n of w.points) {
-      const grounded = n.y <= height(n.x, n.d, n.y) + n.r + 0.001;
+      const grounded = n.y <= (w.islander ? contactHeight : height)(n.x, n.d, n.y) + n.r + 0.001;
       const friction = grounded ? Math.exp(-6 * dt) : drag;
       n.vx = ((n.x - n.ox) / dt) * friction;
       n.vd = ((n.d - n.od) / dt) * friction;
@@ -944,7 +951,7 @@ const City = (() => {
       return;
     }
     // Wait for ground contact and the end of the slide before getting up.
-    const floor = height(hip.x, hip.d, hip.y);
+    const floor = (w.islander ? contactHeight : height)(hip.x, hip.d, hip.y);
     const settled = hip.y - floor < 0.65 && Math.hypot(hip.vx, hip.vy, hip.vd) < 1.6;
     w.rest = settled ? (w.rest || 0) + dt : 0;
     if (w.dying) {
@@ -975,7 +982,7 @@ const City = (() => {
     if (t < 1) return;
     w.points = w.links = w.rising = null;
     w.rest = 0;
-    if (w !== companion) flee(w);
+    if (w !== companion && !w.islander) flee(w);
   }
   function placeWalker(w, clock) {
     const time = clock + w.b.offset;
@@ -1317,7 +1324,7 @@ const City = (() => {
       follow(w, dt);
       if (w.ride) return;
     } else if (w.escape) runAway(w, dt);
-    else if (!w.entry) placeWalker(w, cityTime);
+    else if (!w.entry && !w.islander) placeWalker(w, cityTime);
     for (const r of bikes) {
       if (
         r.dead ||
@@ -1327,8 +1334,8 @@ const City = (() => {
         Math.abs(w.x - r.x) > 1.6
       )
         continue;
-      const s = r === race.p ? Math.sin(race.p.heading) : 0,
-        c = r === race.p ? Math.cos(race.p.heading) : 1;
+      const s = r === race.p || w.islander ? Math.sin(r.heading) : 0,
+        c = r === race.p || w.islander ? Math.cos(r.heading) : 1;
       const dx = w.x - r.x,
         dd = w.d - r.d,
         offset = dx * c - dd * s;
@@ -1345,6 +1352,7 @@ const City = (() => {
       if (!kick) continue;
       r.speed = Math.max(0, r.speed + kick.x * s + kick.d * c);
       r.vx += kick.x;
+      if (w.islander && r !== race.p) r.side += kick.x * c - kick.d * s;
       if (r === race.p) {
         race.p.side += kick.x * c - kick.d * s;
         race.crash = Math.max(race.crash, 0.055);
@@ -1352,12 +1360,13 @@ const City = (() => {
       }
       return;
     }
-    if (w.alt > elevation(w.d) + 3.5) return;
-    for (const q of heavy)
-      if (Math.abs(q.d - w.d) < q.half + 3 && contact(q, w.x, w.d, 0.28)) {
-        knock(w, q.vx, q.vd, q.mass);
-        return;
-      }
+    if (!w.islander && w.alt > elevation(w.d) + 3.5) return;
+    if (!w.islander)
+      for (const q of heavy)
+        if (Math.abs(q.d - w.d) < q.half + 3 && contact(q, w.x, w.d, 0.28)) {
+          knock(w, q.vx, q.vd, q.mass);
+          return;
+        }
     for (const t of race.traffic) {
       const dx = w.x - t.X,
         dd = w.d - t.d;
@@ -1869,8 +1878,9 @@ const City = (() => {
       const back = norm(cross(Math.abs(dot(axis, up)) > 0.99 ? [0, 1, 0] : axis, up));
       m = new Float32Array([...cross(up, back), 0, ...up, 0, ...back, 0, ...hip, 1]);
     } else m = w.ride ? seatFrame(w) : model(w.x, 0.9 + (w.alt || 0), -w.d, 1, 1, 1, -w.facing);
-    const stride =
-      w === companion || w.entry
+    const stride = w.islander
+      ? w.stride
+      : w === companion || w.entry
         ? Math.min(0.85, Math.hypot(w.vx, w.vd) * 0.16) * Math.sin(cityTime * 15)
         : w.escape
           ? 0.93 * Math.sin(cityTime * 16)
@@ -1939,6 +1949,15 @@ const City = (() => {
         [s * 0.14, -0.85 * Math.cos(k), 0.82 * Math.sin(k)],
         strong ? 0.115 : 0.095
       );
+      if (w.wave && s === 1) {
+        const col = strong || glam ? w.skin : shirt;
+        const elbow = [0.5, 0.74, 0.02],
+          hand = [0.58 + Math.sin(w.wave * 4) * 0.19, 1.02, -0.06];
+        rod(m, col, [0.25, 0.54, 0], elbow, 0.08);
+        rod(m, w.skin, elbow, hand, 0.064);
+        ball(m, w.skin, ...hand, 0.084, 0.09, 0.073);
+        continue;
+      }
       rod(
         m,
         strong || glam ? w.skin : shirt,
@@ -2565,6 +2584,7 @@ const City = (() => {
     releaseRecruit,
     approach,
     drawWalker,
+    stepResident: walk,
     passengers: (vehicle) =>
       walkers
         .filter((w) => w.ride === vehicle && !w.dead && !w.dying)

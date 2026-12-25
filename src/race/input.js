@@ -1,3 +1,4 @@
+import { island } from '../island/runtime.js';
 import { localKey, clearLocal } from '../island/local.js';
 import { tossGrenade } from './throwables.js';
 import { $, canvas } from '../render/context.js';
@@ -43,6 +44,11 @@ const accepted = [
   'p',
 ];
 function keyDown(k) {
+  if (
+    island.boat &&
+    !['a', 'd', 'shift', 's', 'arrowleft', 'arrowright', 'arrowdown', 'p', 'escape', 'r'].includes(k)
+  )
+    return;
   if (race.mode === 'finished') return;
   if (race.finishRun && ['shift', 'n', 'f', 'r', ' '].includes(k)) return;
   if (!keys.has(k)) {
@@ -157,6 +163,7 @@ window.addEventListener('keydown', (e) => {
     if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
     return;
   }
+  if (island.boat && /^[cq0-9]$/.test(k)) return;
   if (k === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     toggleWalkCamera();
     return;
