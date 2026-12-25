@@ -1323,3 +1323,20 @@ body.award-open #aimMark {
     padding-inline: 4px;
   }
 }
+.actions #airstrikeBtn {
+  border-color: #ff7b52;
+}
+.actions #airstrikeBtn[aria-pressed='true'] {
+  color: white;
+  background: #c62039;
+  border-color: #ffd0b9;
+}
+@media (max-width: 690px) and (orientation: landscape) {
+  body .actions button,
+  body .actions #editRace,
+  body .actions .throwable,
+  body[data-park] .actions button {
+    padding-inline: 3px;
+    font-size: 10px;
+  }
+}

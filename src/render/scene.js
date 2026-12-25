@@ -1,3 +1,4 @@
+import { drawStrikes } from '../race/airstrike.js';
 import { blastSites, cutScene, drawBlastSites } from '../race/throwables.js';
 import { split, views } from '../island/local.js';
 import { nearCar, nearBike, nearWalker } from '../island/moving.js';
@@ -201,9 +202,10 @@ function renderScene(dt, shot, rect, focusRider) {
   projection[8] = -offset;
   projection[9] = -heightOffset;
   const matrix = mul(projection, view(eye, target));
+  graphics.aimShift = [offset, heightOffset, d];
   graphics.gunMatrix = matrix;
   graphics.gunEye = eye;
-  const aiming = race.p.gun || race.p.grenade;
+  const aiming = race.p.gun || race.p.grenade || race.p.airstrike;
   if (aiming) {
     if (race.foot && !race.driven && race.foot.controllerSight) {
       const gap = race.foot.view - (race.foot.cameraView ?? race.foot.view);
@@ -218,7 +220,13 @@ function renderScene(dt, shot, rect, focusRider) {
     }
     updateSight();
   }
-  aimMark.style.borderColor = race.p.dynamite ? '#ff573a' : race.p.grenade ? '#ffb634' : 'white';
+  aimMark.style.borderColor = race.p.airstrike
+    ? '#ff2148'
+    : race.p.dynamite
+      ? '#ff573a'
+      : race.p.grenade
+        ? '#ffb634'
+        : 'white';
   aimMark.style.display = aiming && race.mode === 'race' && !race.wreck && !changingSeat() ? 'block' : 'none';
   if (graphics.shadow) {
     const shadowBegin = performance.now();
@@ -329,6 +337,8 @@ function renderScene(dt, shot, rect, focusRider) {
   }
   drawBlastSites();
   drawFires();
+  if (track.course?.city) City.drawCollapse();
+  drawStrikes();
   if (race.p.gun && !race.wreck && !changingSeat() && playerBody() && !playerBody().doll.points[11].island) {
     let a = playerBody().doll.points[11].pos,
       dir = gunDirection();
@@ -509,7 +519,9 @@ export function raceCamera(dt) {
     // Blend back to the bike along the shortest arc when mounting.
     const orbit = race.foot.frontView && !race.foot.mounting ? PI : 0;
     race.foot.orbit =
-      race.p.gun || race.p.grenade ? 0 : lerp(race.foot.orbit || 0, orbit, 1 - Math.exp(-dt * 9));
+      race.p.gun || race.p.grenade || race.p.airstrike
+        ? 0
+        : lerp(race.foot.orbit || 0, orbit, 1 - Math.exp(-dt * 9));
     // Camera trails character yaw; controller sight leads the camera during turns.
     const viewTarget = race.foot.view + race.foot.orbit;
     if (!Number.isFinite(race.foot.cameraView)) race.foot.cameraView = race.p.camera;
@@ -518,7 +530,7 @@ export function raceCamera(dt) {
     // Controller aiming: free reticle travel before the camera begins to pan.
     // Keep the offset on release; only follow the excess outside the dead zone.
     if (
-      (race.p.gun || race.p.grenade) &&
+      (race.p.gun || race.p.grenade || race.p.airstrike) &&
       race.foot.controllerSight &&
       !race.foot.mounting &&
       !race.foot.fall

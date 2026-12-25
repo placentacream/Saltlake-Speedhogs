@@ -4,6 +4,7 @@ import { activityStep, rideIslandBike } from '../island/population.js';
 import { stepLocal } from '../island/local.js';
 import { islandStep, island } from '../island/runtime.js';
 import { rideFlow, usingFlow } from '../physics/ride-flow.js';
+import { stepStrikes } from './airstrike.js';
 import { grenadeStep } from './throwables.js';
 import { recoverOvershoot } from '../park/perimeter.js';
 import { observeJump } from '../park/mode.js';
@@ -60,6 +61,7 @@ function bunnyPoop() {
 // Keep a race alive if the bike's state ever stops being finite.
 function update(dt) {
   grenadeStep(dt);
+  stepStrikes(dt);
   const bike = race.p;
   if (Number.isFinite(bike.d)) bike.lastValidRoad = bike.d;
   try {

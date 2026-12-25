@@ -43,10 +43,11 @@ const keyboard = {
     ['1 / 2', 'Fists / Machete'],
     ['3 / 4', 'Spiked bat / Pistol'],
     ['5 / 6', 'Grenade / Dynamite'],
+    ['7', 'Airstrike · click target'],
     ['Left click / Q', 'Throw selected explosive'],
     ['M / G', 'Cycle melee / Toggle pistol'],
     ['Aim and click', 'Fire'],
-    'Hold a strike and release to charge it. Weapons work on the bike and on foot. Dodge red helicopter targeting marks.',
+    'Hold a strike and release to charge it. Airstrikes also work while driving. Dodge red helicopter targeting marks.',
   ],
 };
 const touch = {
@@ -81,6 +82,7 @@ const touch = {
     ['L Hit / R Hit', 'Strike left or right'],
     ['Weapon', 'Cycle melee weapon'],
     ['Grenade / Dynamite', 'Select, then tap to throw'],
+    ['Airstrike', 'Tap target · 3 s reload'],
     ['Pistol', 'Draw or holster'],
     ['Tap target', 'Fire'],
     keyboard.fight.at(-1),

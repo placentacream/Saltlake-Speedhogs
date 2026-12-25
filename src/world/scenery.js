@@ -259,10 +259,85 @@ function outcrop(i, side) {
   ];
 }
 const cliffAngles = new Float64Array(42);
+// Use the same generated fixtures for picking, collisions and destruction.
+// The larger outcrops have stable keys even when their scenery is culled.
+const rockKey = (i, s) => 'outcrop:' + i + ':' + s;
+const treeKey = (i, s) => 'tree:' + i + ':' + s;
+const isStone = (i, s) => rand(i + s * 71) <= 0.48;
+function onRock(f, x, y, d) {
+  return (
+    f.stone &&
+    !broken.has(f) &&
+    f.points.some(([X, Y, Z, r]) => (x - X) ** 2 + (y - Y) ** 2 + (d + Z) ** 2 <= r * r)
+  );
+}
+function outcropRange(i, s, x, d, y) {
+  const [X, Y, Z, A, B, C, a] = outcrop(i, s),
+    c = Math.cos(a),
+    u = Math.sin(a);
+  const px = (x - X) * c + (d + Z) * u,
+    pz = (x - X) * u - (d + Z) * c;
+  return Math.hypot(px / A, pz / C, y === undefined ? 0 : (y - Y) / B);
+}
+export function rockTarget(x, y, d) {
+  if (props3.some((f) => onRock(f, x, y, d))) return true;
+  if (track.course?.name !== 'Hill Country') return false;
+  const side = Math.sign(x - center(d)) || 1,
+    i = Math.floor((d + 2) / 22);
+  if (isStone(i, side) && onRock(stone(i, side), x, y, d)) return true;
+  const j = 2 * Math.round((d - 10) / 44);
+  for (let n = j - 2; n <= j + 2; n += 2)
+    if (!broken.has(rockKey(n, side)) && outcropRange(n, side, x, d, y) <= 1) return true;
+  return false;
+}
+export function shatterRocks(x, d, reach) {
+  let budget = 24;
+  function fragments(X, Y, Z, size, count) {
+    for (let j = 0; j < count && budget > 0; j++, budget--) {
+      const a = j * 2.4,
+        l = size * (0.16 + 0.24 * rand(j + X)),
+        dx = Math.cos(a),
+        dz = Math.sin(a);
+      scatter(
+        [{ g: rock, m: model(X + dx * size, Y, -Z + dz * size, l, l * 0.68, l * 0.8, a), col: 'aa8669' }],
+        null,
+        [dx * 12, 9 + 13 * rand(j + Z), dz * 12],
+        [dx * 6, 4, dz * 5],
+        8 * l
+      );
+      loose.debris.at(-1).blastChunk = true;
+    }
+  }
+  function breakStone(f) {
+    const [X, Y, Z] = f.mid;
+    if (f.stone && !broken.has(f) && Math.hypot(X - x, Z + d) < reach + 1.6) {
+      broken.add(f);
+      fragments(X, Y, -Z, 1.1, 6);
+    }
+  }
+  for (const f of props3) breakStone(f);
+  if (track.course?.name !== 'Hill Country') return;
+  for (let i = Math.floor((d - reach - 55) / 22); i <= (d + reach + 55) / 22; i++)
+    for (const side of [-1, 1]) {
+      if (isStone(i, side)) breakStone(stone(i, side));
+      else {
+        const at = i * 22 + rand(i + side * 22) * 10;
+        const X = center(at) + side * (13 + rand(i * 17 + side) * 22);
+        if (Math.hypot(X - x, at - d) < reach) broken.add(treeKey(i, side));
+      }
+      if (i % 2 !== 0 || broken.has(rockKey(i, side))) continue;
+      const [X, Y, Z, A, , C] = outcrop(i, side);
+      if (outcropRange(i, side, x, d) <= 1 + reach / Math.max(A, C)) {
+        broken.add(rockKey(i, side));
+        fragments(X, Y, -Z, 5, 12);
+      }
+    }
+}
 function cliffs(x, d, visit) {
   if (track.course?.openGround) return;
   let s = Math.sign(x - center(d));
   for (let i = Math.floor((d - 10) / 44) * 2 - 2; i <= Math.floor((d - 10) / 44) * 2 + 2; i += 2) {
+    if (broken.has(rockKey(i, s))) continue;
     let [X, Y, Z, A, B, C, a] = outcrop(i, s),
       c = Math.cos(a),
       u = Math.sin(a),
@@ -613,23 +688,23 @@ function sceneryRaw(d, reverse = false) {
         z = -td,
         y = terrain(td, off),
         r = rand(i + side * 71);
-      if (r > 0.48) {
+      if (r > 0.48 && !broken.has(treeKey(i, side))) {
         let h = 2.1 + rand(i * 5 + side) * 3.7;
         draw(cyl, model(x, y + h * 0.43, z, 0.2, h * 0.86, 0.2), '765844');
         draw(rock, model(x, y + h * 0.8, z, 1.5, h * 0.43, 1.3), '607e4d');
         draw(rock, model(x + 0.78, y + h * 0.65, z + 0.18, 0.9, 0.9, 0.88), '486747');
         draw(rock, model(x - 0.82, y + h * 0.66, z - 0.25, 1.0, 1.05, 0.85), '728b51');
-      } else {
+      } else if (r <= 0.48) {
         let b = stone(i, side);
         if (!broken.has(b)) draw(rock, b.parts[0].m, 'b28d65');
-        draw(rock, model(x + 1.1, y + 0.22, z + 1, 0.7, 0.48, 0.63), '92755b');
+        if (!broken.has(b)) draw(rock, model(x + 1.1, y + 0.22, z + 1, 0.7, 0.48, 0.63), '92755b');
       }
       let t2 = t + 10,
         z2 = -t2,
         o2 = side * (48 + rand(i * 3 + side) * 33),
         x2 = center(t2) + o2,
         y2 = terrain(t2, o2);
-      if (i % 2 === 0) {
+      if (i % 2 === 0 && !broken.has(rockKey(i, side))) {
         let h = 12 + rand(i * 6 + side) * 22;
         draw(
           rock,
@@ -662,6 +737,7 @@ function sceneryRaw(d, reverse = false) {
 }
 
 export {
+  treeKey,
   bendFixture,
   bloodSkids,
   broken,

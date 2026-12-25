@@ -4,7 +4,7 @@ import { clamp, cross, dot, norm } from '../math.js';
 import { beachStart, passHit, passNearby, passRoadside } from '../world/emerald.js';
 import { race, track } from '../state.js';
 import { cableRampProgress, center, hill, rand, terrain } from '../world/terrain.js';
-import { bendFixture, broken, cliffs, releaseFixture, stone, verge } from '../world/scenery.js';
+import { treeKey, bendFixture, broken, cliffs, releaseFixture, stone, verge } from '../world/scenery.js';
 import {
   CABLE_RADIUS,
   TEST_CABLE_END,
@@ -58,9 +58,9 @@ function roadside(x, d, visit, radius) {
     if (!sceneryBodies.has(i)) {
       let shapes = [],
         t = i * 22;
-      function post(x, y, d, h, r) {
+      function post(x, y, d, h, r, key) {
         let count = Math.ceil(h / (r * 1.4));
-        for (let k = 0; k <= count; k++) shapes.push([x, y + (h * k) / count, -d, r]);
+        for (let k = 0; k <= count; k++) shapes.push([x, y + (h * k) / count, -d, r, undefined, key]);
       }
       if (i % 3 === 0) {
         // Upper shaft and connector assembly are visual only: clearance for wheels during a boardslide.
@@ -71,17 +71,17 @@ function roadside(x, d, visit, radius) {
           td = t + rand(i + side * 22) * 10,
           X = center(td) + off,
           y = terrain(td, off);
-        if (rand(i + side * 71) > 0.48) post(X, y, td, 0.86 * (2.1 + rand(i * 5 + side) * 3.7), 0.2);
+        if (rand(i + side * 71) > 0.48)
+          post(X, y, td, 0.86 * (2.1 + rand(i * 5 + side) * 3.7), 0.2, treeKey(i, side));
         else {
-          let a = rand(i) * 3;
           shapes.push(...stone(i, side).points);
-          shapes.push([X + 1.1, y + 0.22, 1 - td, 0.57]);
+          shapes.push([X + 1.1, y + 0.22, 1 - td, 0.57, undefined, stone(i, side)]);
         }
       }
       sceneryBodies.set(i, shapes);
     }
     for (let a of sceneryBodies.get(i))
-      if (!broken.has(a[4]) && Math.abs(a[0] - x) < 4 && Math.abs(a[2] + d) < 4) visit(a);
+      if (!broken.has(a[4] ?? a[5]) && Math.abs(a[0] - x) < 4 && Math.abs(a[2] + d) < 4) visit(a);
   }
 }
 

@@ -89,7 +89,7 @@ function keyDown(k) {
     }
     if (race.foot && (k === 'm' || k === 'g')) cancelStrike();
     if (k === 'n' && race.mode === 'race' && !race.wreck && race.p.nitro > 0) race.boosting = true;
-    if (k === 'm' || k === 'g') race.p.grenade = race.p.dynamite = false;
+    if (k === 'm' || k === 'g') race.p.airstrike = race.p.grenade = race.p.dynamite = false;
     if (k === 'g') {
       race.p.gun = !race.p.gun;
       syncPistol();
@@ -124,17 +124,23 @@ $('resetRoad').addEventListener('click', (e) => {
 for (const [slot, id] of [
   [4, 'grenadeBtn'],
   [5, 'dynamiteBtn'],
+  [6, 'airstrikeBtn'],
 ]) {
   $(id).onclick = (e) => {
     e.stopPropagation();
-    if (race.mode === 'race' && !race.driven && !race.foot?.fall && !changingSeat()) equipNumber(slot);
+    if (race.mode === 'race' && (!race.driven || slot === 6) && !race.foot?.fall && !changingSeat())
+      equipNumber(slot === 6 && race.p.airstrike ? 0 : slot);
     e.currentTarget.blur();
   };
 }
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 // A second finger can fire while the first holds Gas. Suppress the synthetic mouse shot.
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch' && race.mode === 'race' && (race.p.gun || race.p.grenade)) {
+  if (
+    e.pointerType === 'touch' &&
+    race.mode === 'race' &&
+    (race.p.gun || race.p.grenade || race.p.airstrike)
+  ) {
     e.preventDefault();
     fireGun(e);
   }
@@ -142,7 +148,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('mousedown', (e) => {
   if (race.mode === 'race' && (e.button === 0 || e.button === 2)) {
     e.preventDefault();
-    if ((race.p.gun || race.p.grenade) && e.button === 0) fireGun(e);
+    if ((race.p.gun || race.p.grenade || race.p.airstrike) && e.button === 0) fireGun(e);
     else beginStrike(e.button === 0 ? -1 : 1);
   }
 });
@@ -168,7 +174,7 @@ window.addEventListener('keydown', (e) => {
     toggleWalkCamera();
     return;
   }
-  // 1 to 6 choose a weapon. Physics Test also spawns vehicles with Shift+6 and 7 to 0.
+  // 1 to 7 choose a weapon. Physics Test uses Shift+6, Shift+7 and 8 to 0.
   if (
     !e.ctrlKey &&
     !e.metaKey &&
@@ -179,11 +185,13 @@ window.addEventListener('keydown', (e) => {
     if (k === 'q' && !e.repeat) return tossGrenade();
     const digit = /^(Digit|Numpad)[0-9]$/.test(e.code) ? e.code.slice(-1) : k;
     const slot = Number(digit) || 10;
-    if (/^[0-9]$/.test(digit) && (slot <= 6 || track.course?.physicsTest)) {
+    if (/^[0-9]$/.test(digit) && (slot <= 7 || track.course?.physicsTest)) {
       e.preventDefault();
       if (e.repeat) return;
-      if (slot > 6 || (slot === 6 && e.shiftKey && track.course?.physicsTest)) testSpawn(slot - 5);
-      else if (!race.driven && !race.foot?.fall && !race.finishRun && !changingSeat()) equipNumber(slot - 1);
+      if (slot > 7 || ((slot === 6 || slot === 7) && e.shiftKey && track.course?.physicsTest))
+        testSpawn(slot - 5);
+      else if ((!race.driven || slot === 7) && !race.foot?.fall && !race.finishRun && !changingSeat())
+        equipNumber(slot === 7 && race.p.airstrike ? 0 : slot - 1);
       return;
     }
   }
@@ -238,9 +246,10 @@ const touchPad = document.querySelector('.touch');
 const pistolButton = touchPad.querySelector('[data-k="g"]');
 function syncPistol() {
   controller.triggerArmed = false;
+  $('airstrikeBtn').setAttribute('aria-pressed', String(!!race.p.airstrike));
   $('grenadeBtn').setAttribute('aria-pressed', String(!!race.p.grenade && !race.p.dynamite));
   $('dynamiteBtn').setAttribute('aria-pressed', String(!!race.p.dynamite));
-  if ((race.p.gun || race.p.grenade) && race.foot) race.foot.frontView = false;
+  if ((race.p.gun || race.p.grenade || race.p.airstrike) && race.foot) race.foot.frontView = false;
   syncWalkCamera();
   pistolButton.setAttribute('aria-pressed', String(!!race.p.gun));
 }

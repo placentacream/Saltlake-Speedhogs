@@ -14,7 +14,10 @@ import { leaveAwards, results } from './race/results.js';
 
 import { scar, blastSites, grenadeStep } from './race/throwables.js';
 import { center } from './world/terrain.js';
+import { strikes } from './race/airstrike.js';
 import { City } from './world/city.js';
+import { blastWave } from './race/explosions.js';
+import { stone, broken, rockTarget } from './world/scenery.js';
 import { contactHeight, dynamics } from './physics/suspension.js';
 import { haulers } from './race/haulage.js';
 import { pollController } from './race/controller.js';
@@ -91,6 +94,12 @@ if (__TEST__)
       return results;
     },
     contactHeight,
+    City,
+    strikes,
+    blastWave,
+    stone,
+    broken,
+    rockTarget,
     scar,
     blastSites,
     grenadeStep,

@@ -42,7 +42,8 @@ function explosionAudio(x, z) {
 // World coordinates use negative Z along the road. Apply one impulse per blast,
 // independent of frame rate. A ragdoll receives the same kick at every joint.
 function blastWave(x, y, z, radius, source) {
-  const crater = scar(x, y, -z, radius, source?.dynamite);
+  if (track.course?.city) City.damageTowers(x, y, -z, radius, source);
+  const crater = scar(x, y, -z, radius, source?.dynamite || source?.airstrike, source?.airstrike);
   function wave(X, Y, Z, reach = 0) {
     const dx = X - x,
       dz = Z - z,
@@ -105,7 +106,7 @@ function blastWave(x, y, z, radius, source) {
   }
   for (const q of loose.debris) fling(q);
   for (const t of race.traffic) {
-    if (t === source) continue;
+    if (t === source || !Number.isFinite(t.X) || !t.mass) continue;
     const a = wave(t.X, carHeight(t) + 0.8, -t.d, 1.2);
     if (!a) continue;
     const j = 28500 * a.power,
@@ -139,7 +140,7 @@ function blastWave(x, y, z, radius, source) {
 function throwRubble(crater, x, y, z, dynamite) {
   const wall = track.course?.city && City.solidWall(x, -z, y, crater.size * 0.6);
   if (crater.radius < 0.45 && !wall) return;
-  const chunks = dynamite ? 28 : 16;
+  const chunks = crater.airstrike ? 38 : dynamite ? 28 : 16;
   for (let j = 0; j < chunks; j++) {
     const theta = crater.phase + ((j + Math.random() * 0.65) * 2 * Math.PI) / chunks,
       dx = Math.cos(theta),
@@ -219,11 +220,11 @@ function detonate(t) {
       breakPanel(t, i, b);
     }
   }
-  blastWave(x, y, z, t.dynamite ? 22 : t.grenade ? 12 : air ? 19 : 14, t);
+  blastWave(x, y, z, t.airstrike ? 46 : t.dynamite ? 22 : t.grenade ? 12 : air ? 19 : 14, t);
   if (Math.abs(t.d - playerDistance()) > 175) return;
   explosionAudio(x, z);
-  const scale = t.dynamite ? 1.65 : t.grenade ? 0.87 : air ? 1.4 : 1;
-  const duration = t.dynamite ? 2.1 : t.grenade ? 1.3 : air ? 16 : 10;
+  const scale = t.airstrike ? 3.7 : t.dynamite ? 1.65 : t.grenade ? 0.87 : air ? 1.4 : 1;
+  const duration = t.airstrike ? 3.2 : t.dynamite ? 2.1 : t.grenade ? 1.3 : air ? 16 : 10;
   // A crater already shows the scorched ground, so skip the flat scorch mark.
   const cratered = blastSites.some((b) => b.x === x && b.d === -z && b.radius > 0);
   fires.push({ t, start: race.elapsed, marked: !!t.grenade || cratered, duration, scale, x, y, z });
@@ -248,7 +249,7 @@ function detonate(t) {
       blast: spark ? null : 'fire',
     });
   }
-  if (!t.grenade && Math.abs(t.d - playerDistance()) < 38)
+  if (!t.airstrike && !t.grenade && Math.abs(t.d - playerDistance()) < 38)
     noticeText(air ? 'HELICOPTER EXPLODED' : t.cruiser ? 'PATROL CAR EXPLODED' : 'CAR EXPLODED');
 }
 
@@ -319,6 +320,26 @@ function drawFiresRaw() {
     if (f.engine) {
       const m = carFrame(t);
       [f.x, f.y, f.z] = [0, 1, 2].map((i) => m[12 + i] + m[4 + i] * 0.7 + m[8 + i] * f.engine);
+    }
+    if (t.airstrike && age < 1.6) {
+      const u = age / 1.6,
+        radius = 32 * Math.sqrt(u);
+      for (let j = 0; j < 24; j++) {
+        const a = (j * PI) / 12,
+          x = f.x + radius * Math.sin(a),
+          z = f.z + radius * Math.cos(a);
+        plume(
+          x,
+          Math.max(f.y, contactHeight(x, -z, f.y)) + 1,
+          z,
+          5 + u * 6,
+          4 + u * 10,
+          u,
+          0.85 * (1 - u) ** 4,
+          0.91 * (1 - u * u),
+          j + 7
+        );
+      }
     }
     if (age < 0.36) {
       const flash = scale * (1 - age / 0.36) ** 0.6;

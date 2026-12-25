@@ -1,3 +1,4 @@
+import { plume } from '../render/vapor.js';
 import { breachWall } from '../race/throwables.js';
 import { elevation, incline } from './profiles.js';
 import { gl } from '../render/context.js';
@@ -114,6 +115,7 @@ const City = (() => {
 
   function reset() {
     cityTime = 0;
+    damaged.clear();
     companion = null;
     blocks.length = heavy.length = walkers.length = ramps.length = 0;
     patrolAt = 215;
@@ -221,7 +223,161 @@ const City = (() => {
     };
   }
 
+  // Identify lots by road segment and side, independently of the draw distance.
+  const damaged = new Map();
+  const lotKey = (i, side) => 2 * i + (side > 0 ? 1 : 0);
+  function damageTowers(x, y, d, radius, source) {
+    const strike = source?.airstrike;
+    for (let i = Math.floor((d - radius) / 30); i <= Math.floor((d + radius) / 30); i++) {
+      for (const side of [-1, 1]) {
+        const key = lotKey(i, side);
+        const prior = damaged.get(key);
+        if (prior?.falling) continue;
+        const b = originalTower(i, side);
+        if (b.plaza) continue;
+        const across = clamp(x * side, facade, 30.5) - x * side;
+        const along = Math.max(0, Math.abs(d - b.d) - b.depth / 2);
+        const base = elevation(b.d);
+        const dy = strike ? 0 : y - clamp(y, base, base + b.h);
+        const distance = Math.hypot(across, along, dy);
+        if (distance >= radius) continue;
+        const hit = strike
+          ? Math.min(1, (radius - distance) / 18)
+          : (source?.dynamite ? 0.62 : source?.grenade ? 0.23 : 0.35) * (1 - distance / radius) ** 1.4;
+        if (hit < 0.01) continue;
+        const lot = prior ?? { ...b, i, side, key, base, damage: 0 };
+        lot.damage += hit;
+        damaged.set(key, lot);
+        if (lot.damage < 1) continue;
+        lot.falling = true;
+        lot.age = 0;
+        lot.tilt = clamp((d - b.d) / b.depth, -0.5, 0.5);
+        lot.floors = Math.max(2, Math.round(b.h / 3.7));
+        if (source?.blastOwner) source.blastOwner.damage += Math.round(19 * b.depth * b.h * 220);
+      }
+    }
+  }
+
+  function drop(lot) {
+    // The floors closest to street level strike the ground first.
+    return Math.min(lot.h, 5.8 * lot.age ** 2);
+  }
   function towerBounds(i, side) {
+    const lot = damaged.get(lotKey(i, side));
+    if (!lot?.falling) return originalTower(i, side);
+    const h = lot.h - drop(lot);
+    return {
+      d: lot.d,
+      depth: lot.depth,
+      h,
+      sky: lot.sky && h > 0,
+      awning: false,
+      plaza: h <= 0,
+      falling: true,
+    };
+  }
+  function collapsingAt(x, d) {
+    return damaged.get(lotKey(Math.floor(d / 30), Math.sign(x)))?.falling;
+  }
+  function stepCollapse(dt) {
+    for (const lot of damaged.values()) {
+      if (!lot.falling) continue;
+      if (lot.settled) {
+        lot.age += dt;
+        continue;
+      }
+      const before = drop(lot);
+      lot.age += dt;
+      const amount = drop(lot);
+      if (amount >= lot.h) lot.settled = true;
+      // Eject a few physical facade pieces as each floor buckles.
+      if (
+        Math.floor((before * lot.floors) / lot.h) === Math.floor((amount * lot.floors) / lot.h) ||
+        Math.abs(lot.d - playerDistance()) > 95 ||
+        loose.debris.length >= 100
+      )
+        continue;
+      const x = lot.side * facade,
+        d = lot.d + lot.depth * (rand(lot.key + amount) - 0.5);
+      const y = contactHeight(x, d, elevation(d)) + 1.2;
+      scatter(
+        [{ g: cube, col: '9d9586', m: model(x, y, -d, 1.4, 0.42, 0.87, amount) }],
+        null,
+        [-lot.side * (3 + rand(amount) * 6), 4 + rand(amount * 3) * 6, 6 * Math.sin(amount)],
+        [4, 3, -5],
+        42
+      );
+      loose.debris.at(-1).blastChunk = true;
+    }
+  }
+  function drawCollapse() {
+    const focus = playerDistance();
+    for (const lot of damaged.values()) {
+      if (!lot.falling || Math.abs(lot.d - focus) > 240) continue;
+      const { side: s, d, depth, h, age, key, base, floors } = lot;
+      const X = 21 * s,
+        amount = drop(lot),
+        storey = h / floors;
+      const glass = towerGlass(lot.i, s);
+      // Keep the upper floors together while lower ones break into tilted slabs.
+      if (!lot.settled) {
+        for (let j = Math.floor(amount / storey); j < floors; j++) {
+          const top = (j + 1) * storey - amount;
+          const thickness = Math.min(storey, top);
+          const crush = 1 - clamp(top / (2.2 * storey), 0, 1);
+          const shear = Math.min(1, amount / 8);
+          const drift = shear * (0.5 + crush * 2.1);
+          const frame = model(
+            X - s * drift,
+            base + top - thickness / 2,
+            -d + lot.tilt * drift,
+            1,
+            1,
+            1,
+            crush * 0.09 * Math.sin(key + j),
+            -s * (0.018 * shear + crush * 0.17),
+            lot.tilt * crush * 0.22
+          );
+          box(frame, glass, 0, 0, 0, 19, thickness, depth);
+          box(frame, '48505a', 0, thickness / 2 - 0.16, 0, 19.3, 0.33, depth + 0.16);
+          if (!graphics.shadowPass && Math.abs(d - focus) < 120)
+            box(frame, 'aab2b0', -s * 9.53, thickness * 0.31, 0, 0.13, 0.14, depth);
+        }
+      }
+      // Scatter low, permanent slabs following the current crater floor.
+      const pieces = Math.floor((24 * amount) / h);
+      for (let j = 0; j < pieces; j++) {
+        const seed = key * 97 + j * 19;
+        const x = X + (rand(seed) - 0.5) * 20,
+          z = d + (rand(seed + 1) - 0.5) * depth;
+        const y = contactHeight(x, z, elevation(z));
+        box(
+          I,
+          j % 3 ? '77726d' : 'aba395',
+          x,
+          y + 0.04,
+          -z,
+          1.3 + rand(seed + 2) * 3,
+          0.32,
+          1 + rand(seed + 3) * 2,
+          seed,
+          0.13 * Math.sin(seed),
+          0.12
+        );
+      }
+      if (graphics.shadowPass) continue;
+      const end = Math.sqrt(h / 5.8);
+      for (let j = 0; j < 14; j++) {
+        const t = (age - (end * j) / 14) / 2.35;
+        if (t <= 0 || t >= 1) continue;
+        const x = X - s * (6 + 12 * t + rand(key + j) * 4),
+          z = d + (rand(key - j * 5) - 0.5) * (depth + 9);
+        plume(x, base + 1 + t * 4, -z, 5 + t * 15, 5 + t * 13, t, 0, 0.86 * (1 - t * t), key + j);
+      }
+    }
+  }
+
+  function originalTower(i, side) {
     const edge = ((i % 5) + 5) % 5;
     const sky = side === 1 && i >= 48 && i <= 64;
     // Leave an open plaza after the stepped roofs to rejoin the avenue.
@@ -257,6 +413,7 @@ const City = (() => {
     if (Math.abs(x) < facade) return canopy(x, d) ? deck : 0;
     if (Math.abs(x) > 30.5) return 0;
     const b = towerBounds(Math.floor(d / 30), Math.sign(x));
+    if (b.plaza) return 0;
     const roof = b.h + elevation(b.d) - elevation(d);
     if (b.sky) return roof;
     return Math.abs(d - b.d) <= b.depth / 2 ? roof : 0;
@@ -1782,6 +1939,7 @@ const City = (() => {
   }
   function cityStepInner(dt) {
     cityTime += dt;
+    stepCollapse(dt);
     airPatrol(dt);
     patrol();
     dispatch();
@@ -2350,7 +2508,14 @@ const City = (() => {
     }
   }
 
+  function towerGlass(i, s) {
+    return ['687c83', '9a7964', '777e72', '566b85', 'a49a83', '77646b'][
+      Math.floor(rand(i * 17 + s * 43) * 6)
+    ];
+  }
   function tower(i, s) {
+    const lot = damaged.get(lotKey(i, s));
+    if (lot?.falling) return;
     const { d, h, depth, awning, sky, plaza } = towerBounds(i, s);
     const m = streetFrame(s * 21, d);
     // Level upper storeys, with stepped foundations below the sloping shopfronts.
@@ -2364,7 +2529,7 @@ const City = (() => {
     if (graphics.clipPlanes && outside(model(s * 21, m[13] + h / 2, -d, 10, h / 2 + 2, depth / 2 + 1)))
       return;
     const style = Math.floor(rand(i * 17 + s * 43) * 6);
-    const glass = ['687c83', '9a7964', '777e72', '566b85', 'a49a83', '77646b'][style];
+    const glass = lot?.damage > 0.5 ? '484549' : towerGlass(i, s);
     box(towerFrame, glass, 0, (h - 0.28 - apron) / 2, 0, 19, h - 0.28 + apron, depth);
     if (awning) {
       const shade = shadeBounds(i, s);
@@ -2507,6 +2672,7 @@ const City = (() => {
       for (const s of [-1, 1]) {
         tower(i, s);
       }
+    if (graphics.shadowPass) drawCollapse();
     measureCity('towersMs');
     for (const b of blocks) if (b.d > d - behind && b.d < d + ahead) junction(b);
     for (let bin = Math.floor((d - behind) / 20); bin <= Math.floor((d + ahead) / 20); bin++) {
@@ -2597,6 +2763,9 @@ const City = (() => {
     crossingBlocked: (test) => heavy.some(test),
     base,
     reset,
+    damageTowers,
+    drawCollapse,
+    collapsingAt,
     blast,
     shootBus,
     height,

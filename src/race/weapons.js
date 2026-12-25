@@ -1,3 +1,4 @@
+import { requestStrike } from './airstrike.js';
 import { tossGrenade } from './throwables.js';
 import { City } from '../world/city.js';
 import { canvas } from '../render/context.js';
@@ -532,6 +533,7 @@ function patrolShot(h, a) {
 }
 function fireGun(e) {
   setAim(e);
+  if (race.p.airstrike) return requestStrike(...mouseAim);
   if (race.p.grenade) return tossGrenade();
   if (
     race.wreck ||

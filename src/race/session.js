@@ -2,6 +2,7 @@ import { populate } from '../island/population.js';
 import { startLocals } from '../island/local.js';
 import { enterIsland, island } from '../island/runtime.js';
 import { placeBike } from '../island/trips.js';
+import { clearStrikes } from './airstrike.js';
 import { clearBlasts, blastSites } from './throwables.js';
 import { selectedBike } from '../garage/builds.js';
 import { syncMusic, gameMusic } from '../music/player.js';
@@ -37,6 +38,7 @@ function fresh({ demo = false } = {}) {
   $('toolsIsland').setAttribute('aria-expanded', 'false');
   if (document.body.hasAttribute('data-island')) island.edits = blastSites.splice(0);
   clearBlasts();
+  clearStrikes();
   const exploring = !!track.course?.island;
   document.body.toggleAttribute('data-island', exploring);
   const islandStart = exploring ? enterIsland() : null;
