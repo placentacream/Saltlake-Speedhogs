@@ -1,10 +1,16 @@
+import { steerBoat } from '../island/boating.js';
+import { rideControlled } from './ride.js';
+import { activityStep, rideIslandBike } from '../island/population.js';
+import { stepLocal } from '../island/local.js';
+import { islandStep, island } from '../island/runtime.js';
+import { rideFlow, usingFlow } from '../physics/ride-flow.js';
 import { stepStrikes } from './airstrike.js';
 import { grenadeStep } from './throwables.js';
-import { unfold, wallContact, recoverOvershoot } from '../park/perimeter.js';
+import { recoverOvershoot } from '../park/perimeter.js';
 import { observeJump } from '../park/mode.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
-import { clamp, lerp, model } from '../math.js';
+import { clamp, model } from '../math.js';
 import { sphere } from '../render/mesh.js';
 import { controller, race, track } from '../state.js';
 import { center, grade, hill, yaw } from '../world/terrain.js';
@@ -21,11 +27,10 @@ import { keys } from './session.js';
 import { haulers } from './haulage.js';
 import { noticeText } from '../ui/hud.js';
 import { recordCrossings, results, runPastLine } from './results.js';
-import { emitParticles } from '../render/particles.js';
-import { WHEEL_INERTIA, WHEEL_RADIUS, dynamics, tireDrive } from '../physics/suspension.js';
-import { field, gradient } from '../physics/contact.js';
+import { dynamics, tireDrive } from '../physics/suspension.js';
+import { field } from '../physics/contact.js';
 import { returnToRoad } from './reset.js';
-import { ride, steerBike } from '../physics/steering.js';
+import { steerBike } from '../physics/steering.js';
 import { trafficStep } from './traffic.js';
 import { recoverSupercar, syncDriver } from './driving.js';
 import { changingSeat, stepFoot } from './walking.js';
@@ -119,125 +124,24 @@ function advance(dt) {
   } else if (race.wreck) {
     debrisStep(race.p, dt);
   } else {
-    let gas = !controller.padBrake && !race.finishRun && (race.boosting || keys.has('shift')),
-      backInput = keys.has('s') || keys.has('arrowdown'),
-      brake = race.p.grounded && (backInput || !!race.finishRun || controller.padBrake > 0),
-      steer =
-        controller.padSteer ||
-        +(keys.has('d') || keys.has('arrowright')) - +(keys.has('a') || keys.has('arrowleft'));
-    // LT brakes first. Once stopped, soften reverse torque as the wheel reaches walking speed.
-    const reversing =
-      controller.padBrake > 0 && !race.finishRun && !backInput && race.p.grounded && race.p.speed <= 0.05;
-    if (reversing) {
-      brake = false;
-      race.p.brakePressure = 0;
-    }
-    let offroad = track.course?.openGround
-        ? 0
-        : track.course?.city &&
-            race.p.alt > hill(race.p.d) + City.deck - 0.46 &&
-            City.platform(race.p.x, race.p.d)
-          ? 0
-          : Math.max(0, Math.abs(race.p.x) - 5.45),
-      traction = race.p.grounded ? Math.max(0.72, 1 - offroad * 0.15) : 0.075;
-    if (race.p.wipeout > 0) {
-      gas = false;
-      steer *= 0.55;
-      traction *= 0.65;
-    }
-
-    race.p.lifting = !race.finishRun && keys.has(' ') && !brake && race.p.speed > 3;
-    if (race.p.vaulted && race.p.grounded && race.p.vy - grade(race.p.d) * race.p.speed < 1)
-      race.p.vaulted = false;
-    let airborne = !race.p.grounded;
-    // A brake held through contact loss remains a brake. A fresh airborne
-    // press can still command a backflip.
-    if (!backInput) race.p.brakingOnGround = false;
-    else if (race.p.grounded) race.p.brakingOnGround = true;
-    race.p.airPitch =
-      controller.padPitch ||
-      Number(backInput && (race.legacyPhysics || !race.p.brakingOnGround)) -
-        Number(keys.has('w') || keys.has('arrowup'));
-    const build = race.p.build;
-    if (build) {
-      traction *= build.grip;
-      race.p.airPitch *= build.agility;
-      steer *= build.agility;
-    }
-    let shiftTarget = airborne ? 0.62 * race.p.airPitch : race.p.lifting ? 1 : 0;
-    race.p.weightShift = lerp(
-      race.p.weightShift || 0,
-      shiftTarget,
-      1 - Math.exp(-dt * (airborne ? 10 : race.p.lifting ? 23 : 8))
-    );
-    if (race.park) unfold(race.p);
-    let oldD = race.p.d,
-      oldSpeed = race.p.speed,
-      drive = gas
-        ? 13.5 * Math.max(0, 1 - ((race.p.rearOmega * WHEEL_RADIUS) / (68 * (build?.gearing ?? 1))) ** 2) +
-          (race.boosting ? 8.3 : 0)
-        : 0;
-    let resist =
-      0.6 +
-      0.00205 * race.p.speed * race.p.speed +
-      (offroad > 0
-        ? Math.min(1, offroad) * (0.45 + race.p.speed * 0.065 + 0.0015 * race.p.speed * race.p.speed)
-        : 0) +
-      (race.p.wipeout > 0 ? 14 : 0);
-    if (race.leanMode) {
-      race.p.throttle = lerp(
-        race.p.throttle,
-        gas && (!race.legacyPhysics || !brake) ? 1 : 0,
-        1 - Math.exp(-dt * (gas ? 11 : 24))
-      );
-      race.p.brakePressure = lerp(race.p.brakePressure, brake ? 1 : 0, 1 - Math.exp(-dt * (brake ? 16 : 28)));
-      drive *= race.p.throttle;
-    }
-    if (reversing)
-      drive =
-        -4.2 *
-        controller.padBrake *
-        clamp(1 + Math.min(race.p.speed, race.p.rearOmega * WHEEL_RADIUS) / 4, 0, 1);
-    if (controller.padGas > 0 && !controller.padBrake && !race.boosting && !keyboardHeld.has('shift'))
-      drive *= controller.padGas;
-    if (build) drive *= build.drive;
-    let nose = race.p.pitch - Math.atan(gradient(race.p));
-    drive *= clamp(
-      1 - 2.4 * Math.max(0, nose + 0.18 * race.p.pitchRate - (race.p.lifting ? 0.49 : 0.24)),
-      0,
-      1
-    );
-    let omega = race.p.frontOmega + race.p.rearOmega;
-    tireDrive(
-      race.p,
-      dt,
-      drive,
-      (airborne
-        ? 0
-        : race.leanMode
-          ? race.p.brakePressure > 0.02
-            ? race.p.brakePressure
-            : 0
-          : brake
-            ? 1
-            : 0) * (build?.brake ?? 1),
-      traction,
-      resist
-    );
-    race.p.rotorKick = race.p.grounded
-      ? 0
-      : clamp(((race.p.frontOmega + race.p.rearOmega - omega) * WHEEL_INERTIA) / 134, -0.027, 0.027);
-    ride(dt, steer * combatControl(race.p, steer), traction, brake);
-    if (!race.wreck && !(race.park && wallContact(race.p, dt, eject)))
-      dynamics(race.p, dt, oldD, oldSpeed, true);
-    if (!track.course?.openGround && !race.wreck && Math.abs(race.p.x) > 165) returnToRoad();
-    if (
-      race.p.grounded &&
-      (offroad > 0.06 || Math.abs(race.p.tireSlip) > 2.4 || race.p.skid > 0.32) &&
-      race.p.speed > 9 &&
-      Math.random() < dt * 27
-    )
-      emitParticles(race.p, 2, false);
+    const arrows = !track.course?.island || island.players === 1;
+    const controls = {
+      ...controller,
+      gas: keys.has('shift'),
+      digital: keyboardHeld.has('shift'),
+      boosting: race.boosting,
+      lift: keys.has(' '),
+      forward: keys.has('w') || (arrows && keys.has('arrowup')),
+      roll: Number(keys.has('z')) - Number(keys.has('x')),
+      turn:
+        controller.touchSteer ??
+        (controller.padSteer ||
+          +(keys.has('d') || (arrows && keys.has('arrowright'))) -
+            +(keys.has('a') || (arrows && keys.has('arrowleft')))),
+      backInput: keys.has('s') || (arrows && keys.has('arrowdown')),
+    };
+    if (island.boat) steerBoat(island.boat, dt, controls, island.map, island.life);
+    else rideControlled(race.p, dt, controls);
   }
   for (let v of race.particles) {
     v.life -= dt;
@@ -256,6 +160,7 @@ function advance(dt) {
     }
   }
   race.particles = race.particles.filter((v) => v.life > 0);
+  if (track.course?.island) activityStep(dt);
   if (!race.driven) challenge();
   else if (race.elapsed > race.speechUntil) $('speech').style.display = 'none';
   for (let r of race.rivals) {
@@ -263,9 +168,17 @@ function advance(dt) {
     let rD = r.d,
       rSpeed = r.speed;
     r.racePrev = rD;
+    if (r.local) {
+      stepLocal(r, dt, rideControlled);
+      continue;
+    }
     if (r.debris) {
       r.downTime = (r.downTime || 0) + dt;
       if (r.downTime < 5 || r.debris.some(inDebrisRange)) debrisStep(r, dt);
+      continue;
+    }
+    if (r.driverId != null) {
+      if (!r.dead) rideIslandBike(r, dt);
       continue;
     }
     if (r.dead) {
@@ -329,9 +242,11 @@ function advance(dt) {
     if (r.stun > 0) target = Math.min(target, r.speed - 3.5);
     followLane(r, lane, target, dt);
     if (r.dead) continue;
-    dynamics(r, dt, rD, rSpeed);
-    r.pitch += (r.pitchRate || 0) * dt;
-    r.pitchRate = (r.pitchRate || 0) * Math.exp(-dt * (r.grounded ? 13 : 2));
+    if (!usingFlow()) {
+      dynamics(r, dt, rD, rSpeed);
+      r.pitch += (r.pitchRate || 0) * dt;
+      r.pitchRate = (r.pitchRate || 0) * Math.exp(-dt * (r.grounded ? 13 : 2));
+    }
     let dy = Math.abs(r.alt - race.p.alt);
     if (
       !race.foot &&
@@ -392,6 +307,7 @@ function advance(dt) {
   }
   if (race.park && !race.wreck && (!race.foot || race.driven)) recoverOvershoot(race.p, race.driven);
   if (race.park) observeJump(dt);
+  if (track.course?.island) islandStep(race, dt, noticeText, returnToRoad);
   recordCrossings(dt, previous);
   if (race.finishRun) {
     runPastLine(dt);
@@ -437,6 +353,11 @@ export function followLane(r, lane, target, dt) {
   );
   const aiBrake = clamp((r.speed - target - 0.5) * 0.22, 0, 0.95);
   const grip = Math.abs(r.x) > 5.9 ? 0.68 : 1;
+  if (usingFlow()) {
+    rideFlow(r, dt, command, aiDrive, aiBrake, grip, 0.62 + 0.00205 * r.speed * r.speed);
+    r.lastVx = r.vx;
+    return;
+  }
   tireDrive(r, dt, aiDrive, aiBrake, r.grounded ? grip : 0.08, 0.62 + 0.00205 * r.speed * r.speed);
   steerBike(r, dt, command, grip, aiBrake > 0.05, false);
   r.lastVx = r.vx;

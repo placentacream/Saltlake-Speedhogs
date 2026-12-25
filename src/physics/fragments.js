@@ -52,11 +52,19 @@ function fragmentShape(...a) {
 function fragmentShapeRaw(q) {
   let samples = [],
     bound = 0;
+  // Wreck vs. rider uses the original part geometry as well as tyre
+  // samples. Include the trim when bounding that separate narrow phase.
+  q.hitRadius = 0;
   for (let a of q.parts) {
+    const m = a.m;
+    const scale = a.g === cube ? 0.5 : 1;
+    const outer =
+      Math.hypot(m[12], m[13], m[14]) +
+      scale * Math.hypot(m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]);
+    q.hitRadius = Math.max(q.hitRadius, outer + 0.001);
     // The tyre already encloses its spokes, hubs and tread trim.
     if (a.mount?.endsWith('wheel') && a.col !== '222429') continue;
-    let m = a.m,
-      size = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
+    const size = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
     function add(x, y, z, r) {
       let v = rotateBy(m, [x, y, z]).map((n, i) => n + m[12 + i]);
       samples.push({ v, r, mount: a.mount });
@@ -92,6 +100,48 @@ function fragmentMove(...args) {
     physicsBreakdown.fragmentMove = (physicsBreakdown.fragmentMove || 0) + performance.now() - t;
   }
 }
+// Rodrigues rotation. Keep the column arithmetic in double precision until
+// the final matrix write. Only two columns are needed to reconstruct a frame.
+const colA = new Float64Array(3),
+  colB = new Float64Array(3);
+function rotateFrame(q, speed, dt) {
+  const m = q.rot,
+    ax = q.spin / speed,
+    ay = q.yawRate / speed,
+    az = q.roll / speed;
+  const s = Math.sin(speed * dt),
+    c = Math.cos(speed * dt);
+  for (let i = 0; i < 8; i += 4) {
+    const x = m[i],
+      y = m[i + 1],
+      z = m[i + 2],
+      k = (1 - c) * (ax * x + ay * y + az * z);
+    const X = c * x + s * (ay * z - az * y) + k * ax;
+    const Y = c * y + s * (az * x - ax * z) + k * ay;
+    const Z = c * z + s * (ax * y - ay * x) + k * az;
+    const length = Math.hypot(X, Y, Z) || 1,
+      co = i ? colB : colA;
+    co[0] = X / length;
+    co[1] = Y / length;
+    co[2] = Z / length;
+  }
+  const a = colA,
+    b = colB;
+  const x = a[1] * b[2] - a[2] * b[1],
+    y = a[2] * b[0] - a[0] * b[2],
+    z = a[0] * b[1] - a[1] * b[0];
+  const length = Math.hypot(x, y, z) || 1;
+  const X = x / length,
+    Y = y / length,
+    Z = z / length;
+  m.set(a, 0);
+  m[4] = Y * a[2] - Z * a[1];
+  m[5] = Z * a[0] - X * a[2];
+  m[6] = X * a[1] - Y * a[0];
+  m[8] = X;
+  m[9] = Y;
+  m[10] = Z;
+}
 function fragmentMoveImpl(q, dt, source) {
   if (!q.samples) fragmentShape(q);
   if (q.tyres)
@@ -99,22 +149,8 @@ function fragmentMoveImpl(q, dt, source) {
       tyre.omega *= Math.exp(-0.17 * dt);
       tyre.angle += tyre.omega * dt;
     }
-  let w = [q.spin, q.yawRate, q.roll],
-    speed = Math.hypot(...w);
-  if (speed > 1e-7) {
-    let axis = norm(w),
-      s = Math.sin(speed * dt),
-      c = Math.cos(speed * dt);
-    let cols = [0, 4, 8].map((i) => {
-      let v = [q.rot[i], q.rot[i + 1], q.rot[i + 2]],
-        t = cross(axis, v),
-        u = dot(axis, v);
-      return norm(v.map((x, j) => c * x + s * t[j] + (1 - c) * u * axis[j]));
-    });
-    cols[2] = norm(cross(cols[0], cols[1]));
-    cols[1] = cross(cols[2], cols[0]);
-    for (let i = 0; i < 3; i++) q.rot.set(cols[i], 4 * i);
-  }
+  const speed = Math.hypot(q.spin, q.yawRate, q.roll);
+  if (speed > 1e-7) rotateFrame(q, speed, dt);
   let drag = (0.5 * 1.2 * Math.min(q.bound * q.bound, 1.4)) / q.mass;
   let air = 1 / (1 + dt * drag * Math.hypot(q.vx, q.vy, q.vz)),
     rotDrag = 1 / (1 + dt * drag * speed * q.bound);
@@ -827,7 +863,7 @@ function fragmentStepImpl(dt) {
       c = Math.cos(h),
       m = model(0, 0, 0, 1, 1, 1, -h, r.lean, r.pitch);
     let b = {
-      mass: 245,
+      mass: r.flow?.mass ?? 245,
       bound: 2,
       invRadius: 1 / 0.58,
       x,
@@ -872,44 +908,46 @@ function fragmentStepImpl(dt) {
     bikes.push({ r, b, before, s, c });
     bikeFacade(b, r, m);
     solidContact(b, true);
-    // Sample the visible lower engine casing for a cable under the chassis.
-    const sampleCount = b.samples.length;
-    for (const x of [-0.14, 0, 0.14])
-      for (const z of [-0.14, 0.02, 0.18]) {
-        add([x, 0.43, z], 0.105);
-        b.samples[b.samples.length - 1].cableFrame = true;
+    if (!track.course?.openGround) {
+      // Sample the visible lower engine casing for a cable under the chassis.
+      const sampleCount = b.samples.length;
+      for (const x of [-0.14, 0, 0.14])
+        for (const z of [-0.14, 0.02, 0.18]) {
+          add([x, 0.43, z], 0.105);
+          b.samples[b.samples.length - 1].cableFrame = true;
+        }
+      // Rail-only samples follow the visible metal tubes, leaving open gaps.
+      function metal(a, c, rad) {
+        const n = Math.max(1, Math.ceil(Math.hypot(...c.map((v, i) => v - a[i])) / rad));
+        for (let j = 0; j <= n; j++) {
+          add(
+            a.map((v, i) => v + ((c[i] - v) * j) / n),
+            rad
+          );
+          b.samples[b.samples.length - 1].cableFrame = true;
+        }
       }
-    // Rail-only samples follow the visible metal tubes, leaving open gaps.
-    function metal(a, c, rad) {
-      const n = Math.max(1, Math.ceil(Math.hypot(...c.map((v, i) => v - a[i])) / rad));
-      for (let j = 0; j <= n; j++) {
-        add(
-          a.map((v, i) => v + ((c[i] - v) * j) / n),
-          rad
-        );
-        b.samples[b.samples.length - 1].cableFrame = true;
+      for (const side of [-1, 1]) {
+        metal([side * 0.13, 1.04, -0.43], [side * 0.15, 0.62, -0.14], 0.052);
+        metal([side * 0.19, 0.91, 0.42], [side * 0.14, 0.59, 0.16], 0.045);
+        metal([side * 0.19, 0.91, 0.42], [side * 0.13, 0.84, 0.86], 0.035);
+        if (!r.lost?.swingarm && !r.lost?.[side < 0 ? 'swingL' : 'swingR']) {
+          const rx = 0.1 * (r.crush?.swingarmX || 0),
+            rd = r.crush?.swingarm || 0;
+          const joint = [side * 0.12 + rx * 0.5, 0.54 + 0.12 * rd, 0.48];
+          metal([side * 0.12 + rx, 0.43 + (r.rearTravel || 0), 0.77 - 0.16 * rd], joint, 0.065);
+          metal(joint, [side * 0.12, 0.65, 0.18], 0.065);
+        }
       }
+      metal([0.17, 0.49, 0.15], [0.31, 0.41, 0.36], 0.032);
+      if (!r.lost?.exhaust) metal([0.31, 0.39, 0.18], [0.31, 0.39, 0.74], 0.07);
+      // Broad body proxies would fill the gaps between the actual frame tubes.
+      const originalSamples = b.samples;
+      b.samples = originalSamples.filter((v, i) => i >= sampleCount || v.wheel);
+      resolveCable(b, r, dt);
+      b.samples = originalSamples;
+      b.samples.length = sampleCount;
     }
-    for (const side of [-1, 1]) {
-      metal([side * 0.13, 1.04, -0.43], [side * 0.15, 0.62, -0.14], 0.052);
-      metal([side * 0.19, 0.91, 0.42], [side * 0.14, 0.59, 0.16], 0.045);
-      metal([side * 0.19, 0.91, 0.42], [side * 0.13, 0.84, 0.86], 0.035);
-      if (!r.lost?.swingarm && !r.lost?.[side < 0 ? 'swingL' : 'swingR']) {
-        const rx = 0.1 * (r.crush?.swingarmX || 0),
-          rd = r.crush?.swingarm || 0;
-        const joint = [side * 0.12 + rx * 0.5, 0.54 + 0.12 * rd, 0.48];
-        metal([side * 0.12 + rx, 0.43 + (r.rearTravel || 0), 0.77 - 0.16 * rd], joint, 0.065);
-        metal(joint, [side * 0.12, 0.65, 0.18], 0.065);
-      }
-    }
-    metal([0.17, 0.49, 0.15], [0.31, 0.41, 0.36], 0.032);
-    if (!r.lost?.exhaust) metal([0.31, 0.39, 0.18], [0.31, 0.39, 0.74], 0.07);
-    // Broad body proxies would fill the gaps between the actual frame tubes.
-    const originalSamples = b.samples;
-    b.samples = originalSamples.filter((v, i) => i >= sampleCount || v.wheel);
-    resolveCable(b, r, dt);
-    b.samples = originalSamples;
-    b.samples.length = sampleCount;
     for (let q of list) {
       if (Math.abs(q.z - b.z) > q.bound + b.bound || Math.abs(q.x - b.x) > q.bound + b.bound) continue;
       // Do not spawn the replacement bike inside its own wreck.
@@ -982,11 +1020,15 @@ function fragmentStepImpl(dt) {
       // Judge player ejection by abrupt translation or direct rider contact.
       const loss = Math.hypot(dx, b.vy - before.vy, dz);
       const unseat =
-        r === race.p
+        r === race.p || r.local || r.flow
           ? loss > 17 || (b.riderShock || 0) > 14
           : r.impactLoad > 12 || (shock > 9.8 && !r.grounded);
       if (r.body && unseat)
-        spill(r, Math.sign(dx * c + dz * s) || 1, r === race.p ? Math.max(loss, b.riderShock || 0) : shock);
+        spill(
+          r,
+          Math.sign(dx * c + dz * s) || 1,
+          r === race.p || r.local || r.flow ? Math.max(loss, b.riderShock || 0) : shock
+        );
     }
     if (r === race.p && b.lightHit && !race.wreck) {
       const dv = Math.hypot(dx, dz, b.vy - before.vy);

@@ -2,12 +2,13 @@ import { clamp, lerp } from '../math.js';
 import { track } from '../state.js';
 import { elevation, incline, beachStart, passCover, passX, passY, seaLevel, shoreWidth } from './profiles.js';
 
+export const countryCenter = (d) => 12 * Math.sin(d / 135) + 7 * Math.sin(d / 63) + 3 * Math.sin(d / 31);
 const center = (d) =>
   track.path3 || track.course?.city
     ? 0
     : track.course?.emerald
       ? passX(d)
-      : track.curveScale * (12 * Math.sin(d / 135) + 7 * Math.sin(d / 63) + 3 * Math.sin(d / 31));
+      : track.curveScale * countryCenter(d);
 const slope = (d) => (track.course?.city ? 0 : center(d + 0.5) - center(d - 0.5)),
   yaw = (d) => -Math.atan(slope(d)),
   bend = (d) => center(d + 1) - 2 * center(d) + center(d - 1);
@@ -32,9 +33,10 @@ const jumpCrests = [
 ];
 function jumpHeight(d) {
   let h = 0;
-  for (const [at, height, width] of jumpCrests) {
-    let u = (d - at) / width;
-    if (Math.abs(u) < 4) h += height * Math.exp(-u * u * 0.5);
+  for (let i = 0; i < jumpCrests.length; i++) {
+    const crest = jumpCrests[i];
+    const u = (d - crest[0]) / crest[2];
+    if (Math.abs(u) < 4) h += crest[1] * Math.exp(-u * u * 0.5);
   }
   return h;
 }
@@ -44,7 +46,7 @@ const hill = (d) =>
     : track.course?.emerald
       ? passY(d)
       : jumpHeight(d) + track.hillScale * baseHill(d);
-function baseHill(d) {
+export function baseHill(d) {
   return (
     hump(d) +
     14 * (Math.sin(d / 115 - 0.52) - Math.sin(-0.52)) +

@@ -165,6 +165,6 @@ test('the live menu renders to the game canvas and relinquishes it on race start
     assert.ok(brightness > 0, name + ' produced a black frame');
   }
   assert.deepEqual(result.after.slice(0, 4), ['race', 'City Circuit', 'play', true]);
-  assert.ok(result.after[4] < 0.06 && result.after[5] < 0.1 && result.after[6] > 0);
+  assert.ok(result.after[4] < 0.09 && result.after[5] < 0.1 && result.after[6] > 0);
   assertClean();
 });

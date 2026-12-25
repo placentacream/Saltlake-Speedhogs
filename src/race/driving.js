@@ -1,3 +1,5 @@
+import { island } from '../island/runtime.js';
+import { recovery, placeBike, penalizeReset } from '../island/trips.js';
 import { parkSpawn, placeParkBike } from '../park/respawn.js';
 import { loose } from '../physics/bodywork.js';
 import { City } from '../world/city.js';
@@ -91,6 +93,11 @@ function enterCar(t) {
   cancelStrike();
   race.activeFighter = null;
   race.driven = t;
+  if (t.driverId != null) {
+    // The player now owns this particular chassis, even after parking it.
+    island.life.drivers[t.driverId].parked = true;
+    t.roadHeading = null;
+  }
   race.parkedBike = race.p;
   // Oncoming vehicles use a reversed mesh. Make forward match the bonnet.
   if (t.targetV < 0) t.az += PI;
@@ -284,7 +291,8 @@ function clearLane(distance) {
 function recoverSupercar(distance, penalty = 3) {
   if (race.finishRun) return;
   const park = race.park && parkSpawn(race, contactHeight, loose.debris);
-  const { x, d } = park || clearLane(distance);
+  const site = track.course?.island && recovery(island.map, race.p, island.trial);
+  const { x, d } = site || park || clearLane(distance);
   if (race.driven) {
     race.driven.disabled = true;
     if (!race.driven.exploded && !race.driven.tumble) race.driven.parked = true;
@@ -296,7 +304,7 @@ function recoverSupercar(distance, penalty = 3) {
     race.p.debris = null;
     race.wreck = null;
   }
-  if (!race.foot || park) {
+  if (!race.foot || park || site) {
     race.p.x = -3.9;
     race.p.d = d;
     race.p.alt = hill(d);
@@ -305,11 +313,14 @@ function recoverSupercar(distance, penalty = 3) {
     race.p.grounded = true;
     race.p.wipeout = race.p.susp = race.p.suspV = 0;
     if (park) placeParkBike(race.p, park, -3.9);
+    if (site) placeBike(race.p, site, -3.9, 0, island.map);
     resetHeading();
+    if (site) race.p.heading = race.p.camera = site.heading;
   }
   leaveSaddle(race.p.worldX, race.p.d, race.p.alt, 1);
   race.foot.blend = 1;
   const t = parkedCar(x, d, 4, 'ffc21c');
+  if (site) Object.assign(t, { alt: site.alt, pitch: site.pitch, az: site.heading });
   if (park) Object.assign(t, { alt: 0, pitch: 0, az: park.heading });
   enterCar(t);
   graphics.camX = t.X;
@@ -317,7 +328,8 @@ function recoverSupercar(distance, penalty = 3) {
   graphics.lookY = hill(d + 6) + 1;
   race.crash = 0;
   race.hitCooldown = 1.7;
-  race.elapsed += penalty;
+  if (site) penalty = penalizeReset(island.trial, penalty);
+  else race.elapsed += penalty;
   noticeText(penalty ? 'SUPERCAR RESET +3s' : 'BACK IN THE SUPERCAR');
 }
 
@@ -329,6 +341,7 @@ function resetCar() {
     t.disabled = t.exploded || t.damage >= 0.9;
     t.collisionPose = null;
   }
+  const site = track.course?.island && recovery(island.map, race.p, island.trial);
   t.d = clamp(t.d, 0, track.length - 5);
   t.X = center(t.d);
   t.x = t.v = t.VX = t.vx = t.spin = t.roll = t.rollV = t.dive = t.diveV = t.wheelAngle = t.delay = 0;
@@ -339,11 +352,17 @@ function resetCar() {
   race.boosting = false;
   t.alt = hill(t.d);
   t.pitch = roadPitch(t.d);
+  if (site) {
+    Object.assign(t, site, { X: site.x, az: site.heading, lane: site.x });
+    race.p.camera = site.heading;
+    race.p.chase = null;
+  }
   t.vy = 0;
   syncDriver();
   clearInputs();
-  race.elapsed += 3;
-  noticeText('RESET +3s');
+  const penalty = site ? penalizeReset(island.trial) : 3;
+  if (!site) race.elapsed += penalty;
+  noticeText(penalty ? 'RESET +3s' : 'BACK ON ROAD');
 }
 // Give the rider a chance to approach a door. A car with too little
 // stopping distance can still hit the rider. Keep the original lane and goal.
@@ -371,7 +390,9 @@ function driveCarStep(t, dt, c, s, side, along) {
     control = t.delay <= 0 && !t.disabled,
     sport = t.style === 4;
   const turn =
-    Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+    controller.touchSteer ??
+    (controller.padSteer ||
+      Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft')));
   const nitrous = sport && race.boosting && !race.finishRun;
   const gas = nitrous || keys.has('shift') || keys.has('w') || keys.has('arrowup');
   const demand =

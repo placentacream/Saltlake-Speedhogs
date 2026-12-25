@@ -38,11 +38,19 @@ function togglePhysicsAB() {
     race.p.rearFlex = undefined;
   }
   for (const r of [race.p, ...(race.rivals || [])]) if (r) r.relaxF = r.relaxR = r.forkRate = 0;
-  // Carve is the default. The v0.3.243 handling (1) is only used by the tests.
-  race.physicsVariant = race.physicsVariant === 2 ? 0 : 2;
+  const modes = ['A · Original', 'B · Classic', 'C · Carve', 'F · Flow'];
+  race.physicsVariant = [2, 3, 1, 0][race.physicsVariant];
   race.legacyPhysics = race.physicsVariant === 0;
-  physicsAB.textContent = race.legacyPhysics ? 'Physics A · Original' : 'Physics C · Carve';
-  physicsRide.textContent = race.legacyPhysics ? 'PHYSICS A' : 'PHYSICS C';
+  const mode = modes[race.physicsVariant];
+  physicsAB.textContent = 'Physics ' + mode;
+  physicsRide.textContent = 'PHYSICS ' + mode[0];
+  for (const p of [race.p, ...(race.rivals || [])])
+    if (p) {
+      p.flow = null;
+      p.wallContact = null;
+      p.wallAir = false;
+      p.prevFAxle = p.prevRAxle = null;
+    }
   physicsRide.setAttribute('aria-label', physicsRide.textContent + ' — switch physics');
 }
 physicsAB.addEventListener('click', togglePhysicsAB);

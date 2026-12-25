@@ -1,4 +1,6 @@
-import { remountDistance } from '../race/throwables.js';
+import { roadRemount } from '../race/remount.js';
+import { island } from '../island/runtime.js';
+import { recovery, placeBike } from '../island/trips.js';
 import { parkSpawn, placeParkBike } from '../park/respawn.js';
 import { diag, physicsBreakdown } from './metrics.js';
 import { City } from '../world/city.js';
@@ -220,6 +222,21 @@ function resolveContact(q, arm, N, mu, restitution, n, tyre) {
 
 function wreckContacts(body, q) {
   if (Math.abs(q.x - body.x) > 4 || Math.abs(q.z - body.z) > 4 || Math.abs(q.y - body.y) > 4) return;
+  // Exclude whole parts before transforming each component and its axes.
+  // Use current node positions as earlier contacts may already have moved them.
+  if (q.hitRadius && q.count === q.parts.length) {
+    let overlap = false;
+    for (const n of body.doll.points) {
+      const dx = n.pos[0] - q.x,
+        dy = n.pos[1] - q.y,
+        dz = n.pos[2] - q.z;
+      if (dx * dx + dy * dy + dz * dz <= (q.hitRadius + n.radius) ** 2) {
+        overlap = true;
+        break;
+      }
+    }
+    if (!overlap) return;
+  }
   const t = performance.now();
   try {
     return wreckContactsProfiled(body, q);
@@ -252,7 +269,12 @@ function wreckContactsProfiled(body, q) {
   }
   const shapes = cache.shapes;
   for (let n of body.doll.points) {
-    let rel = [n.pos[0] - q.x, n.pos[1] - q.y, n.pos[2] - q.z],
+    const x = n.pos[0] - q.x,
+      y = n.pos[1] - q.y,
+      z = n.pos[2] - q.z;
+    if (q.hitRadius && q.count === q.parts.length && x * x + y * y + z * z > (q.hitRadius + n.radius) ** 2)
+      continue;
+    let rel = [x, y, z],
       depth = 0,
       N;
     for (let a of shapes) {
@@ -326,6 +348,7 @@ function updateTrailingLimit() {
     track.course?.city && forward > 14 ? Math.max(55, 145 - 2.5 * forward) : cleanupDistance;
 }
 function passedPart(q) {
+  if (track.course?.island) return !inDebrisRange(q) && loose.debris.length > 400;
   const behind = q.z + race.p.d;
   if (behind <= race.trailingLimit) return false;
   if (behind > cleanupDistance) return true;
@@ -336,10 +359,17 @@ function passedPart(q) {
 }
 // Draw and simulate the same area, including when the player leaves the bike.
 function inDebrisRange(q) {
+  if (track.course?.island) {
+    for (const p of race.rivals)
+      if (p.local && Math.abs(q.z + p.d) < cleanupDistance && Math.abs(q.x - p.x) < cleanupDistance)
+        return true;
+    if (Math.abs(q.x - race.p.x) > cleanupDistance) return false;
+  }
   return Math.abs(q.z + playerDistance()) <= cleanupDistance;
 }
 function passedWreck(r) {
   return (
+    !r.local &&
     r.dead &&
     r.debris?.every(
       (q) =>
@@ -416,8 +446,9 @@ function debrisStepProfiled(r, dt) {
     race.p.health = 100;
     if (body?.pool) body.pool.released = race.elapsed;
     race.p.debris = null;
+    const site = track.course?.island && recovery(island.map, race.p, island.trial);
     const spawn = race.park && parkSpawn(race, contactHeight, loose.debris);
-    if (!spawn) race.p.d = remountDistance(race.p.d, clamp(race.p.x, -4.6, 4.6));
+    if (!spawn && !site) Object.assign(race.p, roadRemount(race.p.d, clamp(race.p.x, -4.6, 4.6)));
     race.wreck = null;
     Object.assign(race.p, {
       frontTravel: 0,
@@ -451,8 +482,10 @@ function debrisStepProfiled(r, dt) {
       wipeout: 0,
     });
     if (spawn) placeParkBike(race.p, spawn);
+    if (site) placeBike(race.p, site, 0, 0, island.map);
     resetHeading();
     if (spawn) race.p.heading = race.p.camera = spawn.heading;
+    if (site) race.p.heading = race.p.camera = site.heading;
     race.hitCooldown = 1.7;
     noticeText('BACK ON');
   }

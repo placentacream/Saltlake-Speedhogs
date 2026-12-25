@@ -163,7 +163,7 @@ for (const [i, btn] of picks.entries()) {
   btn.onclick = () => {
     highlight(i);
     if (btn.dataset.go) switchPanel(btn.dataset.go);
-    else launch(btn.id === 'freeMenu' ? 'free' : 'editor');
+    else launch(btn.id === 'freeMenu' ? 'free' : btn.id === 'islandMenu' ? 'island' : 'editor');
   };
 }
 for (const btn of document.querySelectorAll('[data-route]')) btn.onclick = () => launch(btn.dataset.route);
@@ -207,6 +207,7 @@ const wasd = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
 
 function activeMenu() {
   if ($('riderLab').open || document.getElementById('bikeLab')?.open) return null;
+  if ($('islandAtlas').open) return $('islandAtlas');
   if (!arcade.hidden) return panel ? $(panel) : home;
   if (!$('overlay').classList.contains('hidden')) return $('overlay');
   if (!$('awards').hidden) return $('awards');
@@ -217,6 +218,10 @@ function activeMenu() {
 export function navigateMenu(key, menu = activeMenu()) {
   if (workshopKey(key) || !menu || busy) return;
   const move = directions[key];
+  if (menu === $('islandAtlas') && key === 'Escape') {
+    $('atlasClose').click();
+    return;
+  }
   if (!arcade.hidden && title.skipIntro() && !move) {
     cue('select');
     return;
@@ -263,7 +268,8 @@ window.addEventListener(
     const menu = activeMenu();
     if (!menu) return;
     const lower = e.key.toLowerCase();
-    const key = wasd[lower] || (lower === 'e' ? 'e' : e.key);
+    const closeMap = menu === $('islandAtlas') && (lower === 'p' || lower === 'i' || e.key === 'Tab');
+    const key = closeMap ? 'Escape' : wasd[lower] || (lower === 'e' ? 'e' : e.key);
     if (!directions[key] && !['Enter', ' ', 'Escape', 'e'].includes(key)) {
       if (!arcade.hidden) e.stopImmediatePropagation();
       return;
@@ -277,7 +283,8 @@ window.addEventListener(
 
 export function startTitle() {
   sync();
-  if (new URLSearchParams(location.search).get('mode') === 'free') launch('free');
+  const mode = new URLSearchParams(location.search).get('mode');
+  if (['free', 'island', 'pad', 'tour', 'marina'].includes(mode)) launch(mode);
   else {
     titleMusic();
     title.start();

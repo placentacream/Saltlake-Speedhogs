@@ -1,3 +1,5 @@
+import { island } from '../island/runtime.js';
+import { updateIslandHud } from '../island/atlas.js';
 import { updateParkHud } from '../park/mode.js';
 import { $ } from '../render/context.js';
 import { clamp } from '../math.js';
@@ -17,6 +19,7 @@ function noticeText(t) {
 }
 
 function updateHud() {
+  if (track.course?.island) updateIslandHud();
   if (race.park) updateParkHud();
   const debug = $('physicsDebug');
   const testActive = !!track.course?.physicsTest && race.mode === 'race';
@@ -55,7 +58,8 @@ function updateHud() {
   }
   const vertical = race.p.wallContact || race.p.wallAir ? race.p.vy : 0;
   $('speed').innerHTML =
-    Math.round(Math.hypot(race.p.speed, race.p.side, vertical) * 3.6) + '<span>KM/H</span>';
+    Math.round((island.boat?.speed ?? Math.hypot(race.p.speed, race.p.side, vertical)) * 3.6) +
+    '<span>KM/H</span>';
   $('rank').textContent = track.course?.openGround ? '∞' : rank();
   $('distance').textContent = track.course?.openGround
     ? Math.round(Math.hypot(race.p.x, race.p.d)) + ' m from start'

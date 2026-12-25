@@ -1,4 +1,7 @@
-import { remountDistance } from './throwables.js';
+import { launchBoat } from '../island/boating.js';
+import { island } from '../island/runtime.js';
+import { recovery, placeBike, penalizeReset } from '../island/trips.js';
+import { roadRemount } from './remount.js';
 import { clamp } from '../math.js';
 import { graphics, race, track } from '../state.js';
 import { hill, roadPitch } from '../world/terrain.js';
@@ -17,6 +20,12 @@ function returnToRoad() {
     return;
   }
   if (race.mode !== 'race' || race.finishRun) return;
+  if (island.boat) {
+    island.position = island.boat = launchBoat();
+    clearInputs();
+    return;
+  }
+  const site = track.course?.island && recovery(island.map, race.p, island.trial);
   if (
     results.startCar &&
     (!race.driven ||
@@ -60,8 +69,7 @@ function returnToRoad() {
     rearTravelV: 0,
     attackTimer: 0,
   });
-  race.p.x = 0;
-  race.p.d = remountDistance(clamp(race.p.d, 0, track.length - 5), 0);
+  if (!site) Object.assign(race.p, roadRemount(clamp(race.p.d, 0, track.length - 5), 0));
   race.p.speed =
     race.p.frontOmega =
     race.p.rearOmega =
@@ -74,14 +82,22 @@ function returnToRoad() {
     race.p.transferV =
       0;
   race.p.alt = hill(race.p.d);
+  if (site) placeBike(race.p, site, 0, 0, island.map);
   race.p.grounded = true;
-  race.elapsed += 3;
+  if (site) penalizeReset(island.trial);
+  else race.elapsed += 3;
   resetHeading();
   race.p.pitch = roadPitch(race.p.d);
   graphics.camY = hill(race.p.d - 8) + 3;
   graphics.lookY = hill(race.p.d + 13) + 1;
+  if (site) {
+    race.p.heading = race.p.camera = site.heading;
+    race.p.pitch = site.pitch;
+    graphics.camY = site.alt + 3.5;
+    graphics.lookY = site.alt + 1.1;
+  }
   race.hitCooldown = 1.7;
-  noticeText('RESET +3s');
+  noticeText(site && island.trial?.start == null ? 'BACK ON ROAD' : 'RESET +3s');
 }
 
 export { returnToRoad };

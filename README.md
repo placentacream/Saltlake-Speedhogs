@@ -6,19 +6,33 @@ The opening follows four bikes across the salt flats. After the title settles, s
 
 Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
 
-Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button switch between **Carve**, the usual handling, and **Original**. **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
+Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The bike starts in **F · Flow**. The pause menu and the **PHYSICS** button cycle through **A · Original**, **C · Carve**, **B · Classic** and **F · Flow**. The separate **H** setting changes the handling assists. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
+
+## Island ride
+
+Choose **Island ride** or open `?mode=island`. Hold **Gas** or **Shift** to cross Saltwater Bridge. Slide a thumb between the steering arrows for small corrections. On a keyboard use **A / D** to turn, **S** to brake and **R** to recover on the nearest road.
+
+Tap **Map** or press **Tab**. Pick a marker or a name, then choose **Set route**, **Fast travel** or the event button. Ride through the gates in order to set a time. The four original races have start locations on the island. After a race, choose **Back to island** to ride away from the finish. Choose **Local riders** on the map for two to four riders on one screen.
+
+**Roaming racers** show up in pink. Select a crew on the map and choose **Ride along** to start just ahead of them or **Trace loop** to find their route from where you are. Cars and commuter bikes share the roads. Stop and press **F** or tap **Get off** to walk up to a parked car, then press **F** or tap **Get in**.
+
+**Palm Cove Marina** is available from the map and at `?mode=marina`. In solo play, choose **Take a boat** to drive around the lagoon. Steer and accelerate as you would on the bike. Hold the brake to reverse. Choose **Return to dock** to continue by road.
+
+**Island Grand Tour** at **Midtown** links all four race roads in one 16.6 km lap. Open `?mode=tour` to start there. Watch for amber braking cues and use **Reset** to return to the last gate with a three-second penalty.
+
+See the [island guide and measured handling comparison](docs/ISLAND_AND_FLOW.md) for routes, shared controls, physics and test data.
 
 ## Soundtrack
 
 **Saltlake Speedhogs** plays over the intro and main menu. If the browser blocks autoplay, the first tap, click or keypress starts the song. **Replay intro** restarts it.
 
-Races and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing or switching tabs preserves the current position.
+Races, Island ride and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing or switching tabs preserves the current position.
 
 ## Free Mode
 
 **Skyline Airpark** opens with a 64 m high ramp. Hold **Shift** or **Gas** straight ahead to clear the three rings. Explore the bowls, quarter pipes and smaller jumps, or press **R** to restart the run. You can also launch the park with `?mode=free`.
 
-The bike, car, rider and controls are the same as in a race. On the bike, **Shift** accelerates, **A / D** steer, **S** brakes and **N** gives you nitro. In the air, use **W / S** for pitch and **A / D** to spin. Countersteer to slow a rotation. **Space** shifts your weight back at speed or lets you vault a car. There is no stationary hop. Landings use the same suspension, damage and crash rules as the road.
+The bike, car, rider and controls are the same as in a race. On the bike, **Shift** accelerates, **A / D** steer, **S** brakes and **N** gives you nitro. In the air, use **W / S** for pitch and **A / D** to spin. Flow also supports **Z / X** for roll. Countersteer to slow a rotation. **Space** shifts your weight back at speed or lets you vault a car. There is no stationary hop. Landings use the same suspension, damage and crash rules as the road.
 
 The outer walls curve up to vertical lips. Ride straight at a wall for vertical air, or approach at an angle to travel along the lip. If you clear the lip by 10 m horizontally, you get a push back towards the centre of the park.
 
@@ -135,6 +149,7 @@ Every version that goes live is saved as a release, and the live game can be put
 - `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
 - `src/ui/` contains the rider workshop, HUD and performance recorder. The two original Rider Studio pages, `studio.html` and `studio23.html`, are included unchanged. The optional Studio 23 request service requires its own backend. The static build does not provide that service.
 - The original standalone `city.js` is kept for compatibility. The game bundles the current city from `src/world/city.js`.
+- `npm run handling` compares Flow and Carve in the game, saves the sampled traces and plots, and profiles an eight-bike pile-up. The outputs are in `.artifacts/physics/`.
 - `npm test` checks the title and live camera sequence, keyboard, touch, controller input, rider workshop, editor, finish podium, music and standalone build. It compares motion with recordings from two finished builds, v0.3.243 (`d6aec84`) and v0.3.290 (`5af7251`). The second covers Carve, grenades, dynamite and craters. Separate tests check ejection, damage and recovery after a parked car impact. One replays identical inputs on the same terrain in Free Mode and Drift Pad and compares the results. Copper Pass checks cover both GPU and CPU rider rendering.
 
 ## Custom builds

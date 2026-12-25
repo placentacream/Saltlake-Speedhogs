@@ -82,7 +82,114 @@ test('the garage saves a rider and keeps the chosen vehicle when leaving the liv
   assertClean();
 });
 
-test('test spawns, debug instruments, weapon keys, both physics options, gamepad and drift pad remain accessible', async (t) => {
+test('the handling comparison link starts a clean Drift Pad session in Flow', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    width: 568,
+    height: 320,
+    phone: true,
+    search: '?mode=pad',
+  });
+  await page.waitForFunction(() => window.playtest?.race.mode === 'race', null, { polling: 100 });
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const { track, race } = playtest;
+      return [track.course.name, race.physicsVariant, race.rivals.length, race.p.speed];
+    }),
+    ['Drift Pad', 3, 0, 0]
+  );
+  assertClean();
+});
+
+test('Flow resets beside a pile-up or behind a blocked road, with a clear run out', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    width: 640,
+    height: 360,
+    reducedMotion: 'reduce',
+  });
+  const runs = await page.evaluate(async () => {
+    const result = [];
+    const key = (name, down) =>
+      dispatchEvent(
+        new KeyboardEvent(down ? 'keydown' : 'keyup', { key: name, bubbles: true, cancelable: true })
+      );
+    for (const [id, at] of [
+      ['city', 285],
+      ['emerald', 2000],
+      ['emerald', 2161],
+    ]) {
+      await menuTest.launch(id);
+      const { race, update, center } = playtest;
+      const parked = race.traffic.find((t) => t.parked);
+      race.rivals = [];
+      function reset(lanes) {
+        race.p.d = at;
+        race.traffic = lanes.map((x) => ({ ...parked, d: at, x, X: center(at) + x, lane: x }));
+        key('r', true);
+        key('r', false);
+        return { x: race.p.x, d: race.p.d };
+      }
+      const full = reset([-3.6, 0, 3.6]);
+      const single = reset([0]);
+      key('Shift', true);
+      for (let i = 0; i < 165; i++) update(1 / 120);
+      key('Shift', false);
+      result.push({ at, full, single, d: race.p.d, wreck: !!race.wreck });
+    }
+    return result;
+  });
+  for (const row of runs) {
+    const { at, full, single, d, wreck } = row;
+    assert.ok(full.d < at - 8, JSON.stringify(row));
+    if (at === 2161) {
+      // The silverback starts at 2180 and can close a 19 m gap before the bike gets moving.
+      assert.ok(2180 - single.d >= 44, JSON.stringify(row));
+    } else {
+      assert.ok(single.d === at && Math.abs(single.x) > 3, JSON.stringify(row));
+    }
+    assert.ok(!wreck && d > single.d + 5, JSON.stringify(row));
+  }
+  assertClean();
+});
+
+test('a City reset costs time without skipping the helicopter warning', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    width: 640,
+    height: 360,
+    reducedMotion: 'reduce',
+  });
+  const result = await page.evaluate(async () => {
+    await menuTest.launch('city');
+    const { race, update, targetHelicopter } = playtest;
+    race.p.d = 3260; // The last pursuit always starts at 3200.
+    race.rivals = [];
+    race.traffic = [];
+    function reset() {
+      for (const type of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(type, { key: 'r' }));
+    }
+    reset();
+    update(1 / 120);
+    let helicopter;
+    targetHelicopter((pos, radius, kind, h) => {
+      helicopter = h;
+    });
+    const before = race.elapsed;
+    reset();
+    const penalty = race.elapsed - before;
+    for (let i = 0; i < 120; i++) update(1 / 120);
+    const first = { healthy: race.p.health === 100, aim: !!helicopter.aim, flash: !!helicopter.flash };
+    for (let i = 0; i < 230; i++) update(1 / 120);
+    return { penalty, first, acquired: !!helicopter.aim };
+  });
+  assert.ok(Math.abs(result.penalty - 3) < 1e-6);
+  assert.deepEqual(result.first, { healthy: true, aim: false, flash: false });
+  assert.equal(result.acquired, true);
+  assertClean();
+});
+
+test('test spawns, debug instruments, weapon keys, four physics options, gamepad and drift pad remain accessible', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     width: 720,
@@ -131,7 +238,16 @@ test('test spawns, debug instruments, weapon keys, both physics options, gamepad
     ];
   });
   assert.ok(pad[0] > 3);
-  assert.deepEqual(pad.slice(1), ['Drift Pad', true, 0]);
+  assert.deepEqual(pad.slice(1), ['Drift Pad', false, 0]);
+  assert.equal(await page.locator('#physicsAB').textContent(), 'Physics B · Classic');
+  for (const [label, legacy] of [
+    ['F · Flow', false],
+    ['A · Original', true],
+  ]) {
+    await page.evaluate(() => document.getElementById('physicsRide').click());
+    assert.equal(await page.locator('#physicsAB').textContent(), 'Physics ' + label);
+    assert.equal(await page.evaluate(() => playtest.race.legacyPhysics), legacy);
+  }
   assertClean();
 });
 

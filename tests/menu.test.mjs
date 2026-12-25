@@ -17,8 +17,8 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   await press('Enter');
   assert.equal(await phase(page), 'home');
   assert.equal(await page.locator('#courses').isVisible(), false);
-  await press('ArrowDown');
-  await press('ArrowDown');
+  for (let i = 0; i < 3; i++) await press('ArrowDown');
+  assert.equal(await page.locator('#islandMenu').evaluate((el) => el.classList.contains('active')), true);
   await press('ArrowDown');
   await press('ArrowDown');
   await press('Enter');

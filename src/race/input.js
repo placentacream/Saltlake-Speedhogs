@@ -1,3 +1,5 @@
+import { island } from '../island/runtime.js';
+import { localKey, clearLocal } from '../island/local.js';
 import { tossGrenade } from './throwables.js';
 import { $, canvas } from '../render/context.js';
 import { controller, graphics, race, track } from '../state.js';
@@ -16,6 +18,8 @@ import { editorKeys, openEditor } from '../editor/studio.js';
 
 const availableShadow = graphics.shadow;
 const accepted = [
+  'z',
+  'x',
   'l',
   'b',
   'f',
@@ -40,6 +44,11 @@ const accepted = [
   'p',
 ];
 function keyDown(k) {
+  if (
+    island.boat &&
+    !['a', 'd', 'shift', 's', 'arrowleft', 'arrowright', 'arrowdown', 'p', 'escape', 'r'].includes(k)
+  )
+    return;
   if (race.mode === 'finished') return;
   if (race.finishRun && ['shift', 'n', 'f', 'r', ' '].includes(k)) return;
   if (!keys.has(k)) {
@@ -150,6 +159,7 @@ window.addEventListener('keydown', (e) => {
   if ($('riderLab').open || document.getElementById('bikeLab')?.open) return;
   if (race.mode === 'finished') return;
   if (e.target?.id === 'vehicleChoice' || e.target?.id === 'characterChoice') return;
+  if (localKey(e, true)) return;
   let k = e.key.toLowerCase();
   if (race.mode === 'editor') {
     editorKeys(e, k);
@@ -159,6 +169,7 @@ window.addEventListener('keydown', (e) => {
     if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
     return;
   }
+  if (island.boat && /^[cq0-9]$/.test(k)) return;
   if (k === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     toggleWalkCamera();
     return;
@@ -210,7 +221,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'f' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return;
-  if (k === 'e' && !e.repeat && !race.park) {
+  if (k === 'e' && !e.repeat && !race.park && !track.course?.island) {
     openEditor();
     return;
   }
@@ -225,6 +236,7 @@ function releaseKey(k) {
   if (race.mode === 'race' && (k === 'j' || k === 'k')) endStrike(k === 'j' ? -1 : 1);
 }
 window.addEventListener('keyup', (e) => {
+  if (localKey(e, false)) return;
   const k = e.key.toLowerCase();
   keyboardHeld.delete(k);
   if (!padHeld.has(k)) releaseKey(k);
@@ -245,24 +257,65 @@ for (const area of [touchPad, document.querySelector('.actions')]) {
   for (const type of ['contextmenu', 'selectstart']) area.addEventListener(type, (e) => e.preventDefault());
 }
 const heldPointers = new Map();
+// The two steering buttons form a single rocker. A thumb at either centre
+// gives full lock. Slide toward the gap to feather the steering or cross it
+// to countersteer, without lifting the other thumb off the throttle.
+const steeringPointers = new Map();
+const arrows = ['a', 'd'].map((key) => touchPad.querySelector('[data-k="' + key + '"]'));
+let rocker;
+window.addEventListener('resize', () => {
+  rocker = null;
+});
+function showSteering() {
+  const value = steeringPointers.size > 1 ? 0 : (steeringPointers.values().next().value ?? null);
+  controller.touchSteer = value;
+  // The captured pointer still belongs to the starting button when the
+  // thumb crosses the centre. Show the command, including partial lock.
+  for (let i = 0; i < 2; i++) {
+    const amount = Math.max(0, i ? value : -value);
+    arrows[i].classList.toggle('held', amount > 0);
+    arrows[i].style.setProperty('--lock', Math.round(amount * 100) + '%');
+  }
+}
+function steerPointer(e) {
+  if (!rocker) {
+    const [left, right] = arrows.map((button) => button.getBoundingClientRect());
+    rocker = {
+      middle: (left.right + right.left) / 2,
+      range: Math.max(1, (right.left - left.left) / 2),
+    };
+  }
+  const u = Math.max(-1, Math.min(1, (e.clientX - rocker.middle) / rocker.range));
+  steeringPointers.set(e.pointerId, Math.sign(u) * Math.max(0, (Math.abs(u) - 0.08) / 0.92));
+  showSteering();
+}
 for (const button of touchPad.querySelectorAll('[data-k]')) {
   const key = button.dataset.k;
   button.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     button.setPointerCapture(e.pointerId);
     heldPointers.set(e.pointerId, button);
-    button.classList.add('held');
+    if (button.classList.contains('steer') && (!race.foot || race.driven)) {
+      rocker = null;
+      steerPointer(e);
+    } else button.classList.add('held');
     keyDown(key);
   });
+  button.addEventListener('pointermove', (e) => {
+    if (steeringPointers.has(e.pointerId)) steerPointer(e);
+  });
   function release(e) {
+    const steering = steeringPointers.delete(e.pointerId);
+    if (steering) showSteering();
     if (!heldPointers.delete(e.pointerId) || [...heldPointers.values()].includes(button)) return;
-    button.classList.remove('held');
+    if (!steering) button.classList.remove('held');
     releaseKey(key);
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     button.addEventListener(type, release);
 }
 function clearInputs() {
+  clearLocal();
   keyboardHeld.clear();
   padHeld.clear();
   controller.triggerArmed = false;
@@ -278,6 +331,8 @@ function clearInputs() {
   if (race.p) race.p.chargeSide = 0;
   for (const button of heldPointers.values()) button.classList.remove('held');
   heldPointers.clear();
+  steeringPointers.clear();
+  showSteering();
 }
 
 export { clearInputs, heldPointers, keyDown, releaseKey, syncPistol, touchPad };

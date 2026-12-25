@@ -11,7 +11,8 @@ diagPanel.style.cssText =
 diagPanel.innerHTML =
   '<b>PERFORMANCE RECORDER · F8</b><p id="diagReadout"></p><button id="diagRecord">Start new recording</button> <button id="diagSave">Export JSON</button> <button id="diagClose">Hide</button>';
 document.body.append(diagPanel);
-function diagStart() {
+function diagStart(limit = 18000) {
+  diag.limit = limit;
   diag.rows = [];
   diag.write = 0;
   diag.errors = [];
@@ -20,7 +21,8 @@ function diagStart() {
   diag.active = true;
   document.getElementById('diagRecord').textContent = 'Stop recording';
 }
-diagStart();
+// Bound background telemetry to about a minute at 60 Hz on a long ride.
+diagStart(3600);
 function diagToggle() {
   diagPanel.style.display = diagPanel.style.display === 'none' ? 'block' : 'none';
 }
@@ -55,9 +57,10 @@ document.getElementById('diagSave').onclick = () => {
     screen: [screen.width, screen.height],
     pixelRatio: devicePixelRatio,
     notes:
-      'CPU timings in milliseconds; nested routine timings overlap. Pass CPU times are inclusive. Draw counts are exclusive, queued instances draw at batchFlush. GPU time covers rendering only when gpuStatus is ready. Frame interval precedes work on that row. Raw frame interval includes scheduling delays. Full session retained in memory. Pair counts are per physics step, summed per frame; wreckFrames counts loose frame bodies, not all motorcycles.',
+      'CPU timings in milliseconds; nested routine timings overlap. Pass CPU times are inclusive. Draw counts are exclusive, queued instances draw at batchFlush. GPU time covers rendering only when gpuStatus is ready. Frame interval precedes work on that row. Raw frame interval includes scheduling delays. Frames are chronological, most recent up to capacity. Pair counts are per physics step, summed per frame; wreckFrames counts loose frame bodies, not all motorcycles.',
     errors: diag.errors,
     events: diag.events,
+    capacity: diag.limit,
     frames: rows,
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(report)], { type: 'application/json' }));
@@ -94,7 +97,32 @@ function diagFrame(t, raw, steps, phys, renderMs, inputMs, hudMs, total, passes)
     : null;
   const row = {
     motion,
-    physicsMode: ['A', 'B', 'C'][race.physicsVariant],
+    physicsMode: ['A', 'B', 'C', 'F'][race.physicsVariant],
+    flow: race.p.flow && {
+      version: __VERSION__,
+      x: race.p.worldX,
+      d: race.p.d,
+      alt: race.p.alt,
+      speed: race.p.speed,
+      side: race.p.side,
+      heading: race.p.heading,
+      travel: Math.atan2(race.p.flow.dx, race.p.flow.dd),
+      yawRate: race.p.spinRate,
+      roll: race.p.lean,
+      pitch: race.p.pitch,
+      input: race.p.flow.command,
+      bar: race.p.bar,
+      pitchRate: race.p.pitchRate,
+      rollRate: race.p.leanV,
+      throttle: race.p.throttle,
+      brake: race.p.brakePressure,
+      elapsed: race.elapsed,
+      steer: race.p.steer,
+      balanceTorque: race.p.flow.balance,
+      grounded: race.p.grounded,
+      front: { ...race.p.flow.front },
+      rear: { ...race.p.flow.rear },
+    },
     passes,
     wreckParts,
     wreckSleeping,
@@ -127,7 +155,11 @@ function diagFrame(t, raw, steps, phys, renderMs, inputMs, hudMs, total, passes)
   row.stepTimes = diag.stepTimes.slice();
   row.wreckFrames = debris.filter((q) => q.name === 'frame').length;
   row.remountedParts = debris.filter((q) => q.crashSite).length;
-  diag.rows.push(row);
+  if (diag.rows.length < diag.limit) diag.rows.push(row);
+  else {
+    diag.rows[diag.write] = row;
+    diag.write = (diag.write + 1) % diag.limit;
+  }
   if (race.frame % 30 === 0 && diagPanel.style.display !== 'none')
     document.getElementById('diagReadout').textContent =
       `${diag.rows.length} frames | ${row.fps.toFixed(0)} FPS | physics ${phys.toFixed(1)} ms | render ${renderMs.toFixed(1)} ms | debris ${debris.length} (${sleeping} asleep)`;

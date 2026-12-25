@@ -323,7 +323,7 @@ function axle(r, key, arm, preload, x, d, dt) {
 }
 // Rotate the airborne rider and bike together about the chassis centre.
 function flipPivot(m, r) {
-  if (r !== race.p) return;
+  if (r !== race.p && !r.flow) return;
   const k = 0.94;
   m[12] -= k * m[4];
   m[13] += k * (1 - m[5]);
@@ -751,37 +751,41 @@ function dynamics(r, dt, oldD, oldSpeed, player = false) {
   wheelSuspension(r, dt);
 }
 
-function resetHeading() {
-  race.p.tyreSound = 0;
-  race.p.relaxF = race.p.relaxR = race.p.forkRate = 0;
-  race.p.lastRailContact = -Infinity;
-  race.p.settle = race.p.rebound = 0;
-  race.p.cornerLoad = 0;
-  race.p.balanceDab = 0;
-  race.p.crush = {};
-  race.p.breakaway = race.p.impactLoad = race.p.skidTime = 0;
-  race.p.nextPunch = 0;
-  race.p.nextCharge = 0;
-  race.p.chargeSide = 0;
-  race.p.comboStep = -1;
-  race.p.comboTime = -99;
-  race.p.vaulted = false;
-  race.p.mountWork = {};
-  race.p.lost = {};
-  race.p.body = null;
-  race.p.swing = null;
-  race.p.tireSlip = 0;
-  race.p.prevFAxle = race.p.prevRAxle = null;
-  race.p.throttle = race.p.brakePressure = 0;
-  race.p.lifting = false;
-  race.p.weightShift = 0;
-  race.p.prevFRubber = race.p.prevRRubber = race.p.bar = 0;
-  race.p.pitchHold = race.p.lastPitchKey = 0;
-  race.p.flipActive = false;
-  race.p.airPitch = 0;
-  race.p.airRoll = 0;
-  race.p.rotorKick = 0;
-  Object.assign(race.p, {
+function resetHeading(p = race.p) {
+  p.islandTilt = null;
+  p.wallContact = null;
+  p.rollTarget = 0;
+  p.flow = null;
+  p.tyreSound = 0;
+  p.relaxF = p.relaxR = p.forkRate = 0;
+  p.lastRailContact = -Infinity;
+  p.settle = p.rebound = 0;
+  p.cornerLoad = 0;
+  p.balanceDab = 0;
+  p.crush = {};
+  p.breakaway = p.impactLoad = p.skidTime = 0;
+  p.nextPunch = 0;
+  p.nextCharge = 0;
+  p.chargeSide = 0;
+  p.comboStep = -1;
+  p.comboTime = -99;
+  p.vaulted = false;
+  p.mountWork = {};
+  p.lost = {};
+  p.body = null;
+  p.swing = null;
+  p.tireSlip = 0;
+  p.prevFAxle = p.prevRAxle = null;
+  p.throttle = p.brakePressure = 0;
+  p.lifting = false;
+  p.weightShift = 0;
+  p.prevFRubber = p.prevRRubber = p.bar = 0;
+  p.pitchHold = p.lastPitchKey = 0;
+  p.flipActive = false;
+  p.airPitch = 0;
+  p.airRoll = 0;
+  p.rotorKick = 0;
+  Object.assign(p, {
     frontLoad: 1157,
     rearLoad: 1246,
     pitchRate: 0,
@@ -790,16 +794,16 @@ function resetHeading() {
     prevF: null,
     prevR: null,
   });
-  race.p.heading = race.p.camera = -yaw(race.p.d);
-  race.p.chase = null;
-  race.p.cameraSlowView = 1;
-  race.p.cornerSlip = 0;
-  race.p.print = null;
-  race.p.skid = race.p.slide = race.p.touchTime = race.p.side = race.p.spinRate = 0;
-  race.p.worldX = center(race.p.d) + race.p.x;
-  race.p.vx = 0;
-  race.p.oldGround = terrain(race.p.d, race.p.x);
-  race.p.verticalRoad = 0;
+  p.heading = p.camera = -yaw(p.d);
+  p.chase = null;
+  p.cameraSlowView = 1;
+  p.cornerSlip = 0;
+  p.print = null;
+  p.skid = p.slide = p.touchTime = p.side = p.spinRate = 0;
+  p.worldX = center(p.d) + p.x;
+  p.vx = 0;
+  p.oldGround = terrain(p.d, p.x);
+  p.verticalRoad = 0;
 }
 
 export {

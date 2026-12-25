@@ -33,6 +33,7 @@ function gradient(r) {
 }
 const sceneryBodies = new Map();
 function roadside(x, d, visit, radius) {
+  if (track.course?.roadside) return track.course.roadside(x, d, visit, radius);
   if (track.course?.openGround) return;
   if (track.course?.physicsTest) return;
   if (track.course?.city) return City.roadside(x, d, visit, radius);

@@ -1,0 +1,816 @@
+body:not([data-island]) :is(#islandHud, #toolsIsland),
+[data-island] :is(.top, .controls, #editRace),
+[data-island]:not([data-island-tools]) .actions :is(.throwable, #airstrikeBtn, #handling, #physicsRide),
+#islandHud [hidden],
+#islandAtlas [hidden],
+#returnIsland[hidden],
+#openIsland[hidden],
+#awardsIsland[hidden] {
+  display: none !important;
+}
+#islandHud,
+#islandAtlas {
+  --navy: #101e33;
+  --ocean: #155371;
+  --mint: #70fce5;
+  --lemon: #ffcd30;
+  --ivory: #fff4d6;
+  font-family: Barlow, system-ui, sans-serif;
+  color: var(--ivory);
+}
+[data-island] .shade {
+  background: linear-gradient(#01163761, transparent 28%, transparent 65%, #060e26a1);
+  box-shadow: inset 0 0 60px #13244440;
+}
+[data-island] .actions {
+  top: 21px;
+  right: 24px;
+  gap: 5px;
+  justify-content: flex-end;
+}
+[data-island] .actions button,
+[data-island] #mountBike {
+  background: #101e33d6;
+  border: 1px solid #fff6;
+  color: #fff8dc;
+  border-radius: 8px;
+  font-size: 12px;
+  min-height: 39px;
+  padding: 8px 13px;
+}
+[data-island] .actions .shortcut {
+  display: none;
+}
+[data-island] .actions #pause {
+  color: #101e33;
+  background: #fff5d8;
+}
+[data-island] .actions #toolsIsland[aria-expanded='true'] {
+  border-color: #61f9ec;
+  color: #61f9ec;
+}
+#islandHud button {
+  pointer-events: auto;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
+}
+#islandHud {
+  position: absolute;
+  inset: 0;
+  --gapX: max(22px, env(safe-area-inset-left));
+  --gapY: max(22px, env(safe-area-inset-top));
+  --radar: clamp(114px, 13vw, 164px);
+}
+#islandMapButton {
+  position: absolute;
+  left: var(--gapX);
+  top: var(--gapY);
+  width: var(--radar);
+  height: var(--radar);
+  padding: 0;
+  background: var(--ocean);
+  border-radius: 50%;
+  border: 3px solid var(--ivory);
+  box-shadow:
+    0 0 0 3px var(--navy),
+    0 8px 16px #001d3f55;
+}
+#islandRadar {
+  border-radius: 50%;
+  inset: 0;
+}
+#islandMapButton b {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 4px 13px;
+  background: var(--lemon);
+  border-radius: 8px;
+  border: 2px solid var(--navy);
+  color: var(--navy);
+  font: 1000 13px system-ui;
+}
+#islandMapButton kbd {
+  font: 800 11px system-ui;
+  border-left: 1px solid #14253655;
+  margin-left: 4px;
+  padding-left: 5px;
+}
+#islandNav,
+#islandTime,
+#islandAction,
+#islandHelp {
+  position: absolute;
+  text-shadow: 0 2px 5px #031731ac;
+  text-transform: uppercase;
+}
+#islandNav {
+  left: calc(var(--gapX) + var(--radar) + 18px);
+  top: calc(var(--gapY) + 2px);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#islandRoad,
+#islandTurn {
+  display: block;
+}
+#islandRoad {
+  font: italic 1000 clamp(18px, 2.05vw, 31px)/1 system-ui;
+  letter-spacing: -0.055em;
+  color: white;
+}
+#islandTurn {
+  margin-top: 5px;
+  font-size: 14px;
+  color: var(--ivory);
+  font-weight: 900;
+}
+#compass {
+  width: 39px;
+  height: 39px;
+  padding: 6px;
+  color: var(--navy);
+  background: var(--mint);
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px #0a425755;
+}
+#islandNav.caution #compass {
+  background: var(--lemon);
+}
+#islandNav.caution #islandTurn {
+  color: var(--lemon);
+  background: var(--navy);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+#islandTime {
+  right: var(--gapX);
+  top: calc(var(--gapY) + 51px);
+  background: var(--navy);
+  color: var(--mint);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: italic 950 24px system-ui;
+  font-variant-numeric: tabular-nums;
+}
+#islandStunt {
+  position: absolute;
+  top: calc(var(--gapY) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0c1f36e8;
+  border: 2px solid var(--lemon);
+  border-radius: 10px;
+  padding: 5px 14px;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px #03173177;
+  text-transform: uppercase;
+}
+#islandStunt b {
+  display: block;
+  color: var(--lemon);
+  font: italic 1000 20px/1.1 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+#islandStunt span {
+  display: block;
+  color: var(--mint);
+  font: 800 11px/1.25 system-ui;
+}
+#islandStunt.banked {
+  border-color: var(--mint);
+}
+#islandStunt.banked b {
+  color: var(--mint);
+}
+#islandStunt.lost {
+  border-color: #ff5b4d;
+}
+#islandStunt.lost b {
+  color: #ff7a6e;
+}
+#islandHud #islandAction {
+  left: var(--gapX);
+  top: calc(var(--gapY) + var(--radar) + 25px);
+  min-width: 184px;
+  text-align: left;
+  padding: 9px 47px 10px 15px;
+  color: var(--navy);
+  background: var(--lemon);
+  border: 2px solid var(--navy);
+  box-shadow:
+    0 4px 0 var(--navy),
+    0 7px 12px #061b3033;
+  border-radius: 10px;
+  text-shadow: none;
+}
+#islandAction small {
+  display: block;
+  font: 900 10px system-ui;
+  letter-spacing: 0.09em;
+}
+#islandAction b {
+  font: italic 1000 19px/1.15 system-ui;
+  letter-spacing: -0.045em;
+}
+#islandAction i {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-56%);
+  font: 800 35px system-ui;
+}
+#islandAction:active {
+  translate: 0 3px;
+}
+#islandHelp {
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 800 12px system-ui;
+  white-space: nowrap;
+}
+#islandHelp b {
+  background: var(--ivory);
+  color: var(--navy);
+  padding: 3px 7px;
+  border-radius: 5px;
+  text-shadow: none;
+  margin: 0 3px 0 10px;
+}
+[data-island] #mountBike {
+  bottom: 120px;
+  left: auto;
+  right: 24px;
+  transform: none;
+}
+[data-island] .prompt {
+  top: 23%;
+  font-size: clamp(14px, 2.6vw, 25px);
+}
+#islandAtlas {
+  color: var(--ivory);
+  padding: 0;
+  border: 0;
+  max-width: 100vw;
+  max-height: 100dvh;
+  background: var(--navy);
+  border-radius: 18px;
+  box-shadow: 0px 12px 40px #06122dcc;
+  overscroll-behavior: contain;
+}
+#islandAtlas::backdrop {
+  background: #091b32b3;
+  backdrop-filter: blur(6px);
+}
+.atlasPaper {
+  --chart: min(92dvh, 67vw, 850px);
+  display: grid;
+  grid-template-columns: var(--chart) clamp(295px, 28vw, 386px);
+  background: var(--ocean);
+}
+#islandChart {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: var(--chart);
+  height: var(--chart);
+  align-self: center;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+#islandAtlas aside {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+  gap: clamp(9px, 2vh, 20px);
+  padding: clamp(17px, 2.6vw, 38px);
+  background: var(--navy);
+  touch-action: pan-y;
+}
+#islandAtlas header,
+.atlasLegend,
+.atlasPlayers,
+.atlasSelect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#islandAtlas header {
+  font: italic 1000 15px system-ui;
+  letter-spacing: -0.04em;
+}
+#islandAtlas header b {
+  color: var(--lemon);
+}
+#islandAtlas h2 {
+  font: italic 1000 clamp(33px, 4vw, 58px)/1 system-ui;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: -0.06em;
+}
+.atlasLegend {
+  font-size: 13px;
+}
+.atlasLegend b:before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 4px;
+  background: #ff693c;
+}
+.atlasLegend b:nth-child(2):before {
+  background: #67edec;
+}
+.atlasLegend b:nth-child(3):before {
+  background: #ffc535;
+}
+.atlasLegend b:nth-child(4):before {
+  background: #fffbdd;
+}
+#atlasDetail,
+#atlasProgress {
+  font-weight: 700;
+  color: #bbdce1;
+  font-size: 13px;
+}
+#atlasProgress {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #557488;
+}
+#islandAtlas label {
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--mint);
+  font: 900 11px system-ui;
+}
+#islandAtlas button,
+#islandAtlas select {
+  background: #263f58;
+  color: var(--ivory);
+  border-radius: 8px;
+  border: 1px solid #ffffff29;
+  min-height: 42px;
+  cursor: pointer;
+  font: 850 14px system-ui;
+  padding: 6px;
+  touch-action: manipulation;
+}
+#islandAtlas button:focus-visible,
+#islandAtlas select:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+#islandAtlas .atlasSelect button,
+#islandAtlas #atlasClose {
+  flex: 0 0 39px;
+  font: 800 25px/1 system-ui;
+  padding: 4px;
+}
+.atlasSelect select {
+  flex: auto;
+  width: 0;
+  min-width: 0;
+  text-align: center;
+}
+.atlasActions {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: 1fr 1fr;
+}
+#islandAtlas .atlasActions button {
+  font-style: italic;
+}
+#islandAtlas #atlasStart,
+#islandAtlas #atlasCancel {
+  grid-column: 1/-1;
+  min-height: 44px;
+}
+#islandAtlas #atlasStart {
+  background: var(--lemon);
+  color: var(--navy);
+  text-transform: uppercase;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+#islandAtlas #atlasRoute {
+  background: var(--mint);
+  color: var(--navy);
+}
+#localHint {
+  color: #bbdce1;
+  font-weight: 650;
+}
+@media (max-width: 1000px) {
+  .atlasPaper {
+    --chart: min(94dvh, 100vw - 300px);
+  }
+  #islandAtlas aside {
+    padding: 16px;
+    gap: 9px;
+  }
+}
+@media (pointer: coarse), (max-width: 800px) {
+  #islandHud {
+    --gapX: var(--left, 10px);
+    --gapY: var(--top, 10px);
+    --radar: clamp(80px, 21vw, 116px);
+  }
+  #islandMapButton {
+    border-width: 2px;
+  }
+  #islandMapButton b {
+    font-size: 10px;
+    padding: 2px 10px;
+  }
+  #islandMapButton kbd {
+    display: none;
+  }
+  #islandHelp {
+    bottom: 112px;
+    font-size: 11px;
+  }
+  #islandNav {
+    gap: 5px;
+    left: calc(var(--gapX) + var(--radar) + 10px);
+  }
+  #islandRoad {
+    font-size: clamp(14px, 3.9vw, 18px);
+  }
+  #islandTurn {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  #compass {
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+  }
+  #islandTime {
+    font-size: 16px;
+    top: calc(var(--gapY) + 47px);
+  }
+  #islandStunt {
+    top: calc(var(--gapY) + 60px);
+    padding: 4px 10px;
+  }
+  #islandStunt b {
+    font-size: 15px;
+  }
+  #islandStunt span {
+    font-size: 9px;
+  }
+  [data-island] .actions {
+    top: var(--top, 9px);
+    right: var(--right, 10px);
+    gap: 4px;
+  }
+  [data-island] .actions button,
+  [data-island] #mountBike {
+    min-height: 37px;
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+  #islandHud #islandAction {
+    padding: 7px 29px 7px 11px;
+    min-width: 136px;
+    top: calc(var(--gapY) + var(--radar) + 18px);
+    border-radius: 7px;
+  }
+  #islandAction b {
+    font-size: 15px;
+  }
+  #islandAction small {
+    font-size: 9px;
+  }
+  #islandAction i {
+    right: 8px;
+    font-size: 27px;
+  }
+}
+@media (pointer: coarse) {
+  #islandHelp {
+    display: none;
+  }
+  [data-island] #mountBike {
+    top: auto;
+    bottom: calc(var(--base) + 3 * var(--row) + 3 * var(--gap) + 62px);
+    left: var(--left);
+    right: auto;
+    transform: none;
+    width: auto;
+    min-width: 75px;
+  }
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  .atlasPaper {
+    display: flex;
+    flex-direction: column;
+    --chart: min(100vw, 48dvh);
+  }
+  #islandAtlas {
+    width: 100vw;
+    border-radius: 0;
+  }
+  #islandAtlas aside {
+    gap: 8px;
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  #islandAtlas header {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    z-index: 1;
+  }
+  #islandAtlas header span,
+  #localHint {
+    display: none;
+  }
+  #islandAtlas #atlasClose {
+    width: 42px;
+  }
+  #islandAtlas h2 {
+    font-size: 26px;
+  }
+  .atlasLegend {
+    position: absolute;
+    right: 16px;
+    margin-top: 4px;
+    top: calc(var(--chart) + 14px);
+    font-size: 11px;
+  }
+  #atlasProgress {
+    padding-bottom: 8px;
+  }
+  #islandAtlas button,
+  #islandAtlas select {
+    min-height: 40px;
+  }
+  #islandAtlas select {
+    font-size: 16px;
+  }
+  [data-island] .actions {
+    top: calc(var(--top, 9px) + 46px);
+    left: calc(var(--left, 10px) + 95px);
+  }
+  [data-island-tools] .actions #toolsIsland {
+    order: -1;
+  }
+  #islandTime {
+    top: calc(var(--gapY) + 94px);
+  }
+  [data-island] .prompt {
+    top: 25%;
+  }
+}
+/* A second action row appears during a time trial. Leave room for the
+   rider selector on small phones, including browser and home indicator insets. */
+@media (max-width: 660px) and (max-height: 720px) and (orientation: portrait) {
+  .atlasPaper {
+    --footer: 315px;
+    --chart: min(100vw, 48dvh, max(180px, 100dvh - var(--footer) - env(safe-area-inset-bottom, 0px)));
+  }
+  .atlasPaper:has(#atlasCancel:not([hidden])) {
+    --footer: 366px;
+  }
+  #islandAtlas aside {
+    gap: 6px;
+    padding-block: 9px max(10px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 374px) and (orientation: portrait) {
+  #islandAtlas h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .atlasLegend {
+    position: static;
+    margin: 0;
+    font-size: 12px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .atlasPaper {
+    --chart: min(100dvh, 100vw - 300px);
+    grid-template-columns: var(--chart) 296px;
+  }
+  #islandAtlas header span,
+  #islandAtlas h2,
+  #localHint,
+  #atlasType {
+    display: none;
+  }
+  #islandAtlas header {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    z-index: 1;
+  }
+  #islandAtlas aside {
+    padding: 9px 12px;
+    gap: 6px;
+  }
+  #islandAtlas button,
+  #islandAtlas select {
+    min-height: 35px;
+  }
+  #islandAtlas #atlasStart,
+  #islandAtlas #atlasCancel {
+    min-height: 34px;
+  }
+  #atlasProgress {
+    padding-bottom: 5px;
+  }
+  #islandHud {
+    --radar: 70px;
+  }
+  #islandHud #islandAction {
+    top: calc(var(--gapY) + 48px);
+    left: calc(var(--gapX) + var(--radar) + 10px);
+  }
+  [data-island] #mountBike {
+    left: auto;
+    right: var(--right, 10px);
+    bottom: auto;
+    top: 54px;
+    transform: none;
+  }
+  #islandTime {
+    top: 50px;
+    right: 110px;
+  }
+}
+
+[data-split] :is(.bottom, #islandNav, #islandTime, #islandStunt, #islandHelp, #mountBike) {
+  display: none !important;
+}
+[data-split] #islandHud {
+  --radar: 74px;
+  --gapX: 12px;
+  --gapY: 12px;
+}
+[data-split] #islandHud #islandAction {
+  top: 12px;
+  left: 103px;
+  min-width: 110px;
+  padding: 6px 30px 6px 9px;
+}
+[data-split] #islandAction b {
+  font-size: 14px;
+}
+#localViews > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  position: absolute;
+  background: #0f2139df;
+  color: #fff5d9;
+  border-radius: 8px;
+  font: italic 950 clamp(10px, 1.25vw, 19px) system-ui;
+  text-transform: uppercase;
+  padding: 5px 10px 5px 5px;
+  font-variant-numeric: tabular-nums;
+}
+#localViews b {
+  color: #091423;
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+#localViews i {
+  display: inline-block;
+  color: #70fce5;
+  font: 1000 21px/1 system-ui;
+}
+@media (max-width: 620px) {
+  [data-split] #islandHud #islandAction {
+    left: 10px;
+    top: 100px;
+  }
+  [data-split] .actions {
+    top: 9px;
+  }
+}
+
+#islandCrew {
+  position: absolute;
+  top: calc(var(--gapY) + 86px);
+  right: var(--gapX);
+  border-radius: 7px;
+  border-left: 4px solid #ff528f;
+  background: #0c1f36e8;
+  box-shadow: 0 2px 5px #03173160;
+  padding: 7px 11px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ivory);
+  pointer-events: none;
+}
+#islandCrew div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 3px;
+}
+#crewTitle {
+  color: #ff82aa;
+  font: italic 950 14px/1 system-ui;
+  letter-spacing: -0.03em;
+}
+#crewLap {
+  font: 900 10px/1 system-ui;
+}
+#crewRanks {
+  white-space: pre;
+  display: block;
+  font: 800 11px/1.35 system-ui;
+}
+.atlasLegend #crewLegend:before {
+  background: #ff528f;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%);
+}
+[data-island-tools] #islandCrew {
+  display: none;
+}
+@media (max-width: 880px), (max-height: 560px), (pointer: coarse) {
+  #islandCrew {
+    padding: 6px 8px;
+    border-left-width: 3px;
+  }
+  #crewTitle {
+    font-size: 12px;
+  }
+  #crewRanks {
+    font-size: 10px;
+  }
+  #crewLap {
+    font-size: 9px;
+  }
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  .atlasLegend {
+    font-size: 10px;
+    gap: 5px;
+  }
+  #islandCrew {
+    top: calc(var(--gapY) + var(--radar) + 18px);
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #islandCrew {
+    top: 98px;
+  }
+}
+@media (max-width: 409px) and (orientation: portrait) {
+  #islandAtlas h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .atlasLegend {
+    position: static;
+    margin: 0;
+    font-size: 11px;
+  }
+  #islandCrew {
+    padding: 6px;
+  }
+  #crewRanks {
+    font-size: 9px;
+  }
+  #crewTitle {
+    font-size: 11px;
+  }
+}
+@media (max-width: 330px) {
+  #islandAction:not([hidden]) ~ #islandCrew {
+    display: none;
+  }
+}
+
+[data-boat] :is(.meters, #toolsIsland) {
+  display: none !important;
+}
+[data-boat] .touch button:not(.steer, .brake, .gas) {
+  visibility: hidden;
+}
+[data-boat] #islandHelp span {
+  display: none;
+}

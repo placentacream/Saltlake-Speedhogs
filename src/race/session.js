@@ -1,5 +1,9 @@
+import { populate } from '../island/population.js';
+import { startLocals } from '../island/local.js';
+import { enterIsland, island } from '../island/runtime.js';
+import { placeBike } from '../island/trips.js';
 import { clearStrikes } from './airstrike.js';
-import { clearBlasts } from './throwables.js';
+import { clearBlasts, blastSites } from './throwables.js';
 import { selectedBike } from '../garage/builds.js';
 import { syncMusic, gameMusic } from '../music/player.js';
 import { enterPark, leavePark } from '../park/mode.js';
@@ -30,8 +34,19 @@ import { resetProps } from '../editor/studio.js';
 const keys = new Set();
 
 function fresh({ demo = false } = {}) {
+  document.body.removeAttribute('data-island-tools');
+  $('toolsIsland').setAttribute('aria-expanded', 'false');
+  if (document.body.hasAttribute('data-island')) island.edits = blastSites.splice(0);
   clearBlasts();
   clearStrikes();
+  const exploring = !!track.course?.island;
+  document.body.toggleAttribute('data-island', exploring);
+  const islandStart = exploring ? enterIsland() : null;
+  if (!exploring) island.boat = null;
+  document.body.toggleAttribute('data-boat', !!island.boat);
+  if (exploring) blastSites.push(...island.edits.splice(0));
+  $('returnIsland').hidden = $('awardsIsland').hidden = exploring || !island.event;
+  $('openIsland').hidden = !exploring;
   race.physicsCarry = 0;
   resetResults();
   if (track.course?.emerald) passPrepare();
@@ -128,12 +143,15 @@ function fresh({ demo = false } = {}) {
   for (let r of [race.p, ...race.rivals]) initSuspension(r);
   resetHaulage();
   if (track.course?.city) City.reset();
-  const startInCar = (results.startCar = !demo && $('vehicleChoice').value === 'car');
+  const startInCar = (results.startCar =
+    !demo && !island.boat && (!exploring || island.players === 1) && $('vehicleChoice').value === 'car');
   const bay = track.course?.city ? -3.55 : -3.9;
   const starter =
     (track.course?.physicsTest || track.course?.openGround) && !startInCar
       ? null
       : parkedCar(startInCar ? 0 : bay, startInCar ? 0 : 4.5, 4, 'ffc21c');
+  if (starter && islandStart)
+    Object.assign(starter, islandStart, { X: islandStart.x, lane: islandStart.x, az: islandStart.heading });
   if (track.course?.city) for (let d = 105; d < track.length - 50; d += 300) parkedCar(7.85, d, 2, 'd46238');
   if (startInCar) race.p.x = bay;
   for (let t of race.traffic) {
@@ -141,13 +159,21 @@ function fresh({ demo = false } = {}) {
     t.vx = 0;
     t.odometer = 0;
   }
+  if (islandStart) placeBike(race.p, islandStart, startInCar ? bay : 0, 0, island.map);
   resetHeading();
+  if (islandStart) race.p.heading = race.p.camera = islandStart.heading;
+  if (islandStart) startLocals(islandStart);
+  document.body.toggleAttribute('data-split', !!(exploring && island.players > 1));
   race.particles = [];
   race.elapsed = 0;
   race.knockouts = 0;
-  graphics.camX = center(0);
+  graphics.camX = race.p.worldX;
   graphics.camY = hill(-8) + 3.5;
   graphics.lookY = hill(13) + 1.1;
+  if (islandStart) {
+    graphics.camY = islandStart.alt + 3.5;
+    graphics.lookY = islandStart.alt + 1.1;
+  }
   race.crash = race.hitCooldown = race.attackCooldown = race.notice = 0;
   race.boosting = false;
   clearInputs();
@@ -161,6 +187,7 @@ function fresh({ demo = false } = {}) {
     syncPistol();
     walkingUI();
   }
+  if (islandStart) populate();
   if (track.course?.free) enterPark();
   else leavePark();
   updateHud();
@@ -175,7 +202,7 @@ function startRace() {
   $('overlay').classList.add('hidden');
   $('pause').textContent = 'PAUSE';
   $('prompt').classList.remove('show');
-  if (!race.park) noticeText('GO!');
+  if (!race.park && !track.course.island) noticeText('GO!');
   if (race.sound) audioInit();
   gameMusic();
   updateMountButton();
