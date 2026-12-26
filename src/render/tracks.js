@@ -123,3 +123,5 @@ function tyreTrack(dt, slip) {
 }
 
 export { addMark, drawMarks, scuff, tyreTrack };
+
+export {rubber};

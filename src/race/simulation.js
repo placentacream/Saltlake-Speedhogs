@@ -1,3 +1,5 @@
+import { rivalRecover } from './rivals.js';
+import { tyreEffects } from '../physics/chassis.js';
 import { usesChassis, modeDStepGame } from '../physics/chassis.js';
 import { stepStrikes } from './airstrike.js';
 import { grenadeStep } from './throwables.js';
@@ -57,6 +59,7 @@ function bunnyPoop() {
 // Keep a race alive if the bike's state ever stops being finite.
 function update(dt) {
   grenadeStep(dt);
+  window.startupDrive = null;
   stepStrikes(dt);
   const bike = race.p;
   if (Number.isFinite(bike.d)) bike.lastValidRoad = bike.d;
@@ -209,6 +212,7 @@ function advance(dt) {
     if (controller.padGas > 0 && !controller.padBrake && !race.boosting && !keyboardHeld.has('shift'))
       drive *= controller.padGas;
     if (build) drive *= build.drive;
+    window.startupDrive = { requested: gas, braking: brake, steer, drive };
     if (chassis) {
       modeDStepGame(
         race.p,
@@ -265,12 +269,15 @@ function advance(dt) {
     )
       emitParticles(race.p, 2, false);
   }
+  tyreEffects(dt);
   for (let v of race.particles) {
     v.life -= dt;
     v.x += v.dx * dt;
     v.y += v.dy * dt;
     v.z += v.dz * dt;
-    v.dy -= (v.blast === 'smoke' ? -1.2 : v.blast ? 2 : v.blood ? 9.81 : v.sparks ? 14 : 3.5) * dt;
+    v.dy -=
+      (v.tyreMist ? -0.25 : v.blast === 'smoke' ? -1.2 : v.blast ? 2 : v.blood ? 9.81 : v.sparks ? 14 : 3.5) *
+      dt;
     if (v.blood && v.y <= field(v.x, -v.z) + 0.012) {
       let stretch = clamp(Math.hypot(v.dx, v.dz) * 0.085, 0, 1.8);
       stamp(
@@ -292,6 +299,7 @@ function advance(dt) {
     if (r.debris) {
       r.downTime = (r.downTime || 0) + dt;
       if (r.downTime < 5 || r.debris.some(inDebrisRange)) debrisStep(r, dt);
+      rivalRecover(r, dt);
       continue;
     }
     if (r.dead) {
@@ -468,3 +476,37 @@ export function followLane(r, lane, target, dt) {
   r.lastVx = r.vx;
 }
 export { bunnyPoop, bunnySelected, skyeSelected, update };
+
+function startupDiag() {
+  const p = race.p;
+  return {
+    focused: document.hasFocus(),
+    activeElement: document.activeElement?.id || document.activeElement?.tagName,
+    yaw: p?.spinRate,
+    steer: p?.steer,
+    mode: race.mode,
+    physics: race.physicsVariant,
+    foot: !!race.foot,
+    wreck: !!race.wreck,
+    driven: !!race.driven,
+    finish: !!race.finishRun,
+    keys: [...keys],
+    physicalKeys: [...keyboardHeld],
+    padBrake: controller.padBrake,
+    padGas: controller.padGas,
+    leanMode: race.leanMode,
+    carry: race.physicsCarry,
+    elapsed: race.elapsed,
+    speed: p?.speed,
+    throttle: p?.throttle,
+    brake: p?.brakePressure,
+    grounded: p?.grounded,
+    wipeout: p?.wipeout,
+    rearOmega: p?.rearOmega,
+    worldX: p?.worldX,
+    d: p?.d,
+    alt: p?.alt,
+    drive: window.startupDrive ?? null,
+  };
+}
+window.startupDiag = startupDiag;

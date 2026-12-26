@@ -1,3 +1,18 @@
+function installRaceFocus() {
+  const canvas = document.getElementById('game');
+  function acquire() {
+    if (race.mode === 'race' && !document.hidden) canvas.focus({ preventScroll: true });
+  }
+  canvas.addEventListener('pointerdown', acquire, true);
+  function restore() {
+    if (document.activeElement === document.body || document.activeElement === canvas) acquire();
+  }
+  document.addEventListener('visibilitychange', restore);
+  window.addEventListener('pageshow', restore);
+  window.addEventListener('focus', restore);
+  requestAnimationFrame(restore);
+}
+requestAnimationFrame(installRaceFocus);
 import { tossGrenade } from './throwables.js';
 import { $, canvas } from '../render/context.js';
 import { controller, graphics, race, track } from '../state.js';

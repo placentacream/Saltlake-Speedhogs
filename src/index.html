@@ -11,7 +11,8 @@
     <!--styles-->
   </head>
   <body data-view="menu">
-    <audio id="music" preload="none" hidden></audio>
+    <div id="quad" hidden><b style="color:#ff967e"></b><b style="color:#8adfff"></b><b style="color:#ffe474"></b><b style="color:#9bffb9"></b><span id="quadBar"></span></div>
+<audio id="music" preload="none" hidden></audio>
     <canvas id="game" tabindex="-1"></canvas>
     <div
       id="gameVersion"
@@ -246,7 +247,10 @@
             </svg>
             <span>Free mode</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
-          <button class="pick" data-go="garage">
+                    <button class="pick" id="quadStart" aria-label="4 player split screen">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M1 3h10v8H1zM13 3h10v8H13zM1 13h10v8H1zM13 13h10v8H13z"/></svg>
+<span>4P Split Screen</span><i></i><b aria-hidden="true" class="creeper"></b></button>
+<button class="pick" data-go="garage">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 21V8l9-5 9 5v13H3ZM7 21V11h10v10M7 14h10M7 17h10" stroke-width="2" />
             </svg>

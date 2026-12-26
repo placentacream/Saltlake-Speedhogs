@@ -1,3 +1,4 @@
+import { refreshParkGround } from '../park/world.js';
 import { blastSites, race, track, graphics } from '../state.js';
 import { gl, program } from '../render/context.js';
 import { box, ball, draw, mesh, tri } from '../render/mesh.js';
@@ -27,7 +28,9 @@ export function remountDistance(d, offset) {
 }
 function clearBlasts() {
   for (const b of blastSites) for (const [g] of b.meshes) gl.deleteBuffer(g.b);
+  const expired = blastSites.slice();
   blastSites.length = liveGrenades.length = nextThrow = 0;
+  refreshParkGround(expired);
 }
 function craterEdge(a, p, wide) {
   const jag =
@@ -300,6 +303,7 @@ function scar(x, y, d, power, wide = false, airstrike = false) {
       size,
       radius,
       wide,
+      park: !!race.park,
       airstrike,
       phase: Math.random() * 6.283185,
       depth,
@@ -309,6 +313,10 @@ function scar(x, y, d, power, wide = false, airstrike = false) {
   const old = blastSites.length >= 24 ? blastSites.shift() : null;
   if (old) for (const [g] of old.meshes) gl.deleteBuffer(g.b);
   blastSites.push(b);
+  if (b.park) {
+    refreshParkGround([b, old]);
+    return b;
+  }
   const overlaps = (a, c) => Math.hypot(a.x - c.x, a.d - c.d) < 1.9 * (a.size + c.size);
   for (const a of blastSites) if (overlaps(a, b) || (old && overlaps(a, old))) blastMeshes(a);
   return b;

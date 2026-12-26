@@ -1,3 +1,4 @@
+import { startLocal } from './race/local.js';
 import './render/context.js';
 import './render/mesh.js';
 import './world/terrain.js';
@@ -44,8 +45,10 @@ export function launch(place) {
     fresh();
     openEditor();
   } else {
-    selectCourse(place);
+    if (place === 'local4') $('vehicleChoice').value = 'bike';
+    selectCourse(place === 'local4' ? 'hills' : place);
     startRace();
+    if (place === 'local4') startLocal();
   }
   scheduleGame();
 }

@@ -1,3 +1,4 @@
+import {resetChassis} from './chassis.js';
 import { blastSites, groundCut } from '../race/throwables.js';
 import { City } from '../world/city.js';
 import { PI, clamp, lerp } from '../math.js';
@@ -752,6 +753,7 @@ function dynamics(r, dt, oldD, oldSpeed, player = false) {
 }
 
 function resetHeading() {
+ resetChassis();
   race.p.tyreSound = 0;
   race.p.relaxF = race.p.relaxR = race.p.forkRate = 0;
   race.p.lastRailContact = -Infinity;

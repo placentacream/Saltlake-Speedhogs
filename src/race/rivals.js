@@ -146,3 +146,39 @@ function replaceRacers(dt) {
 }
 
 export { entries, initSuspension, palette, replaceRacers };
+
+export function rivalRecover(t, dt) {
+  if (t.police || t.exploded || t.health <= 0 || t.testStopped || t.downTime < 4 || !t.debris) return;
+  const frame = t.debris.find((p) => p.name === 'frame'),
+    rider = t.debris.find((p) => p.name === 'rider'),
+    pts = rider?.doll?.points;
+  if (
+    !frame ||
+    !pts ||
+    pts.some((p) => p.island) ||
+    t.debris.some((p) => p.name !== 'frame' && p.name !== 'rider')
+  )
+    return;
+  if (Math.hypot(frame.vx || 0, frame.vy || 0, frame.vz || 0) > 1.2) return;
+  const d = -frame.z,
+    x = frame.x - center(d);
+  if (!Number.isFinite(d) || !Number.isFinite(x) || Math.abs(x) > 8) return;
+  if (Math.hypot(pts[1].pos[0] - frame.x, pts[1].pos[2] - frame.z) > 3) return;
+  if (Math.hypot(race.p.d - d, race.p.x - x) < 2.5) return;
+  t.d = d;
+  t.x = x;
+  t.speed = 0;
+  t.side = 0;
+  t.lean = 0;
+  t.heading = -yaw(d);
+  t.spinRate = 0;
+  t.dead = false;
+  t.debris = null;
+  t.body = null;
+  t.downTime = 0;
+  t.stun = 0.5;
+  t.swing = null;
+  t.lastVx = 0;
+  initSuspension(t);
+  mounted(t, 0);
+}

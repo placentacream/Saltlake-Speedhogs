@@ -41,11 +41,11 @@ function createWorld() {
   ])
     uniforms[name] = gl.getUniformLocation(shader, name);
   const parts = [];
-  makePark((data, bounds, shadow) => {
+  makePark((data, bounds, shadow, tile) => {
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    parts.push({ buffer, bounds, shadow, count: data.length / 10 });
+    parts.push({ tile, buffer, bounds, shadow, count: data.length / 10 });
   });
   return { shader, uniforms, parts };
 }
@@ -67,7 +67,8 @@ export function drawPark(vp, eye, p) {
     gl.uniform1i(u.shadowTex, 0);
     const cuts = [];
     for (const b of blastSites)
-      if (b.radius && Math.abs(b.d - p.d) < 360) cuts.push(b.x, -b.d, b.radius, b.wide ? -b.phase : b.phase);
+      if (!b.park && b.radius && Math.abs(b.d - p.d) < 360)
+        cuts.push(b.x, -b.d, b.radius, b.wide ? -b.phase : b.phase);
     gl.uniform1i(u.parkCutCount, cuts.length / 4);
     if (cuts.length) gl.uniform4fv(u['parkCuts[0]'], new Float32Array(cuts));
   }
@@ -86,6 +87,28 @@ export function drawPark(vp, eye, p) {
   if (!depth) {
     gl.disableVertexAttribArray(riderUV);
     gl.useProgram(program);
+  }
+  graphics.bound = null;
+}
+
+export function refreshParkGround(changes) {
+  if (!world || !changes.some((v) => v?.park)) return;
+  for (const part of world.parts) {
+    if (
+      !part.tile ||
+      !changes.some(
+        (v) =>
+          v?.park &&
+          Math.abs(part.bounds[0] - v.x) < 18 + 1.86 * v.radius &&
+          Math.abs(part.bounds[2] + v.d) < 18 + 1.86 * v.radius
+      )
+    )
+      continue;
+    const mesh = part.tile();
+    gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW);
+    part.bounds = mesh.bounds;
+    part.count = mesh.data.length / 10;
   }
   graphics.bound = null;
 }

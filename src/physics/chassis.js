@@ -1,3 +1,5 @@
+import { rubber } from '../render/tracks.js';
+import { contactHeight } from './suspension.js';
 // Ported from Speedhogs 0.3.440-H. The rider evaluates a separate reference
 // bike in the local contact plane. Keep those tyre and steering laws isolated
 // from the original A and C modes so tuning one does not change the other.
@@ -1524,7 +1526,7 @@ function modeDSurface(pos) {
       return { distance: l, n: l ? [(-radial[0] * a) / l, b / l, (-radial[2] * a) / l] : [0, 1, 0], grip: 1 };
     }
   }
-  const ht = (xx, dd) => field(xx, dd, y),
+  const ht = (xx, dd) => contactHeight(xx, dd, y),
     h = ht(x, d),
     eps = 0.07;
   // Avoid averaging separate roof/deck levels into a fake surface normal.
@@ -1766,3 +1768,77 @@ window.speedhogsModeD = Object.freeze({
   },
   mode: () => ['A', 'C', 'C', 'D', 'C+', 'F', 'G', 'H'][race.physicsVariant],
 });
+
+export { modeDPhysics };
+const wheelTrails = new WeakMap();
+export function tyreEffects(dt) {
+  const p = race.p,
+    car = race.driven,
+    key = car || p,
+    dBike =
+      !car &&
+      (race.physicsVariant === 3 ||
+        race.physicsVariant === 5 ||
+        race.physicsVariant === 6 ||
+        race.physicsVariant === 7);
+  const b = dBike && modeDStates.get(p),
+    rear = b?.contact?.[1],
+    speed = Math.hypot(p.speed, p.side);
+  const level = Math.max(
+    p.skid || 0,
+    car ? 0 : clamp((Math.abs(dBike ? b?.slip[1] || 0 : p.tireSlip || 0) - 3) / 9, 0, 1)
+  );
+  if (
+    !p.grounded ||
+    race.wreck ||
+    (!car && (race.foot || p.lost?.rearwheel || !(p.rearLoad > 0))) ||
+    (dBike && !rear) ||
+    level < 0.09
+  ) {
+    wheelTrails.delete(key);
+    return;
+  }
+  let trail = wheelTrails.get(key);
+  if (!trail || trail.mode !== race.physicsVariant) {
+    trail = { mode: race.physicsVariant, time: 1, prev: [] };
+    wheelTrails.set(key, trail);
+  }
+  const sn = Math.sin(p.heading),
+    cs = Math.cos(p.heading),
+    dist = car ? 1.35 : 0.77;
+  trail.time += dt;
+  const smoke = level > 0.18 && trail.time >= 1 / (14 + level * 22);
+  if (smoke) trail.time = 0;
+  for (let j = 0; j < (car ? 2 : 1); j++) {
+    const sign = car ? 2 * j - 1 : 0,
+      x = center(p.d) + p.x - sn * dist + sign * 0.8 * cs,
+      d = p.d - cs * dist - sign * 0.8 * sn;
+    const pt = rear ? rear.point : [x, contactHeight(x, d, p.alt), -d],
+      old = trail.prev[j];
+    if (car || dBike) {
+      const len = old ? Math.hypot(pt[0] - old[0], pt[2] - old[2]) : 0;
+      if (old && len > 0.13 && len < 2 && speed > 1)
+        rubber(old, pt, (car ? 0.105 : 0.078) + level * 0.033, level > 0.36 ? '131518' : '36383b');
+      if (!old || len > 0.13) trail.prev[j] = pt.slice();
+    }
+    if (smoke && race.particles.length < 120) {
+      const lateral = sign * 1.4 + (Math.random() - 0.5) * 2.2,
+        back = 1 + Math.random() * 2,
+        life = 1.15 + Math.random() * 0.85;
+      race.particles.push({
+        tyreMist: true,
+        x: pt[0],
+        y: pt[1] + 0.14,
+        z: pt[2],
+        dx: cs * lateral - sn * back,
+        dy: 0.45 + Math.random() * 0.66,
+        dz: sn * lateral + cs * back,
+        size: 0.44 + 0.46 * level,
+        life,
+        max: life,
+        seed: Math.random() * 70,
+        opacity: 0.14 + 0.34 * level,
+      });
+    }
+  }
+}

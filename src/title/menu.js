@@ -163,6 +163,7 @@ for (const [i, btn] of picks.entries()) {
   btn.onclick = () => {
     highlight(i);
     if (btn.dataset.go) switchPanel(btn.dataset.go);
+    else if (btn.id === 'quadStart') launch('local4');
     else launch(btn.id === 'freeMenu' ? 'free' : 'editor');
   };
 }

@@ -130,6 +130,7 @@ function render(dt, shot) {
     for (const r of race.rivals)
       if (r.debris ? r.debris.some(inDebrisRange) : r.police || (r.d > d - behind && r.d < d + ahead))
         bike(r);
+    if (shot?.riders) for (const other of shot.riders) if (other.p !== race.p) bike(other.p);
     bike(race.parkedBike || race.p, true);
     drawLoose();
   }
@@ -163,6 +164,7 @@ function render(dt, shot) {
         ? '#ffb634'
         : 'white';
   aimMark.style.display = aiming && race.mode === 'race' && !race.wreck && !changingSeat() ? 'block' : 'none';
+  if (shot?.riders) gl.disable(gl.SCISSOR_TEST);
   if (graphics.shadow) {
     const shadowBegin = performance.now();
     let focus = [x + dir * 23, baseY, -d - forward * 23],
@@ -197,7 +199,20 @@ function render(dt, shot) {
     if (graphics.passStats) graphics.passStats.shadowMs = performance.now() - shadowBegin;
   }
   const mainBegin = performance.now();
-  gl.viewport(0, 0, canvas.width, canvas.height);
+  if (shot?.riders) {
+    const cx = canvas.width >> 1,
+      cy = canvas.height >> 1,
+      i = shot.slot;
+    const rect = [
+      i % 2 ? cx : 0,
+      i < 2 ? cy : 0,
+      i % 2 ? canvas.width - cx : cx,
+      i < 2 ? canvas.height - cy : cy,
+    ];
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(...rect);
+    gl.viewport(...rect);
+  } else gl.viewport(0, 0, canvas.width, canvas.height);
   const jf = track.course?.jungle ? jungleInland(d) : 0;
   if (track.course?.emerald) gl.clearColor(0.25, 0.46, 0.46, 1);
   else gl.clearColor(lerp(0.62, 0.29, jf), lerp(0.77, 0.39, jf), lerp(0.81, 0.32, jf), 1);
@@ -278,6 +293,12 @@ function render(dt, shot) {
         puff(I, age < 0.32 ? 'fff1cd' : 'ccb99e', v.x, v.y, v.z, r, r * 0.77, r);
         continue;
       }
+      if (v.tyreMist) {
+        const age = 1 - v.life / v.max,
+          w = v.size * (0.44 + 2.3 * Math.sqrt(age));
+        plume(v.x, v.y, v.z, w, w, age, v.opacity * (1 - age) ** 2, 0, v.seed);
+        continue;
+      }
       if (v.blast === 'flash') {
         let f = v.life / v.max,
           sz = v.size * (1.5 - f * 0.5);
@@ -318,7 +339,7 @@ function render(dt, shot) {
   if (graphics.passStats) graphics.passStats.mainMs = performance.now() - mainBegin;
 }
 
-export { render, tuneCityScale };
+export { followTurn, render, tuneCityScale };
 
 export function raceCamera(dt) {
   // Update cosmetic pose once per frame, shared by shadow and main passes.

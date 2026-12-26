@@ -1,3 +1,4 @@
+import {localFrame,couch} from './local.js';
 import { syncMusic } from '../music/player.js';
 import { $, gl } from '../render/context.js';
 import { graphics, race } from '../state.js';
@@ -62,6 +63,7 @@ function loop(t) {
     race.lastTime = t;
     return;
   }
+  if(couch)return localFrame(t);
   // Sample the actual frame timestamps before the simulation clamps long frames.
   if (race.mode !== 'race' || document.hidden || !fpsStart || t - fpsStart > 2000) {
     fpsStart = t;
