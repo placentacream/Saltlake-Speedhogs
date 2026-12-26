@@ -34,6 +34,6 @@
     ]
   },
   "rider": { "name": "Flint", "bandana": "ff591e", "jacket": "204883", "jeans": "31303e", "hair": "602b25" },
-  "bike": { "name": "Wildfire", "paint": "ff461c", "trim": "e6b767" },
+  "bike": { "name": "Wildfire", "paint": "e9b42f", "trim": "a7b6b8" },
   "traffic": ["40c4a2", "e8c065", "8546db", "ee6431", "4b6a86", "efefef"]
 }
