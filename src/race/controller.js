@@ -1,3 +1,4 @@
+import { modeDHopStick } from '../physics/chassis.js';
 import { canvas } from '../render/context.js';
 import { navigateMenu } from '../title/menu.js';
 import { clamp } from '../math.js';
@@ -207,6 +208,23 @@ function pollController(dt) {
         ay = axis(3);
       updateWeaponWheel(race.mode === 'race' && b(12), ax, ay, race.mode === 'race');
       const racing = race.mode === 'race';
+      modeDHopStick(
+        racing &&
+          race.physicsVariant === 3 &&
+          !race.foot &&
+          !race.driven &&
+          !race.wreck &&
+          !race.finishRun &&
+          !race.p?.gun &&
+          !race.p?.grenade &&
+          !b(12) &&
+          !edge(9)
+          ? race.p
+          : null,
+        ax,
+        ay,
+        performance.now()
+      );
       const direction = menuDirection(b, axis);
       if (!b(1)) backHeld = false;
       if (!racing) {

@@ -66,6 +66,7 @@ test('the opening ramp and gates work with normal throttle on both physics setti
         document.getElementById('vehicleChoice').value = vehicle;
         const { race, update, raceCamera, contactHeight } = playtest;
         race.legacyPhysics = legacy;
+        race.physicsVariant = legacy ? 0 : 2;
         await menuTest.launch('free');
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
         let apex = 0;
@@ -123,6 +124,7 @@ test('the same controls drive the same bike on identical terrain, including pitc
   const result = await page.evaluate(async () => {
     await menuTest.engine();
     const { track, race, update } = playtest;
+    race.physicsVariant = 2; // Compare the original Carve trajectory on both courses.
     let surface;
     async function run(route) {
       let seed = 11;
@@ -237,6 +239,10 @@ test('keyboard play from the title through a compound stunt, pause, restart and 
     }),
     ['Skyline Airpark', 'race', 0, 0, 0]
   );
+  // The 187 m personal best below is the Carve reference jump.
+  await click('physicsRide');
+  await click('physicsRide');
+  assert.equal(await page.evaluate(() => playtest.race.physicsVariant), 2);
   await page.keyboard.down('Shift');
   await simulate(page, 980);
   await page.keyboard.up('Shift');
@@ -293,6 +299,11 @@ test('the Free Mode link accepts two-finger input using ordinary race buttons', 
     search: '?mode=free',
   });
   await page.waitForFunction(() => document.body.hasAttribute('data-park'), null, { polling: 100 });
+  // Exercise the original Carve two-finger rotation trace.
+  await page.evaluate(() => {
+    document.getElementById('physicsRide').click();
+    document.getElementById('physicsRide').click();
+  });
   const button = (k) => page.locator('.touch [data-k="' + k + '"]');
   const cdp = await page.context().newCDPSession(page);
   async function touch(...keys) {

@@ -1,3 +1,4 @@
+import { usesChassis, modeDStepGame } from '../physics/chassis.js';
 import { stepStrikes } from './airstrike.js';
 import { grenadeStep } from './throwables.js';
 import { unfold, wallContact, recoverOvershoot } from '../park/perimeter.js';
@@ -119,9 +120,12 @@ function advance(dt) {
   } else if (race.wreck) {
     debrisStep(race.p, dt);
   } else {
+    const chassis = usesChassis();
     let gas = !controller.padBrake && !race.finishRun && (race.boosting || keys.has('shift')),
       backInput = keys.has('s') || keys.has('arrowdown'),
-      brake = race.p.grounded && (backInput || !!race.finishRun || controller.padBrake > 0),
+      brake =
+        race.p.grounded &&
+        ((chassis ? keys.has(' ') : backInput) || !!race.finishRun || controller.padBrake > 0),
       steer =
         controller.padSteer ||
         +(keys.has('d') || keys.has('arrowright')) - +(keys.has('a') || keys.has('arrowleft'));
@@ -146,7 +150,11 @@ function advance(dt) {
       traction *= 0.65;
     }
 
-    race.p.lifting = !race.finishRun && keys.has(' ') && !brake && race.p.speed > 3;
+    race.p.lifting =
+      !race.finishRun &&
+      (chassis ? backInput || controller.padPitch > 0.35 : keys.has(' ')) &&
+      !brake &&
+      race.p.speed > 3;
     if (race.p.vaulted && race.p.grounded && race.p.vy - grade(race.p.d) * race.p.speed < 1)
       race.p.vaulted = false;
     let airborne = !race.p.grounded;
@@ -156,7 +164,7 @@ function advance(dt) {
     else if (race.p.grounded) race.p.brakingOnGround = true;
     race.p.airPitch =
       controller.padPitch ||
-      Number(backInput && (race.legacyPhysics || !race.p.brakingOnGround)) -
+      Number(backInput && (chassis || race.legacyPhysics || !race.p.brakingOnGround)) -
         Number(keys.has('w') || keys.has('arrowup'));
     const build = race.p.build;
     if (build) {
@@ -170,7 +178,7 @@ function advance(dt) {
       shiftTarget,
       1 - Math.exp(-dt * (airborne ? 10 : race.p.lifting ? 23 : 8))
     );
-    if (race.park) unfold(race.p);
+    if (!chassis && race.park) unfold(race.p);
     let oldD = race.p.d,
       oldSpeed = race.p.speed,
       drive = gas
@@ -201,35 +209,53 @@ function advance(dt) {
     if (controller.padGas > 0 && !controller.padBrake && !race.boosting && !keyboardHeld.has('shift'))
       drive *= controller.padGas;
     if (build) drive *= build.drive;
-    let nose = race.p.pitch - Math.atan(gradient(race.p));
-    drive *= clamp(
-      1 - 2.4 * Math.max(0, nose + 0.18 * race.p.pitchRate - (race.p.lifting ? 0.49 : 0.24)),
-      0,
-      1
-    );
-    let omega = race.p.frontOmega + race.p.rearOmega;
-    tireDrive(
-      race.p,
-      dt,
-      drive,
-      (airborne
+    if (chassis) {
+      modeDStepGame(
+        race.p,
+        dt,
+        brake && !reversing ? 0 : drive,
+        (airborne
+          ? 0
+          : race.leanMode
+            ? race.p.brakePressure > 0.02
+              ? race.p.brakePressure
+              : 0
+            : Number(brake)) * (build?.brake ?? 1),
+        Math.max(0.72, 1 - offroad * 0.15) * (build?.grip ?? 1),
+        resist,
+        steer * combatControl(race.p, steer)
+      );
+    } else {
+      let nose = race.p.pitch - Math.atan(gradient(race.p));
+      drive *= clamp(
+        1 - 2.4 * Math.max(0, nose + 0.18 * race.p.pitchRate - (race.p.lifting ? 0.49 : 0.24)),
+        0,
+        1
+      );
+      let omega = race.p.frontOmega + race.p.rearOmega;
+      tireDrive(
+        race.p,
+        dt,
+        drive,
+        (airborne
+          ? 0
+          : race.leanMode
+            ? race.p.brakePressure > 0.02
+              ? race.p.brakePressure
+              : 0
+            : brake
+              ? 1
+              : 0) * (build?.brake ?? 1),
+        traction,
+        resist
+      );
+      race.p.rotorKick = race.p.grounded
         ? 0
-        : race.leanMode
-          ? race.p.brakePressure > 0.02
-            ? race.p.brakePressure
-            : 0
-          : brake
-            ? 1
-            : 0) * (build?.brake ?? 1),
-      traction,
-      resist
-    );
-    race.p.rotorKick = race.p.grounded
-      ? 0
-      : clamp(((race.p.frontOmega + race.p.rearOmega - omega) * WHEEL_INERTIA) / 134, -0.027, 0.027);
-    ride(dt, steer * combatControl(race.p, steer), traction, brake);
-    if (!race.wreck && !(race.park && wallContact(race.p, dt, eject)))
-      dynamics(race.p, dt, oldD, oldSpeed, true);
+        : clamp(((race.p.frontOmega + race.p.rearOmega - omega) * WHEEL_INERTIA) / 134, -0.027, 0.027);
+      ride(dt, steer * combatControl(race.p, steer), traction, brake);
+      if (!race.wreck && !(race.park && wallContact(race.p, dt, eject)))
+        dynamics(race.p, dt, oldD, oldSpeed, true);
+    }
     if (!track.course?.openGround && !race.wreck && Math.abs(race.p.x) > 165) returnToRoad();
     if (
       race.p.grounded &&

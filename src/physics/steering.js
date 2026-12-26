@@ -1,3 +1,4 @@
+import { resetChassis } from './chassis.js';
 import { $ } from '../render/context.js';
 import { clamp, lerp } from '../math.js';
 import { race, track } from '../state.js';
@@ -6,7 +7,7 @@ import { center, slope } from '../world/terrain.js';
 import { tyreTrack } from '../render/tracks.js';
 import { eject } from './ejection.js';
 import { equipNumber } from '../race/controller.js';
-import { changingSeat } from '../race/walking.js';
+import { bikeControls, changingSeat } from '../race/walking.js';
 import { noticeText } from '../ui/hud.js';
 import { BIKE_MASS, WHEELBASE } from './suspension.js';
 
@@ -38,11 +39,14 @@ function togglePhysicsAB() {
     race.p.rearFlex = undefined;
   }
   for (const r of [race.p, ...(race.rivals || [])]) if (r) r.relaxF = r.relaxR = r.forkRate = 0;
-  // Carve is the default. The v0.3.243 handling (1) is only used by the tests.
-  race.physicsVariant = race.physicsVariant === 2 ? 0 : 2;
+  resetChassis();
+  const next = { 7: 0, 0: 2, 2: 3, 3: 5, 5: 6, 6: 7 };
+  const labels = ['A · Original', '', 'C · Carve', 'D', '', 'F', 'G', 'H'];
+  race.physicsVariant = next[race.physicsVariant] ?? 7;
   race.legacyPhysics = race.physicsVariant === 0;
-  physicsAB.textContent = race.legacyPhysics ? 'Physics A · Original' : 'Physics C · Carve';
-  physicsRide.textContent = race.legacyPhysics ? 'PHYSICS A' : 'PHYSICS C';
+  bikeControls();
+  physicsAB.textContent = 'Physics ' + labels[race.physicsVariant];
+  physicsRide.textContent = 'PHYSICS ' + labels[race.physicsVariant][0];
   physicsRide.setAttribute('aria-label', physicsRide.textContent + ' — switch physics');
 }
 physicsAB.addEventListener('click', togglePhysicsAB);

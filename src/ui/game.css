@@ -1323,3 +1323,18 @@ body.award-open #aimMark {
     font-size: 10px;
   }
 }
+
+/* Keep the build visible even when the Airpark hides the normal HUD. */
+body .actions #physicsRide {
+  color: #171324;
+  background: #ffbf32;
+  border: 1px solid #ffe29a;
+  text-shadow: none;
+  padding-block: 2px;
+  line-height: 1.05;
+}
+body .actions #physicsRide::before {
+  content: attr(data-version);
+  display: block;
+  font: 800 11px/1.15 system-ui;
+}
