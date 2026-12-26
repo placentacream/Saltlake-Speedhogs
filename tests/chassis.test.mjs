@@ -66,3 +66,26 @@ test('default H clears all three Airpark rings and lands under throttle', async 
   assert.equal(ride[4], 'BRAKE');
   assertClean();
 });
+
+test('H recovers from a crash and can drive away in the Airpark', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), { manual: true });
+  const state = await page.evaluate(async () => {
+    await menuTest.launch('free');
+    const { race, update } = playtest;
+    const step = (n) => {
+      for (let i = 0; i < n; i++) update(1 / 120);
+    };
+    step(20);
+    race.p.health = 0;
+    step(1);
+    const crashed = !!race.wreck;
+    step(860);
+    const rest = [race.p.grounded, race.p.speed, race.p.vy, race.p.health];
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+    step(120);
+    return { crashed, rest, speed: race.p.speed, wreck: !!race.wreck };
+  });
+  assert.ok(state.crashed && !state.wreck && state.rest[0] && state.rest[3] === 100, JSON.stringify(state));
+  assert.ok(Math.hypot(state.rest[1], state.rest[2]) < 0.1 && state.speed > 2, JSON.stringify(state));
+  assertClean();
+});

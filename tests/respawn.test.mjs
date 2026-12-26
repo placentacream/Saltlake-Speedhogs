@@ -62,6 +62,8 @@ test('repeated half-pipe crashes remount on the floor without an impulse or anot
           $('equipBike').click();
         }
         await menuTest.launch('free');
+        // This trace checks Carve-specific wallContact and wallAir flags.
+        playtest.race.physicsVariant = 2;
         const { race, track, update } = playtest,
           p = race.p;
         const tick = () => update(1 / 120);
