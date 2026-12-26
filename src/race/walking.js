@@ -55,6 +55,15 @@ walkCamera.onclick = () => {
   toggleWalkCamera();
   walkCamera.blur();
 };
+export function bikeControls() {
+  const chassis = [3, 5, 6, 7].includes(race.physicsVariant) && !race.foot && !race.driven;
+  touchPad.querySelector('[data-k=" "]').textContent = race.driven ? 'REVERSE' : chassis ? 'BRAKE' : 'VAULT';
+  touchPad.querySelector('[data-k="s"]').textContent = chassis ? 'BACK ↑' : 'BRAKE ↑';
+  if (!race.foot && !race.driven)
+    rideHelp.innerHTML = chassis
+      ? rideHelpHTML.replace('Space</b> lean back', 'S</b> lean back').replace('Shift/S', 'Shift/Space')
+      : rideHelpHTML;
+}
 function walkingUI() {
   if (race.foot && (race.driven || race.foot.fall)) race.foot.frontView = false;
   syncWalkCamera();
@@ -71,13 +80,13 @@ function walkingUI() {
   document.querySelector('.meters .meterrow span').textContent = race.driven
     ? 'CAR CONDITION'
     : 'BIKE CONDITION';
-  touchPad.querySelector('[data-k=" "]').textContent = race.driven ? 'REVERSE' : 'VAULT';
   rideHelp.innerHTML = race.driven
     ? '<b>W / Shift</b> gas &nbsp; <b>S</b> brake &nbsp; <b>Space</b> reverse<br><b>A / D</b> steer &nbsp; <b>F</b> get out when stopped' +
       (race.driven.style === 4 ? ' &nbsp; <b>N</b> nitro' : '')
     : race.foot
       ? '<b>← → / A D</b> turn &nbsp; <b>↑ ↓ / W S</b> walk &nbsp; <b>Shift</b> run &nbsp; <b>F</b> get on / in<br><b>M</b> weapon &nbsp; <b>J / K</b> attack &nbsp; <b>G</b> pistol'
       : rideHelpHTML;
+  bikeControls();
   for (const b of walkButtons)
     b.textContent = race.driven
       ? b.dataset.k === 's'

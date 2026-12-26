@@ -65,6 +65,7 @@ test('bike rides up, leaves the wall and lands without a restart', async (t) => 
         await menuTest.launch('free');
         const { race, update } = playtest;
         race.legacyPhysics = legacy;
+        race.physicsVariant = legacy ? 0 : 2;
         const p = race.p;
         Object.assign(p, {
           worldX: x,

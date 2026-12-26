@@ -118,6 +118,7 @@ test('the CPU renderer also keeps the Copper Pass rider together on a bend', asy
       return id === this.MAX_VERTEX_ATTRIBS ? 8 : get.apply(this, arguments);
     };
     await menuTest.launch('custom');
+    playtest.race.physicsVariant = 2; // Match the original fixed-duration Carve drive.
   });
   await page.keyboard.down('Shift');
   for (const ticks of [180, 550]) {

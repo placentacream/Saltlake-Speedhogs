@@ -80,7 +80,7 @@ const race = {
   sound: true,
   legacyPhysics: false,
   // 0 is the original handling, 1 the v0.3.243 handling and 2 Carve.
-  physicsVariant: 2,
+  physicsVariant: 7,
   leanMode: true,
   nextEntry: 1,
   driven: null,
