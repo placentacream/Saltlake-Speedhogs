@@ -1,4 +1,5 @@
-import { airpark, strip, yard } from './network.js';
+import { strip, yard } from './network.js';
+import { onApron } from './terrain.js';
 
 // Named geographical regions shared by the Island Map, sidebar, and live HUD.
 export const sections = [
@@ -13,7 +14,7 @@ export const sections = [
 ];
 
 export function sectionAt(x, d) {
-  if (Math.abs(x - airpark[0]) < 240 && d > airpark[1] - 80 && d < airpark[1] + 720) return 'Skyline Airpark';
+  if (onApron(x, d)) return 'Skyline Airpark';
   if (Math.abs(x - yard[0]) < 165 && Math.abs(d - yard[1]) < 155) return 'Drift Pad';
   if (Math.abs(x - strip[0]) < 240 && d > 520 && d < 1720) return 'Saltlake Airfield';
   if (x < -1420 && d > -1950 && d < 1950) return x < -2180 ? 'West Coast' : 'Midtown';

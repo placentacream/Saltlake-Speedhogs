@@ -1,9 +1,10 @@
 import { waterfront } from './harbour.js';
 import { addLandmarks } from './landmarks.js';
 import { batch } from './geometry.js';
-import { sea, airpark, yard } from './network.js';
+import { sea, yard } from './network.js';
+import { onApron } from './terrain.js';
 import { ids, colors, spawnAt, typeFor } from './trips.js';
-import { stuntRamps } from './ramps.js';
+import { stuntRamps, rampPoint } from './ramps.js';
 import { clamp } from '../math.js';
 
 export const sector = 192;
@@ -289,34 +290,28 @@ export function districts(map) {
   }
   // Visual launch chevrons along the four off-road stunt kickers.
   for (const r of stuntRamps) {
-    const sn = Math.sin(r.heading),
-      cs = Math.cos(r.heading);
-    const rx = cs,
-      rd = -sn;
     prop(
       r.x,
       r.d,
       (m) => {
-        for (const s of [-1, 1]) {
-          const edge = r.width * 0.52 * s;
-          const a = [r.x + rx * edge, r.d + rd * edge, map.grade(r.x + rx * edge, r.d + rd * edge) + 0.2];
-          const b = [
-            r.x + sn * r.length + rx * edge,
-            r.d + cs * r.length + rd * edge,
-            map.grade(r.x + sn * r.length + rx * edge, r.d + cs * r.length + rd * edge) + 0.35,
-          ];
-          m.beam(a, b, 0.28, lemon, 10);
+        // Trace the same triangles as the tyres. A single straight beam
+        // between the ends floats well above the middle of the curve.
+        const point = (along, side) => {
+          const [x, d] = rampPoint(r, along, side);
+          return [x, d, map.heightAt(x, d) + 0.14];
+        };
+        for (const side of [-r.width / 2, r.width / 2]) {
+          let a = point(0, side);
+          for (let k = 0; k < r.length; k += 2) {
+            const b = point(Math.min(k + 2, r.length), side);
+            m.beam(a, b, 0.28, lemon, 10);
+            a = b;
+          }
         }
         for (let k = 6; k <= r.length - 2; k += 7) {
-          const cx = r.x + sn * k,
-            cd = r.d + cs * k;
-          const cy = map.grade(cx, cd) + 0.14;
           const w = r.width * 0.34;
-          const tip = [cx + sn * 2.2, cd + cs * 2.2, map.grade(cx + sn * 2.2, cd + cs * 2.2) + 0.14];
-          const left = [cx - rx * w, cd - rd * w, cy];
-          const right = [cx + rx * w, cd + rd * w, cy];
-          m.beam(left, tip, 0.26, lemon, 10);
-          m.beam(right, tip, 0.26, lemon, 10);
+          const tip = point(k + 2, 0);
+          for (const side of [-w, w]) m.beam(point(k, side), tip, 0.26, lemon, 10);
         }
       },
       720
@@ -324,7 +319,7 @@ export function districts(map) {
   }
   // Sparse background forest. Road verges and all take-off paths stay clear.
   const clear = (x, d) =>
-    (Math.abs(x - airpark[0]) < 245 && d > airpark[1] - 55 && d < airpark[1] + 720) ||
+    onApron(x, d, 15) ||
     (Math.abs(x - yard[0]) < 155 && Math.abs(d - yard[1]) < 145) ||
     (Math.abs(x - 1350) < 116 && d > 560 && d < 1825) ||
     stuntRamps.some((r) => Math.hypot(x - r.x, d - r.d) < r.length + 42);

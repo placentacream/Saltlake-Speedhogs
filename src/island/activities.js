@@ -6,7 +6,7 @@ import { batch } from './geometry.js';
 import { islandChime } from './audio.js';
 import { awardStunt } from './stunts.js';
 import { timeLabel } from './trips.js';
-import { stuntRamps, rampLift } from './ramps.js';
+import { stuntRamps, rampLift, rampPoint } from './ramps.js';
 
 export { stuntRamps, rampLift };
 
@@ -69,12 +69,9 @@ export function buildActivities(map) {
   }
 
   const rampRing = (id, name, ramp) => {
-    const sn = Math.sin(ramp.heading),
-      cs = Math.cos(ramp.heading);
-    const x = ramp.x + sn * (ramp.length + 13),
-      d = ramp.d + cs * (ramp.length + 13);
-    const base = map.grade(ramp.x + sn * ramp.length, ramp.d + cs * ramp.length);
-    return { id, name, x, d, y: base + 4.8, r: 7.2, kind: 'jump' };
+    const [x, d] = rampPoint(ramp, ramp.length + 13);
+    const base = map.heightAt(...rampPoint(ramp, ramp.length));
+    return { id, name, x, d, y: base + 3.6, r: 7.2, kind: 'jump', heading: ramp.heading };
   };
   const nodeRing = (id, name, nodeId, lift = 2.4) => {
     const [x, d] = map.nodes[nodeId];
@@ -92,9 +89,10 @@ export function buildActivities(map) {
       name: 'Skyline Giant Jump',
       x: airpark[0],
       d: airpark[1] + 206,
-      y: airpark[2] + 72,
+      y: airpark[2] + 91,
       r: 10.5,
       kind: 'jump',
+      heading: 0,
     },
     { id: 'ring-bridge-top', name: 'Bridge Crest', x: -600, d: 0, y: -69.5, r: 6.2, kind: 'land' },
     rampRing('ring-pad-jump', 'Drift Pad Kicker', stuntRamps[0]),

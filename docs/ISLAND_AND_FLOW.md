@@ -65,6 +65,14 @@ Use `?mode=pad` to go directly to the Drift Pad for a flat steering test. Use `?
 - The chassis carries velocity, yaw, bank, pitch and their rates through takeoff. Yaw is around gravity, roll around the forward tangent and pitch around the banked axle. In the air use **A/D**, **Z/X** and **W/S** respectively. Normal load controls the contribution of the tyres and lean balance. Small aerodynamic and rider corrections remain in flight. This is a game model with tuned forces and a simplified inertia model.
 - `src/physics/ride-flow.js` samples terrain and resolves the park perimeter as a circular wall. It refines contacts near the lip and accounts for the changing coordinate frame on drawn roads. The existing collision, ejection and damage systems handle impacts.
 
+### Building and checking jumps
+
+Free Mode and the island share the Airpark floor in `src/park/layout.js`. The island leaves the perimeter open. A ramp changes the height under the tyres. Its slope, approach speed, suspension loads and landing elevation determine the flight. Keep the same bike physics on and off the ramp.
+
+For the four separate island jumps, `src/island/ramps.js` adds a height profile to the local terrain. Check the ground under the whole approach, face and landing. Place the lip on a 4 m terrain grid line. The map start is `runup` metres behind the foot of the jump. Set the ring and paint relative to the sampled surface the bike rides.
+
+The automated checks in `tests/island-activities.test.mjs` compare the shared ramps with the rendered terrain and drive the stock bike from all five island map starts. They check the forces at takeoff, ring clearance, gravity during flight, and a stable landing. Rebuild the single file with `npm run build` and run `npm test` before sharing a change.
+
 ## Measured handling
 
 `npm run handling` drives the game through its input handlers at 120 Hz. It records every third tick. The following Chromium run uses the same starting state per test. Turns and braking start at 36 m/s on the flat pad. The 0.2 s tap and full turn use full throttle.
@@ -87,7 +95,9 @@ The comparison is against the selectable Carve in upstream 0.3.291 at `eed1056`.
 
 ## Performance and diagnostics
 
-The island uses 52 connected road segments covering 53.8 km and 33 junctions. The route graph, height samples, minimap and checkpoint courses share the same geometry. The near terrain uses 96 m tiles sampled every 4 m, with matching collision triangles. A worker prepares tiles ahead. A synchronous path covers first sight and browsers without workers. The renderer uses camera-relative geometry, instanced plants, distance-based detail and a shared least-recently-used mesh cache. The limits are 256 terrain blocks, 36 staged meshes, eight worker requests and 540 cached mesh buffers or 44 MiB. Split-screen renders multiple views of one simulation.
+The island uses 52 connected road segments covering 53.8 km and 33 junctions. The route graph, height samples, minimap and checkpoint courses share the same geometry. Near terrain uses 96 m tiles sampled every 4 m. Airpark tiles subdivide those triangles to retain the original 2 m ramp profiles. The renderer can omit midpoints only where the surface stays identical.
+
+A worker prepares tiles ahead. A synchronous path covers first sight and browsers without workers. The renderer uses camera-relative geometry, instanced plants, distance-based detail and a shared least-recently-used mesh cache. The limits are 256 terrain blocks, 36 staged meshes or 6 MiB of vertex data, eight worker requests and 540 cached mesh buffers or 44 MiB. Split-screen renders multiple views of one simulation.
 
 Island traffic uses 15 two-way circuits on the road network. The initial population includes 168 moving cars, 47 commuter motorbikes, 18 racers in eight crews and 42 parked cars. Beyond the riders’ immediate area, drivers follow lane distances at 10 Hz, with lookahead for bends, queues and junctions. Within 73 metres they use the game’s vehicle physics. The bodies stay active to 118 metres to avoid changing representations repeatedly. Local players share this set of vehicles.
 

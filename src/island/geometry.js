@@ -1,6 +1,6 @@
 import { clamp, lerp } from '../math.js';
 import { sea, airpark, yard } from './network.js';
-import { size, step, smooth, landHeight } from './terrain.js';
+import { size, step, smooth, landHeight, onApron } from './terrain.js';
 
 // Coordinates in this module are [east, north, height]. Convert once on
 // upload. Colour and material share two attributes with the game's meshes.
@@ -128,12 +128,31 @@ export function ocean() {
   m.quad([-a, -a, sea], [a, -a, sea], [a, a, sea], [-a, a, sea], '008bad', -1);
   return m;
 }
+
+// Four fine cells can share the original two triangles when every edge
+// midpoint and the diagonal midpoint lie on those triangles exactly.
+function canMerge(grid, k, row) {
+  const a = grid[k],
+    b = grid[k + 2],
+    c = grid[k + 2 * row + 2],
+    d = grid[k + 2 * row];
+  return (
+    grid[k + 1] * 2 === a + b &&
+    grid[k + row] * 2 === a + d &&
+    grid[k + row + 1] * 2 === a + c &&
+    grid[k + row + 2] * 2 === b + c &&
+    grid[k + 2 * row + 1] * 2 === c + d
+  );
+}
+
 export function tileLand(map, i, j, span, stride) {
   const x = i * span,
     d = j * span,
-    m = batch(x, d),
-    n = span / stride;
+    m = batch(x, d);
   const precise = span === size && stride === step ? map.block(i, j) : null;
+  const n = precise ? Math.sqrt(precise.length) - 1 : span / stride;
+  const refined = precise && n === 2 * (size / step);
+  stride = span / n;
   const vertices = [];
   let low = 1e6,
     high = -1e6;
@@ -151,25 +170,27 @@ export function tileLand(map, i, j, span, stride) {
   const pad = (x, d) => Math.abs(x - yard[0]) < 145 && Math.abs(d - yard[1]) < 135;
   for (let b = 0; b < n; b++)
     for (let a = 0; a < n; a++) {
-      const slot = b * (n + 1) + a,
+      const slot = b * (n + 1) + a;
+      const merged = refined && canMerge(precise, (b & ~1) * (n + 1) + (a & ~1), n + 1);
+      if (merged && ((a | b) & 1)) continue;
+      const skip = merged ? 2 : 1,
+        width = stride * skip,
         A = vertices[slot],
-        B = vertices[slot + 1],
-        C = vertices[slot + n + 2],
-        D = vertices[slot + n + 1];
+        B = vertices[slot + skip],
+        C = vertices[slot + (n + 2) * skip],
+        D = vertices[slot + (n + 1) * skip];
       if (Math.max(A[2], B[2], C[2], D[2]) < sea - 0.2) continue;
-      const X = A[0] + stride / 2,
-        Z = A[1] + stride / 2,
+      const X = A[0] + width / 2,
+        Z = A[1] + width / 2,
         Y = (A[2] + C[2]) * 0.5;
-      const near = stride <= 16 ? map.nearest(X, Z, 28) : null;
+      const apron = onApron(X, Z);
+      const concrete = apron && Z >= airpark[1] + 8;
+      const near = !concrete && width <= 16 ? map.nearest(X, Z, 28) : null;
       let kind = 1,
         half = 0,
         axisX = 0,
         axisD = 0;
-      const apron = Math.abs(X - airpark[0]) < 218 && Z > airpark[1] - 40 && Z < airpark[1] + 690;
-      if (apron && Z >= airpark[1] + 8) {
-        kind = 6;
-        half = 1000;
-      } else if (near && near.dist <= near.r.width + stride * 0.78 + 1) {
+      if (near && near.dist <= near.r.width + width * 0.78 + 1) {
         kind = { bridge: 3, trail: 4, runway: 5 }[near.r.kind] || 2;
         half = near.r.width;
         axisX = Math.sin(near.heading);
@@ -207,8 +228,8 @@ export function tileLand(map, i, j, span, stride) {
         } else m.add(v, col, kind, u, t, half);
       }
       function face(p, q, r) {
-        const riseX = ((q[2] - p[2]) * (r[1] - p[1]) - (r[2] - p[2]) * (q[1] - p[1])) / (stride * stride);
-        const riseD = ((q[0] - p[0]) * (r[2] - p[2]) - (r[0] - p[0]) * (q[2] - p[2])) / (stride * stride);
+        const riseX = ((q[2] - p[2]) * (r[1] - p[1]) - (r[2] - p[2]) * (q[1] - p[1])) / (width * width);
+        const riseD = ((q[0] - p[0]) * (r[2] - p[2]) - (r[0] - p[0]) * (q[2] - p[2])) / (width * width);
         const gradient = Math.hypot(riseX, riseD);
         const light =
           0.65 +

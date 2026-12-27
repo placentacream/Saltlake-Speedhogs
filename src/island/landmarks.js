@@ -1,4 +1,5 @@
 import { sea, airpark, yard } from './network.js';
+import { onApron } from './terrain.js';
 import { stuntRamps } from './ramps.js';
 
 const white = 'fff4d8',
@@ -18,7 +19,7 @@ const random = (n) => {
 };
 
 function clearOfZones(x, d) {
-  if (Math.abs(x - airpark[0]) < 245 && d > airpark[1] - 55 && d < airpark[1] + 720) return false;
+  if (onApron(x, d, 15)) return false;
   if (Math.abs(x - yard[0]) < 155 && Math.abs(d - yard[1]) < 145) return false;
   if (Math.abs(x - 1350) < 118 && d > 560 && d < 1825) return false;
   if (stuntRamps.some((r) => Math.hypot(x - r.x, d - r.d) < r.length + 40)) return false;

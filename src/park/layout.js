@@ -105,6 +105,11 @@ export function parkHeights() {
 export function parkHeight(x, d) {
   const r = radial(x, d);
   if (r) return wallHeight(r);
+  return parkFloor(x, d);
+}
+// The island shares the entire riding surface and leaves its exits open.
+// The perimeter walls only surround the standalone park.
+export function parkFloor(x, d) {
   const a = parkHeights();
   const u = clamp((x - edge.left) / cell, 0, columns - 1);
   const v = clamp((d - edge.near) / cell, 0, rows - 1);

@@ -2,8 +2,9 @@ import { launchBoat } from './boating.js';
 import { meetTeam, teamGuide } from './crews.js';
 import { roadAdvice } from './advice.js';
 import { districts } from './scenery.js';
-import { buildIsland } from './terrain.js';
-import { launch, sea, airpark, yard } from './network.js';
+import { buildIsland, onApron } from './terrain.js';
+import { onRamp } from './ramps.js';
+import { launch, sea, yard } from './network.js';
 import { buildActivities, medalForTime, showdownGuide, stepActivities, stepShowdown } from './activities.js';
 import { sectionAt } from './sections.js';
 import { freshStunt, stepStunts } from './stunts.js';
@@ -121,7 +122,7 @@ export function enterIsland() {
   return s.spawn;
 }
 export function roadPenalty(p) {
-  if (Math.abs(p.x - airpark[0]) < 222 && p.d - airpark[1] > -40 && p.d - airpark[1] < 695) return 0;
+  if (onApron(p.x, p.d)) return 0;
   if (Math.abs(p.x - yard[0]) < 145 && Math.abs(p.d - yard[1]) < 135) return 0;
   const near = island.map.nearest(p.x, p.d, 32);
   if (!near) return 2;
@@ -185,7 +186,7 @@ function findRoute(p, trial, near) {
     const dest = gps.trap
         ? [gps.trap.x, gps.trap.d, gps.trap.y]
         : gps.ramp
-          ? [gps.ramp.x, gps.ramp.d, map.grade(gps.ramp.x, gps.ramp.d)]
+          ? [gps.ramp.x, gps.ramp.d, map.heightAt(gps.ramp.x, gps.ramp.d)]
           : map.nodes[gps.id],
       gap = distance(p, dest);
     const route = near && near.dist < gap ? map.route(near, gps.tree) : { line: [dest], length: 0 };
@@ -287,6 +288,7 @@ export function islandStep(race, dt, notify, reset) {
     if (s.gps?.id === id) setDestination(null);
   }
   if (s.gps?.trap && distance(p, [s.gps.trap.x, s.gps.trap.d]) < 34) setDestination(null);
-  if (s.gps?.ramp && distance(p, [s.gps.ramp.x, s.gps.ramp.d]) < 40) setDestination(null);
+  // A ramp start is already nearby. Clear the route when we reach its face.
+  if (s.gps?.ramp && onRamp(s.gps.ramp, p.x, p.d)) setDestination(null);
   plan(p);
 }

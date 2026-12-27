@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { browserFor, gamePage } from './harness.mjs';
-import { buildIsland, landHeight } from '../src/island/terrain.js';
+import { buildIsland, landHeight, size, step } from '../src/island/terrain.js';
+import { tileLand } from '../src/island/geometry.js';
+import { jumps, moonshot, parkHeight } from '../src/park/layout.js';
 import { districts } from '../src/island/scenery.js';
 import { sea } from '../src/island/network.js';
 import { ids, eventCourse, loadProgress, saveProgress } from '../src/island/trips.js';
@@ -27,6 +29,96 @@ const map = buildIsland(copper);
 map.courses = Object.fromEntries(ids.map((id) => [id, eventCourse(map, id)]));
 map.activities = buildActivities(map);
 map.districts = districts(map);
+
+test('the island keeps the park lips and draws the same surface the wheels ride', () => {
+  const [x, d, y] = map.nodes.free;
+  const near = (u, v) => map.heightAt(x + u, d + v) - y;
+  const same = (u, v) => assert.ok(Math.abs(near(u, v) - parkHeight(u, v)) < 1e-5, [u, v].join(', '));
+  for (let z = 0; z <= 730; z += 0.5) same(0, z);
+  for (const [u, v, width, run, , top, sideways] of jumps) {
+    for (const side of [-width, 0, width]) {
+      for (let a = -run - top; a <= run + top; a += 0.5)
+        same(u + (sideways ? a : side), v + (sideways ? side : a));
+    }
+  }
+  assert.equal(near(0, moonshot.lip), moonshot.height);
+  assert.equal(map.block(0, 0).length, (size / step + 1) ** 2);
+
+  // Read the actual rendered triangles on both sides of a tile edge.
+  for (const z of [530, 630]) {
+    const i = Math.floor(x / size),
+      j = Math.floor((d + z) / size);
+    const mesh = tileLand(map, i, j, size, step),
+      a = mesh.data;
+    let area = 0;
+    for (let k = 0; k < a.length; k += 30) {
+      const width = a[k + 10] - a[k],
+        depth = a[k + 12] - a[k + 2];
+      const twice = Math.abs(width * (a[k + 22] - a[k + 2]) - depth * (a[k + 20] - a[k]));
+      if (!twice) continue; // Vertical skirts.
+      area += twice / 2;
+      const X = mesh.x + (a[k] + a[k + 10] + a[k + 20]) / 3;
+      const D = mesh.d - (a[k + 2] + a[k + 12] + a[k + 22]) / 3;
+      const h = (a[k + 1] + a[k + 11] + a[k + 21]) / 3;
+      assert.ok(Math.abs(map.heightAt(X, D) - h) < 1e-5);
+    }
+    assert.equal(area, size * size);
+  }
+});
+
+test('the stock bike clears all five jump rings with no extra launch impulse', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    phone: true,
+    width: 390,
+    height: 844,
+    reducedMotion: 'reduce',
+  });
+  await page.evaluate(() => menuTest.engine().then(() => menuTest.launch('island')));
+  for (const id of ['free', ...stuntRamps.map((r) => r.id)]) {
+    const result = await page.evaluate((id) => {
+      const { race, island, update } = playtest;
+      const $ = (id) => document.getElementById(id);
+      $('islandMapButton').click();
+      $('atlasPlaces').value = id;
+      $('atlasPlaces').dispatchEvent(new Event('change'));
+      $('atlasGo').click();
+      const ringId = id === 'free' ? 'ring-airpark' : id.replace('ramp-', 'ring-') + '-jump';
+      const ring = island.map.activities.rings.find((q) => q.id === ringId);
+      const p = race.p,
+        dt = 1 / 120;
+      let closest = Infinity,
+        error = 0,
+        time = 0,
+        runout = 0;
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+      for (let i = 0; i < 2250 && race.p === p && !race.wreck && runout < 90; i++) {
+        const vy = p.vy;
+        update(dt);
+        // Include the last loaded tick so a scripted kick at the lip also fails.
+        const { front, rear, mass } = p.flow;
+        const support = (front.y + rear.y) / mass;
+        error = Math.max(error, Math.abs((p.vy - vy) / dt - (support - 9.81)));
+        if (!p.grounded) {
+          closest = Math.min(closest, Math.hypot(p.x - ring.x, p.d - ring.d, p.alt + 1 - ring.y));
+          error = Math.max(error, Math.abs(support));
+          time += dt;
+          runout = 0;
+        } else if (time > 0.5) {
+          runout++;
+        }
+      }
+      dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+      const landed = race.p === p && !race.wreck && runout === 90;
+      return { closest, error, time, landed, gps: island.gps?.id, collected: !!island.progress.rings[ringId] };
+    }, id);
+    const info = id + ' ' + JSON.stringify(result);
+    assert.ok(result.landed && result.collected, info);
+    assert.ok(result.closest < 1.5 && result.error < 1e-7, info);
+    if (id !== 'free') assert.ok(result.gps !== id && result.time > 1 && result.time < 2.6, info);
+  }
+  assertClean();
+});
 
 test('stunt ramps stay clear of roads and boat lanes while lifting off-road terrain smoothly', () => {
   const boats = shipping();

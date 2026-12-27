@@ -1,5 +1,5 @@
 import { clamp, lerp } from '../math.js';
-import { parkHeight } from '../park/layout.js';
+import { cell, edge, parkFloor } from '../park/layout.js';
 import { roadNetwork, sea, airpark, strip, yard } from './network.js';
 import { rampLift } from './ramps.js';
 
@@ -57,25 +57,56 @@ function platform(y, x, d, [cx, cd, height], w, l, margin) {
 }
 const stride = size / step;
 const key = (i, j) => 128 * i + j;
+// The park floor already runs out to zero at its borders. Only blend the
+// underlying landscape so even the outermost jumps retain their full shape.
+const parkEdge = (x, d) => Math.max(edge.left - x, x - edge.right, -d - 40, d - edge.far);
+export const onApron = (x, d, margin = 0) => parkEdge(x - airpark[0], d - airpark[1]) < margin;
+function parkSurface(x, d) {
+  return parkEdge(x, d) < 0 ? parkFloor(x, d) : 0;
+}
+
+// Split only the blocks that contain the park. Subdivide the existing island
+// triangles first so their edges still meet the coarser surrounding blocks.
+// Then add the original park vertices, including crests between island samples.
+function withPark(base, x, d) {
+  if (parkEdge(x + size / 2, d + size / 2) >= size / 2) return base;
+  const n = size / cell;
+  const grid = new Float32Array((n + 1) ** 2);
+  for (let b = 0, k = 0; b <= n; b++)
+    for (let a = 0; a <= n; a++) {
+      const y = gridHeight(base, stride, (a * cell) / step, (b * cell) / step);
+      grid[k++] = y + parkSurface(x + a * cell, d + b * cell);
+    }
+  return grid;
+}
+
+function gridHeight(grid, n, a, b) {
+  const u = Math.min(n - 1, a | 0),
+    v = Math.min(n - 1, b | 0),
+    s = a - u,
+    t = b - v,
+    k = u + v * (n + 1);
+  return (
+    grid[k] * (1 - Math.max(s, t)) +
+    grid[k + n + 2] * Math.min(s, t) +
+    (s > t ? grid[k + 1] * (s - t) : grid[k + n + 1] * (t - s))
+  );
+}
 
 // The renderer, both wheels, cars, debris and walking use the same triangles.
 // Keep a small LRU of resident blocks; keys are deterministic across unloads.
 export function buildIsland(copper) {
   const map = roadNetwork(copper);
   const nearby = [];
-  function grade(x, d) {
+  function baseGrade(x, d) {
     let y = natural(x, d);
     const dx = x - airpark[0],
       dd = d - airpark[1];
-    let jump = 0;
-    if (Math.abs(dx) < 330 && dd > -130 && dd < 816) {
-      const edge = Math.max(Math.abs(dx) - 218, -dd - 40, dd - 690);
-      jump = edge < 0 ? parkHeight(dx, dd) * smooth(-edge / 28) : 0;
-      y = lerp(y, airpark[2], smooth(1 - edge / 104));
-    }
+    const border = parkEdge(dx, dd);
+    if (border < 104) y = lerp(y, airpark[2], smooth(1 - border / 104));
     y = platform(y, x, d, [strip[0], 1250, strip[2]], 108, 556, 128);
     y = platform(y, x, d, yard, 145, 135, 92);
-    if (!map.nearest(x, d, 164, nearby)) return y + jump + rampLift(x, d);
+    if (!map.nearest(x, d, 164, nearby)) return y + rampLift(x, d);
     let sum = 0,
       total = 0,
       amount = 0,
@@ -120,7 +151,10 @@ export function buildIsland(copper) {
     // Level the common run-up. The sloping connector from City Circuit
     // used to bank the jump face enough to divert a straight launch.
     const apron = smooth((87 - Math.abs(dx)) / 42) * smooth((dd + 16) / 12) * smooth((600 - dd) / 90);
-    return lerp(surface, airpark[2], apron) + jump + rampLift(x, d);
+    return lerp(surface, airpark[2], apron) + rampLift(x, d);
+  }
+  function grade(x, d) {
+    return baseGrade(x, d) + parkSurface(x - airpark[0], d - airpark[1]);
   }
   const blocks = new Map();
   function warm(i, j, data) {
@@ -139,31 +173,23 @@ export function buildIsland(copper) {
     }
     data = new Float32Array((stride + 1) ** 2);
     for (let b = 0, n = 0; b <= stride; b++)
-      for (let a = 0; a <= stride; a++) data[n++] = grade(i * size + a * step, j * size + b * step);
+      for (let a = 0; a <= stride; a++) data[n++] = baseGrade(i * size + a * step, j * size + b * step);
+    data = withPark(data, i * size - airpark[0], j * size - airpark[1]);
     warm(i, j, data);
     return data;
   }
-  let I, J, grid;
+  let I, J, grid, n, spacing;
   function heightAt(x, d) {
     const i = Math.floor(x / size),
       j = Math.floor(d / size);
     if (i !== I || j !== J) {
       grid = block(i, j);
+      n = Math.sqrt(grid.length) - 1;
+      spacing = size / n;
       I = i;
       J = j;
     }
-    const a = (x - i * size) / step,
-      b = (d - j * size) / step;
-    const u = a | 0,
-      v = b | 0,
-      s = a - u,
-      t = b - v,
-      k = u + v * (stride + 1);
-    return (
-      grid[k] * (1 - Math.max(s, t)) +
-      grid[k + stride + 2] * Math.min(s, t) +
-      (s > t ? grid[k + 1] * (s - t) : grid[k + stride + 1] * (t - s))
-    );
+    return gridHeight(grid, n, (x - i * size) / spacing, (d - j * size) / spacing);
   }
   const course = {
     name: 'Saltlake Island',

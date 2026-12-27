@@ -7,11 +7,21 @@ export const idFor = (i, j, span, stride) => 'g' + i + '/' + j + '/' + span + '/
 export function stream(map, visible) {
   const ready = new Map(),
     pending = new Set();
-  let worker;
+  let worker,
+    staged = 0;
+  function remove(id) {
+    const mesh = ready.get(id);
+    if (mesh) {
+      staged -= mesh.data.byteLength;
+      ready.delete(id);
+    }
+    return mesh;
+  }
   function stop() {
     worker?.terminate();
     worker = null;
     ready.clear();
+    staged = 0;
     pending.clear();
   }
   if (typeof Worker === 'function') {
@@ -25,8 +35,10 @@ export function stream(map, visible) {
         pending.delete(id);
         if (visible.has(id)) return;
         map.warm(i, j, grid);
-        // A 96 m tile is at most 158 KiB. Cap CPU staging separately from GPU cache.
-        if (ready.size >= 36) ready.delete(ready.keys().next().value);
+        // Airpark tiles carry more detail. Keep the same staging budget.
+        staged += tile.data.byteLength;
+        while (ready.size && (ready.size >= 36 || staged > 6 * 1024 * 1024))
+          remove(ready.keys().next().value);
         ready.set(id, tile);
       };
     } catch {
@@ -41,11 +53,8 @@ export function stream(map, visible) {
       return { worker: !!worker, ready: ready.size, pending: pending.size, hits };
     },
     take(id) {
-      const mesh = ready.get(id);
-      if (mesh) {
-        ready.delete(id);
-        hits++;
-      }
+      const mesh = remove(id);
+      if (mesh) hits++;
       return mesh;
     },
     ahead(x, d) {

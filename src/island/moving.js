@@ -164,13 +164,17 @@ export function moving(life, p, depth, clipped, map, boat, collectedRings) {
       const dist2 = (ring.x - p.x) ** 2 + (ring.d - p.d) ** 2;
       if (dist2 > 980 ** 2 || clipped(ring.x, ring.d, ring.y, 6)) continue;
       const bob = Math.sin(life.clock * 2.6 + ring.x * 0.05) * 0.45;
+      // Spin jump targets around the approach axis so the opening stays visible.
+      const spin = life.clock * 1.45 + ring.d * 0.01;
       stamp(
         model('ring' + (ring.kind === 'water' ? 'w' : 'g'), () => ringMesh(ring.kind === 'water')),
         ring.x,
         ring.d,
         ring.y + bob,
-        life.clock * 1.45 + ring.d * 0.01,
-        1
+        ring.heading ?? spin,
+        1,
+        0,
+        ring.kind === 'jump' ? spin : 0
       );
     }
   }

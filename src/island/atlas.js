@@ -14,6 +14,7 @@ import {
   trialMedals,
 } from './activities.js';
 import { sectionAt } from './sections.js';
+import { rampPoint } from './ramps.js';
 import { noticeText } from '../ui/hud.js';
 
 const labels = { trial: 'Time trial', park: 'Practice', race: 'Race', view: 'Lookout' };
@@ -448,11 +449,8 @@ export function bindAtlas(launch) {
       arrive('pier', { ...trap.approach });
       setDestination(trap.id);
     } else if (ramp) {
-      const sn = Math.sin(ramp.heading),
-        cs = Math.cos(ramp.heading);
-      const sx = ramp.x - sn * 95,
-        sd = ramp.d - cs * 95;
-      arrive('pier', { x: sx, d: sd, alt: island.map.grade(sx, sd), heading: ramp.heading, pitch: 0 });
+      const [x, d] = rampPoint(ramp, -ramp.runup);
+      arrive('pier', { x, d, alt: island.map.heightAt(x, d), heading: ramp.heading, pitch: 0 });
       setDestination(ramp.id);
     } else {
       const crew = byId(id);
