@@ -69,9 +69,11 @@ Use `?mode=pad` to go directly to the Drift Pad for a flat steering test. Use `?
 
 Free Mode and the island share the Airpark floor in `src/park/layout.js`. The island leaves the perimeter open. A ramp changes the height under the tyres. Its slope, approach speed, suspension loads and landing elevation determine the flight. Keep the same bike physics on and off the ramp.
 
-The 64 m opening jump is intentionally oversized. The next jump on the centre line is a 6 m tabletop. Its yellow approach rises over 68 m, followed by a 50 m deck and an 84 m rounded landing marked in teal. The 19 m jump is to the left, clear of the landing zone.
+The 64 m opening jump is intentionally oversized. The 13 m jump sits to the right so slower bikes have room to land. The next jump on the centre line is a 6 m tabletop. Its yellow approach rises over 68 m, followed by a 50 m deck and an 84 m rounded landing marked in teal. The 19 m jump is to the left, clear of the landing zone.
 
-At full throttle in Free Mode the stock Flow bike left the former 26 m approach at 164 km/h and 24.2°, with 3.88 s in the air. The new approach gave 165 km/h and 9.8°, with 1.79 s in the air and an 80 m flight. The island also measured 1.79 s. These are observations from 120 Hz runs. The simulation has no airtime target.
+At full throttle in Free Mode the stock Flow bike left the former 26 m approach at 164 km/h and 24.2°, with 3.88 s in the air. The new approach gave 165 km/h and 9.8°, with 1.80 s in the air and an 81 m flight. The island measured 1.81 s from its map start. These are observations from 120 Hz runs. The simulation has no airtime target.
+
+While both tyres are off the ground, Flow compares the wheel speeds for drive control and suspends the wheelie limiter. Changing the terrain underneath a bike in free flight must leave its wheel speeds, pitch and trajectory unchanged. The regression test in `tests/park.test.mjs` compares every tick of the same flight over flat and undulating ground.
 
 For the four separate island jumps, `src/island/ramps.js` adds a height profile to the local terrain. Check the ground under the whole approach, face and landing. Place the lip on a 4 m terrain grid line. The map start is `runup` metres behind the foot of the jump. Set the ring and paint relative to the sampled surface the bike rides.
 

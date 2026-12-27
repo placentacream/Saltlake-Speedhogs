@@ -1,4 +1,5 @@
 import { clamp } from '../math.js';
+import { moonshot } from '../park/layout.js';
 import { sea, airpark } from './network.js';
 import { onLane, project, cycle } from './lanes.js';
 import { running } from './crews.js';
@@ -9,6 +10,8 @@ import { timeLabel } from './trips.js';
 import { stuntRamps, rampLift, rampPoint } from './ramps.js';
 
 export { stuntRamps, rampLift };
+
+const jumpRadius = 4;
 
 const trapDefs = [
   ['trap-bridge', 'Saltwater Bridge', 'pier', 'bay', 0.52, 100, 130, 155],
@@ -69,9 +72,9 @@ export function buildActivities(map) {
   }
 
   const rampRing = (id, name, ramp) => {
-    const [x, d] = rampPoint(ramp, ramp.length + 13);
+    const [x, d] = rampPoint(ramp, ramp.length + 9);
     const base = map.heightAt(...rampPoint(ramp, ramp.length));
-    return { id, name, x, d, y: base + 3.6, r: 7.2, kind: 'jump', heading: ramp.heading };
+    return { id, name, x, d, y: base + 2.6, r: jumpRadius, kind: 'jump', heading: ramp.heading };
   };
   const nodeRing = (id, name, nodeId, lift = 2.4) => {
     const [x, d] = map.nodes[nodeId];
@@ -88,9 +91,10 @@ export function buildActivities(map) {
       id: 'ring-airpark',
       name: 'Skyline Giant Jump',
       x: airpark[0],
-      d: airpark[1] + 206,
-      y: airpark[2] + 91,
-      r: 10.5,
+      // Close to the lip, before the different garage builds diverge.
+      d: airpark[1] + moonshot.lip + 13,
+      y: airpark[2] + moonshot.height + 10.5,
+      r: jumpRadius,
       kind: 'jump',
       heading: 0,
     },
@@ -145,9 +149,10 @@ export function medalForTime(course, seconds) {
 }
 
 // Spinning golden Speedhog ring mesh for moving.js.
-export function ringMesh(water = false) {
+export function ringMesh(kind) {
   const m = batch();
-  const outer = water ? 3.2 : 2.55,
+  const water = kind === 'water';
+  const outer = water ? 3.2 : kind === 'jump' ? jumpRadius : 2.55,
     inner = outer - 0.48,
     depth = 0.28;
   const col = water ? '38f8ec' : 'ffd028',
@@ -243,6 +248,12 @@ export function stepActivities(island, race, dt, notify, saveProgress) {
       dd = p.d - ring.d,
       dy = (p.alt ?? 0) + 1 - ring.y;
     if (dx * dx + dd * dd > ring.r * ring.r || Math.abs(dy) > Math.max(4.5, ring.r * 0.72)) continue;
+    if (ring.kind === 'jump') {
+      // Award the ring at its face. Allow one metre for the length of the bike.
+      const sn = Math.sin(ring.heading),
+        cs = Math.cos(ring.heading);
+      if (Math.abs(dx * sn + dd * cs) > 1 || Math.hypot(dx * cs - dd * sn, dy) > ring.r) continue;
+    }
     island.progress.rings[ring.id] = true;
     saveProgress(island.progress);
     const collected = Object.keys(island.progress.rings).length;

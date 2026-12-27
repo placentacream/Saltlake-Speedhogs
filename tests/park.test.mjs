@@ -47,6 +47,10 @@ test('ramp crest is part of the same rideable terrain as the approach and runout
   close(parkHeight(0, moonshot.start), 0);
   close(parkHeight(0, moonshot.lip), 64);
   close(parkHeight(0, moonshot.end), 0);
+  // Slower garage builds can touch down just beyond the ramp's back face.
+  for (const x of [-12, 0, 12]) {
+    for (let d = moonshot.end; d < 440; d += 2) close(parkHeight(x, d), 0);
+  }
 });
 test('the opening ramp and gates work with normal throttle on both physics settings and the supercar', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
@@ -110,6 +114,45 @@ test('the opening ramp and gates work with normal throttle on both physics setti
     );
     assert.equal(landed.gates, hoops.length, JSON.stringify(landed));
   }
+  assertClean();
+});
+
+test('an obstacle far under a flying bike cannot change its wheel speed or pitch', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    reducedMotion: 'reduce',
+    width: 640,
+    height: 360,
+  });
+  const result = await page.evaluate(async () => {
+    await menuTest.engine();
+    const { race, track, update } = playtest;
+    async function flight(ground) {
+      await menuTest.launch('free');
+      const p = race.p,
+        park = track.course.heightAt;
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+      const samples = [];
+      try {
+        for (let i = 0; i < 1800 && p.d < 200; i++) update(1 / 120);
+        track.course.heightAt = ground;
+        for (let i = 0; i < 360; i++) {
+          update(1 / 120);
+          if (p.grounded || p.alt - ground(p.x, p.d) < 30) throw Error('Expected free flight');
+          samples.push([p.speed, p.vy, p.pitch, p.pitchRate, p.rearOmega, p.flow.drive]);
+        }
+      } finally {
+        track.course.heightAt = park;
+        dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+      }
+      return samples;
+    }
+    const flat = await flight(() => 0);
+    const rolling = await flight((x, d) => 7 * Math.sin((d - 220) / 6));
+    const i = flat.findIndex((row, i) => row.some((n, j) => n !== rolling[i][j]));
+    return { i, flat: flat[i], rolling: rolling[i] };
+  });
+  assert.equal(result.i, -1, JSON.stringify(result));
   assertClean();
 });
 

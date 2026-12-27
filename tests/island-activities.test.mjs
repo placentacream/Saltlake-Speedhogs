@@ -90,6 +90,7 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
       const p = race.p,
         dt = 1 / 120;
       let closest = Infinity,
+        pickup,
         error = 0,
         time = 0,
         runout = 0;
@@ -102,6 +103,9 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
         const { front, rear, mass } = p.flow;
         const support = (front.y + rear.y) / mass;
         error = Math.max(error, Math.abs((p.vy - vy) / dt - (support - 9.81)));
+        if (pickup === undefined && island.progress.rings[ringId]) {
+          pickup = Math.hypot(p.x - ring.x, p.d - ring.d, p.alt + 1 - ring.y);
+        }
         if (!p.grounded) {
           closest = Math.min(closest, Math.hypot(p.x - ring.x, p.d - ring.d, p.alt + 1 - ring.y));
           error = Math.max(error, Math.abs(support));
@@ -115,10 +119,10 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
       }
       dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
       const landed = race.p === p && !race.wreck && runout >= 90 && (!finish || p.d >= finish);
-      return { closest, error, flights, landed, gps: island.gps?.id, collected: !!island.progress.rings[ringId] };
+      return { closest, error, flights, landed, gps: island.gps?.id, pickup };
     }, id);
     const info = id + ' ' + JSON.stringify(result);
-    assert.ok(result.landed && result.collected, info);
+    assert.ok(result.landed && result.pickup < 2.5, info);
     assert.ok(result.closest < 1.5 && result.error < 1e-7, info);
     if (id === 'free') {
       // The giant opener is deliberate. The ordinary tabletop should give

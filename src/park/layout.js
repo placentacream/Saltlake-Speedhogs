@@ -34,14 +34,14 @@ export const pipes = [
   [-138, 469, 45, 75, 18],
   [148, 638, 45, 54, 17],
 ];
-// After the giant jump a stock bike can already reach 165 km/h.
-// Keep the 6 m lip at 530 m and give it a long, descending landing.
-// The tall kicker and the cross jump sit clear of this runout.
-export const tabletop = [0, 555, 14, 68, 6, 25, 0, 84];
 // x, centre distance, half width, run-up, height, half top, sideways,
 // optional rounded landing length. All dimensions are in metres.
+// After the giant jump a stock bike can already reach 165 km/h.
+// Keep the 6 m lip at 530 m and give it a long, descending landing.
+export const tabletop = [0, 555, 14, 68, 6, 25, 0, 84];
 export const jumps = [
-  [0, 268, 25, 28, 13, 6, 0],
+  // Slower bikes land here after the opener. Keep the centre clear.
+  [44, 268, 12, 28, 13, 6, 0],
   tabletop,
   [-58, 630, 18, 40, 19, 0, 0],
   [-61, 62, 14, 18, 7, 5, 0],

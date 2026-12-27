@@ -94,8 +94,12 @@ export function rideControlled(p, dt, input) {
   if (reversing) drive = -4.2 * padBrake * clamp(1 + Math.min(p.speed, p.rearOmega * WHEEL_RADIUS) / 4, 0, 1);
   if (padGas > 0 && !padBrake && !boosting && !input.digital) drive *= padGas;
   if (build) drive *= build.drive;
-  let nose = p.pitch - Math.atan(gradient(p));
-  drive *= clamp(1 - 2.4 * Math.max(0, nose + 0.18 * p.pitchRate - (p.lifting ? 0.49 : 0.24)), 0, 1);
+  // Wheelie control measures pitch against the road under a grounded bike.
+  // Terrain far below an airborne Flow bike must not change its motor torque.
+  if (!airborne || !usingFlow()) {
+    const nose = p.pitch - Math.atan(gradient(p));
+    drive *= clamp(1 - 2.4 * Math.max(0, nose + 0.18 * p.pitchRate - (p.lifting ? 0.49 : 0.24)), 0, 1);
+  }
   if (usingFlow()) {
     rideFlow(
       p,

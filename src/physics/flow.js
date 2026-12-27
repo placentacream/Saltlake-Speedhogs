@@ -123,8 +123,10 @@ function fork(p, q, body, arm, share, front, dt, sample) {
   const rx = ny * td - nd * ty,
     rd = nx * ty - ny * tx,
     ry = nd * tx - nx * td;
-  const u = tx * ux + td * ud + ty * uy,
-    v = rx * ux + rd * ud + ry * uy;
+  // A tyre with no contact has no road speed or sideways scrub. The
+  // drive slip limiter can still compare the two wheel speeds in flight.
+  const u = load ? tx * ux + td * ud + ty * uy : p.frontOmega * wheel,
+    v = load ? rx * ux + rd * ud + ry * uy : 0;
   q.angle = Math.atan2(v, Math.sqrt(u * u + 2.8 ** 2));
   q.along = u;
   const roll = front ? p.frontOmega : p.rearOmega;
