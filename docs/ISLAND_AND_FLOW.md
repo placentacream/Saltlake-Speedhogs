@@ -77,7 +77,7 @@ While both tyres are off the ground, Flow compares the wheel speeds for drive co
 
 For the four separate island jumps, `src/island/ramps.js` adds a height profile to the local terrain. Check the ground under the whole approach, face and landing. Place the lip on a 4 m terrain grid line. The map start is `runup` metres behind the foot of the jump. Set the ring and paint relative to the sampled surface the bike rides.
 
-The automated checks in `tests/island-activities.test.mjs` compare the shared ramps with the rendered terrain and drive the stock bike from all five island map starts. They check the forces at takeoff, ring clearance, gravity during flight, and a stable landing. Rebuild the single file with `npm run build` and run `npm test` before sharing a change.
+The automated checks in `tests/island-activities.test.mjs` compare the shared ramps with the rendered terrain and drive the stock bike and every garage preset from all five island jump starts. They check the forces at takeoff, interpolate the rider's path through each ring, verify gravity during flight and check for a stable landing. Rebuild the single file with `npm run build` and run `npm test` before sharing a change.
 
 ## Measured handling
 

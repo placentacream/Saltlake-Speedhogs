@@ -5,6 +5,7 @@ import { browserFor, gamePage } from './harness.mjs';
 import { buildIsland, landHeight, size, step } from '../src/island/terrain.js';
 import { tileLand } from '../src/island/geometry.js';
 import { jumps, moonshot, parkHeight } from '../src/park/layout.js';
+import { presets, tune } from '../src/garage/builds.js';
 import { districts } from '../src/island/scenery.js';
 import { sea } from '../src/island/network.js';
 import { ids, eventCourse, loadProgress, saveProgress } from '../src/island/trips.js';
@@ -66,7 +67,7 @@ test('the island keeps the park lips and draws the same surface the wheels ride'
   }
 });
 
-test('the stock bike clears all five jump rings with no extra launch impulse', async (t) => {
+test('stock and garage bikes clear all five jump rings with no extra launch impulse', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
     manual: true,
     phone: true,
@@ -75,74 +76,113 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
     reducedMotion: 'reduce',
   });
   await page.evaluate(() => menuTest.engine().then(() => menuTest.launch('island')));
-  for (const id of ['free', ...stuntRamps.map((r) => r.id)]) {
-    const result = await page.evaluate((id) => {
-      const { race, island, update } = playtest;
-      const $ = (id) => document.getElementById(id);
-      $('islandMapButton').click();
-      $('atlasPlaces').value = id;
-      $('atlasPlaces').dispatchEvent(new Event('change'));
-      const hint = $('localHint').textContent;
-      $('atlasGo').click();
-      if (id !== 'free') {
-        const ramp = island.map.activities.ramps.find((r) => r.id === id);
-        const distance = Math.hypot(race.p.x - ramp.x, race.p.d - ramp.d);
-        if (Math.abs(distance - ramp.runup) > 0.01 || !hint.includes(' ' + ramp.runup + ' m '))
-          throw Error(id + ' started ' + distance + ' m from the ramp. ' + hint);
+  for (const [i, [name, build]] of [['Stock', null], ...presets].entries()) {
+    if (build) {
+      await page.evaluate((index) => {
+        const $ = (id) => document.getElementById(id);
+        $('buildBike').click();
+        $('bikePreset').value = String(index);
+        $('bikePreset').dispatchEvent(new Event('change'));
+        $('equipBike').click();
+      }, i - 1);
+    }
+    for (const id of ['free', ...stuntRamps.map((r) => r.id)]) {
+      const result = await page.evaluate(driveJump, id);
+      const info = name + ' ' + id + ' ' + JSON.stringify(result);
+      assert.equal(result.mass, build ? tune(build).mass : 245, info);
+      assert.ok(result.landed && result.pickup <= 1 && result.gps !== id, info);
+      assert.ok(result.miss < (build ? result.opening : 1.5) && result.error < 1e-7, info);
+      if (id === 'free') {
+        // Heavy bikes may bounce briefly after the giant. Keep the landing
+        // clear of any additional jumps before the ordinary tabletop.
+        const major = result.flights.filter((time) => time > 0.5);
+        assert.equal(major.length, 2, info);
+        const [giant, table] = major;
+        assert.ok(giant > 4 && table > 1 && table < 2.6, info);
+        if (!build) assert.ok(result.flights.length === 2 && giant > 6 && table > 1.3 && table < 2.3, info);
+      } else {
+        const [jump] = result.flights;
+        assert.ok(result.flights.length === 1 && jump > 1 && jump < 2.7, info);
       }
-      const ringId = id === 'free' ? 'ring-airpark' : id.replace('ramp-', 'ring-') + '-jump';
-      const ring = island.map.activities.rings.find((q) => q.id === ringId);
-      const finish = id === 'free' ? island.map.nodes.free[1] + 700 : 0;
-      const flights = [];
-      const p = race.p,
-        dt = 1 / 120;
-      let closest = Infinity,
-        pickup,
-        error = 0,
-        time = 0,
-        runout = 0;
-      dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
-      for (let i = 0; i < 3300 && race.p === p && !race.wreck; i++) {
-        if (finish ? p.d >= finish : runout >= 90) break;
-        const vy = p.vy;
-        update(dt);
-        // Include the last loaded tick so a scripted kick at the lip also fails.
-        const { front, rear, mass } = p.flow;
-        const support = (front.y + rear.y) / mass;
-        error = Math.max(error, Math.abs((p.vy - vy) / dt - (support - 9.81)));
-        if (pickup === undefined && island.progress.rings[ringId]) {
-          pickup = Math.hypot(p.x - ring.x, p.d - ring.d, p.alt + 1 - ring.y);
-        }
-        if (!p.grounded) {
-          closest = Math.min(closest, Math.hypot(p.x - ring.x, p.d - ring.d, p.alt + 1 - ring.y));
-          error = Math.max(error, Math.abs(support));
-          time += dt;
-          runout = 0;
-        } else {
-          if (time > 0.1) flights.push(time);
-          time = 0;
-          if (flights.length) runout++;
-        }
-      }
-      dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
-      const landed = race.p === p && !race.wreck && runout >= 90 && (!finish || p.d >= finish);
-      return { closest, error, flights, landed, gps: island.gps?.id, pickup };
-    }, id);
-    const info = id + ' ' + JSON.stringify(result);
-    assert.ok(result.landed && result.pickup < 2.5, info);
-    assert.ok(result.closest < 1.5 && result.error < 1e-7, info);
-    if (id === 'free') {
-      // The giant opener is deliberate. The ordinary tabletop should give
-      // one shorter flight, then keep rolling down the landing.
-      const [giant, table] = result.flights;
-      assert.ok(result.flights.length === 2 && giant > 6 && table > 1.3 && table < 2.3, info);
-    } else {
-      const [jump] = result.flights;
-      assert.ok(result.gps !== id && result.flights.length === 1 && jump > 1 && jump < 2.6, info);
     }
   }
   assertClean();
 });
+
+// Runs in the game page with a fresh map start and full throttle.
+function driveJump(id) {
+  const { race, island, update } = playtest;
+  const $ = (id) => document.getElementById(id);
+  $('islandMapButton').click();
+  $('atlasPlaces').value = id;
+  $('atlasPlaces').dispatchEvent(new Event('change'));
+  const hint = $('localHint').textContent;
+  $('atlasGo').click();
+  if (id !== 'free') {
+    const ramp = island.map.activities.ramps.find((r) => r.id === id);
+    const distance = Math.hypot(race.p.x - ramp.x, race.p.d - ramp.d);
+    if (Math.abs(distance - ramp.runup) > 0.01 || !hint.includes(' ' + ramp.runup + ' m '))
+      throw Error(id + ' started ' + distance + ' m from the ramp. ' + hint);
+  }
+  const ringId = id === 'free' ? 'ring-airpark' : id.replace('ramp-', 'ring-') + '-jump';
+  const ring = island.map.activities.rings.find((q) => q.id === ringId);
+  delete island.progress.rings[ringId];
+  const sn = Math.sin(ring.heading),
+    cs = Math.cos(ring.heading);
+  const finish = id === 'free' ? island.map.nodes.free[1] + 700 : 0;
+  const flights = [];
+  const p = race.p,
+    dt = 1 / 120;
+  let miss,
+    pickup,
+    error = 0,
+    time = 0,
+    runout = 0;
+  dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+  for (let i = 0; i < 4600 && race.p === p && !race.wreck; i++) {
+    if (finish ? p.d >= finish : runout >= 90) break;
+    const { x, d, alt, vy } = p;
+    update(dt);
+    // Include the last loaded tick so a scripted kick at the lip also fails.
+    const { front, rear, mass } = p.flow;
+    const support = (front.y + rear.y) / mass;
+    error = Math.max(error, Math.abs((p.vy - vy) / dt - (support - 9.81)));
+    // Interpolate the rider's centre at the ring plane. A pickup
+    // alone does not prove the rider passed through the visible hole.
+    const before = (x - ring.x) * sn + (d - ring.d) * cs;
+    const after = (p.x - ring.x) * sn + (p.d - ring.d) * cs;
+    if (pickup === undefined && island.progress.rings[ringId]) pickup = Math.abs(after);
+    if (before < 0 && after >= 0 && !p.grounded) {
+      const u = -before / (after - before);
+      miss = Math.hypot(
+        x + u * (p.x - x) - ring.x,
+        d + u * (p.d - d) - ring.d,
+        alt + u * (p.alt - alt) + 1 - ring.y
+      );
+    }
+    if (!p.grounded) {
+      error = Math.max(error, Math.abs(support));
+      time += dt;
+      runout = 0;
+    } else {
+      if (time > 0.1) flights.push(time);
+      time = 0;
+      if (flights.length) runout++;
+    }
+  }
+  dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+  const landed = race.p === p && !race.wreck && runout >= 90 && (!finish || p.d >= finish);
+  return {
+    miss,
+    opening: ring.r - 0.48,
+    mass: p.flow.mass,
+    error,
+    flights,
+    landed,
+    gps: island.gps?.id,
+    pickup,
+  };
+}
 
 test('stunt ramps stay clear of roads and boat lanes while lifting off-road terrain smoothly', () => {
   const boats = shipping();
