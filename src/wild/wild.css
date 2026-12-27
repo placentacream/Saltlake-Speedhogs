@@ -20,7 +20,7 @@
 [data-wild] .actions > :not(#pause),
 [data-wild] .touch :is(.weapon, .pistol),
 [data-wild] .touch [data-k='k'],
-[data-wild]:not([data-wild='wild-gnome']) .touch [data-k='j'] {
+[data-wild]:not([data-wild='wild-pirates']) .touch [data-k='j'] {
   display: none !important;
 }
 #wildTally {
@@ -47,7 +47,7 @@
   text-align: center;
   font-size: clamp(14px, 2.5vmin, 24px);
 }
-[data-wild='wild-lava'] #wildMeter {
+[data-wild='wild-cat'] #wildMeter {
   top: calc(20% + 26px);
 }
 #wildMeter > div {
@@ -210,33 +210,33 @@
     gap: 10px;
   }
 }
-#lavaArt {
-  background-image: url('./lava.webp');
+#clockArt {
+  background-image: url('./clock.webp');
 }
-#gnomeArt {
-  background-image: url('./gnome.webp');
+#twisterArt {
+  background-image: url('./twister.webp');
 }
-#hungryArt {
-  background-image: url('./hungry.webp');
+#krakenArt {
+  background-image: url('./kraken.webp');
 }
-#moonArt {
-  background-image: url('./moon.webp');
+#piratesArt {
+  background-image: url('./pirates.webp');
 }
-#discoArt {
-  background-image: url('./disco.webp');
+#catArt {
+  background-image: url('./cat.webp');
 }
-#bowlingArt {
-  background-image: url('./bowling.webp');
+#coasterArt {
+  background-image: url('./coaster.webp');
 }
 @media (max-width: 1000px), (max-height: 480px) {
   #wildIntro {
     bottom: 17%;
   }
 }
-[data-wild='wild-lava'] #wildPop {
+[data-wild='wild-cat'] #wildPop {
   top: 35%;
 }
-/* The gnome's fire button sits across both arrows on a phone. */
+/* The fire button sits across both arrows on a phone. */
 [data-wild] .touch [data-k='j'] {
   grid-column: 1 / -1;
 }

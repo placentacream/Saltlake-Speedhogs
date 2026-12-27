@@ -78,28 +78,20 @@ export function moo() {
   note(340, 0.7, 0.08, 'square', 200);
 }
 
-// Four on the floor at 128 beats a minute. Parts join as the heat rises.
-const tick = 60 / 128 / 4;
-const bass = [0, 0, 12, 0, 0, 12, 0, 12, -4, -4, 8, -4, -2, 10, -2, 10];
-const stabs = [[0, 3, 7], [0, 3, 7], [-4, 0, 3], [-2, 2, 5]];
-let next = 0,
-  at = 0;
-export function startDisco() {
-  next = at = 0;
+export function meow() {
+  note(430, 0.22, 0.24, 'sawtooth', 780);
+  if (ready()) note(780, 0.6, 0.24, 'sawtooth', 330, audio.currentTime + 0.2);
 }
-export function disco(heat) {
-  if (!ready()) return;
-  if (next < audio.currentTime - 0.3) next = audio.currentTime + 0.05;
-  for (; next < audio.currentTime + 0.14; next += tick, at++) {
-    const s = at % 16,
-      bar = Math.floor(at / 16) % 4;
-    if (s % 4 === 0) note(150, 0.22, 0.75, 'sine', 42, next);
-    if (s % 4 === 2) hiss(0.09, 0.16, 7500, 'highpass', 7500, next);
-    if (heat > 0.15 && s % 8 === 4) hiss(0.17, 0.32, 1900, 'bandpass', 1500, next);
-    const root = 55 * 2 ** ([0, 0, -4, -2][bar] / 12);
-    if (s % 2 === 0) note(root * (s % 4 === 2 ? 2 : 1), 0.14, 0.24, 'sawtooth', undefined, next);
-    if (heat > 0.3 && [2, 5, 8, 11, 14].includes(s))
-      for (const n of stabs[bar]) note(440 * 2 ** (n / 12), 0.13, 0.055, 'square', undefined, next);
-    if (heat > 0.6) note(880 * 2 ** ((bass[s] + [0, 7, 3, 12][at % 4]) / 12), 0.07, 0.05, 'square', undefined, next);
-  }
+// Something very large and not pleased.
+export function roar(size = 1) {
+  note(150 / size, 1.1, 0.4, 'sawtooth', 62 / size);
+  note(97 / size, 1.3, 0.35, 'square', 40 / size);
+  hiss(1.1, 0.35, 700 / size, 'bandpass', 240 / size);
+}
+export function splash(size = 1) {
+  hiss(0.4 + size * 0.5, 0.25 + size * 0.2, 2600, 'lowpass', 300);
+}
+export function thunder() {
+  hiss(0.12, 0.7, 5000, 'highpass', 1500);
+  hiss(1.8, 0.8, 500, 'lowpass', 50);
 }

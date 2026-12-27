@@ -8,7 +8,7 @@ test('each of the six wild things starts, runs, draws and hands the game back', 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.evaluate(() => window.menuTest.engine());
-  for (const id of ['lava', 'gnome', 'hungry', 'moon', 'disco', 'bowling']) {
+  for (const id of ['clock', 'twister', 'kraken', 'pirates', 'cat', 'coaster']) {
     const seen = await page.evaluate(async (id) => {
       await menuTest.launch('wild-' + id);
       const { race, update, render } = playtest;

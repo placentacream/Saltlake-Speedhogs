@@ -10,7 +10,7 @@ Press **Escape** to pause. **Restart race** returns everyone to the starting gri
 
 ## Six wild things
 
-**Six wild things** on the menu opens six short events, and adding `#wild` to the address goes straight to them. **Lava run** is a 3 km escape from a tidal wave. **Gnomezilla** is a boss fight with a giant garden gnome. In **Hungry hog** you grow by eating the town. **Moonshot** flies a rocket bike to the moon. **Disco inferno** speeds up with every pad you hit. In **Hog bowling** you are the ball. Each keeps your best result in this browser. Their code is in `src/wild`.
+**Six wild things** on the menu opens six short events, and adding `#wild` to the address goes straight to them. **Time crash** races the clock from the dinosaurs to the end of time. **Tornado rodeo** climbs the inside of a twister, rounding up cows. **Kraken** is a boss fight at sea: ride up an arm and punch the eye. **Sky pirates** is free flying among islands, with seven airships to shoot down. In **Cat attack** you are toy sized and a cat is chasing. **Ghost coaster** hops between three rails round a haunted park. Each keeps your best result in this browser. Their code is in `src/wild`.
 
 ## Soundtrack
 

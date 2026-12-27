@@ -9,24 +9,24 @@ import { returnToRoad } from '../race/reset.js';
 import { startRace, keys } from '../race/session.js';
 import { installCourse } from '../race/courses.js';
 import { setRiderStyle } from '../render/rider.js';
-import { clear, drawSky, flush, glow } from './gfx.js';
+import { clear, drawSky, flush, glow, setUp } from './gfx.js';
 import { fanfare, trombone } from './sound.js';
-import { lava } from './lava.js';
-import { gnome } from './gnome.js';
-import { hungry } from './hungry.js';
-import { moon } from './moon.js';
-import { disco } from './disco.js';
-import { bowling } from './bowling.js';
+import { clock } from './clock.js';
+import { twister } from './twister.js';
+import { kraken } from './kraken.js';
+import { pirates } from './pirates.js';
+import { cat } from './cat.js';
+import { coaster } from './coaster.js';
 
 // Six events that borrow the race's bikes, physics and cameras. Each one is an
 // object with a course and a few hooks; everything they share lives here.
 export const wildCourses = {
-  'wild-lava': lava,
-  'wild-gnome': gnome,
-  'wild-hungry': hungry,
-  'wild-moon': moon,
-  'wild-disco': disco,
-  'wild-bowling': bowling,
+  'wild-clock': clock,
+  'wild-twister': twister,
+  'wild-kraken': kraken,
+  'wild-pirates': pirates,
+  'wild-cat': cat,
+  'wild-coaster': coaster,
 };
 const order = Object.keys(wildCourses);
 let current = null,
@@ -34,6 +34,7 @@ let current = null,
 
 export const held = (...names) => names.some((k) => keys.has(k));
 export const steering = () =>
+  (__TEST__ && window.wildSteer) ||
   controller.padSteer || Number(held('d', 'arrowright')) - Number(held('a', 'arrowleft'));
 
 // ---- Particles ------------------------------------------------------------
@@ -245,7 +246,7 @@ export function stopWild() {
 function begin() {
   const w = race.wild,
     game = wildCourses[current];
-  Object.assign(w, { over: null, timeScale: 1, time: 0, giant: null, shake: 0, pointer: false });
+  Object.assign(w, { over: null, timeScale: 1, time: 0, giant: null, view: null, size: 1, shake: 0, pointer: false });
   sparks.length = 0;
   $('wildEnd').hidden = true;
   $('wildHeat').style.opacity = 0;
@@ -287,6 +288,7 @@ function camera(view, dt) {
   const w = race.wild,
     game = wildCourses[current];
   const out = game.camera?.(view, dt, w) || view;
+  setUp(out.up);
   if (w.shake > 0.01) {
     const t = performance.now() * 0.06;
     out.eye[0] += Math.sin(t) * w.shake;
@@ -297,7 +299,7 @@ function camera(view, dt) {
 const look = {};
 function sky(eye, target, fov, aspect) {
   const game = wildCourses[current];
-  Object.assign(look, { stars: 0, kind: 0, pulse: 0, sun: null, sunCol: null, ambient: null, tint: [1, 1, 1] });
+  Object.assign(look, { stars: 0, kind: 0, pulse: 0, sun: null, sunCol: null, ambient: null, cloud: null, fogStart: null, tint: [1, 1, 1] });
   Object.assign(look, { glow: [0, 0, 0], glowDir: [0, 0.3, -1], fogEnd: 400 }, game.look(race.wild));
   look.time = race.wild.time;
   look.fog ??= look.horizon;

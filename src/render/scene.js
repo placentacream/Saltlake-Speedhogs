@@ -96,6 +96,7 @@ function render(dt, shot) {
     fov,
     offset = 0,
     heightOffset = 0,
+    up,
   } = shot || (race.wild ? race.wild.camera(raceCamera(dt), dt) : raceCamera(dt));
   function drawTraffic(...a) {
     return profilePass((graphics.shadowPass ? 'shadow.' : 'main.') + 'traffic', drawTrafficRaw, ...a);
@@ -143,7 +144,7 @@ function render(dt, shot) {
   const projection = perspective((fov * PI) / 180, canvas.width / Math.max(1, canvas.height), 0.22, race.wild?.far ?? 470);
   projection[8] = -offset;
   projection[9] = -heightOffset;
-  const matrix = mul(projection, view(eye, target));
+  const matrix = mul(projection, view(eye, target, up));
   graphics.aimShift = [offset, heightOffset, d];
   graphics.gunMatrix = matrix;
   graphics.gunEye = eye;

@@ -282,7 +282,8 @@ function mounted(r, dt) {
     for (const line of q.hair || [])
       for (const n of line) {
         n.pos = n.pos.map((v, k) => v + dt * velocity[k]);
-        n.vel = velocity.map((v) => clamp(-0.04 * v, -4, 4));
+        // A turned bike is posed upright first, facing down the road.
+        n.vel = race.wild.giant ? [0, 0.5, Math.min(4, r.speed * 0.06)] : velocity.map((v) => clamp(-0.04 * v, -4, 4));
       }
     q.hanging = q.saving = false;
     return;

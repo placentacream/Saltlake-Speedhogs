@@ -83,9 +83,9 @@ function perspective(fov, aspect, n, f) {
     0,
   ]);
 }
-function view(eye, target) {
+function view(eye, target, up = [0, 1, 0]) {
   let z = norm(eye.map((n, i) => n - target[i])),
-    x = norm(cross([0, 1, 0], z)),
+    x = norm(cross(up, z)),
     y = cross(z, x);
   return new Float32Array([
     x[0],
