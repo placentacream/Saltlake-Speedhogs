@@ -307,7 +307,7 @@ export function bindAtlas(launch) {
           : trap
             ? 'Fast travel places you on a 175 m run-up facing the speed trap.'
             : ramp
-              ? 'Fast travel places you on a 95 m launch run-up facing the kicker.'
+              ? 'Fast travel lines you up ' + ramp.runup + ' m before the ramp.'
               : 'Tap any pin, speed trap, ramp or crew. Press L to change sky.'
     );
   }

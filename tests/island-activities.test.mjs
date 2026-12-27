@@ -82,7 +82,14 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
       $('islandMapButton').click();
       $('atlasPlaces').value = id;
       $('atlasPlaces').dispatchEvent(new Event('change'));
+      const hint = $('localHint').textContent;
       $('atlasGo').click();
+      if (id !== 'free') {
+        const ramp = island.map.activities.ramps.find((r) => r.id === id);
+        const distance = Math.hypot(race.p.x - ramp.x, race.p.d - ramp.d);
+        if (Math.abs(distance - ramp.runup) > 0.01 || !hint.includes(' ' + ramp.runup + ' m '))
+          throw Error(id + ' started ' + distance + ' m from the ramp. ' + hint);
+      }
       const ringId = id === 'free' ? 'ring-airpark' : id.replace('ramp-', 'ring-') + '-jump';
       const ring = island.map.activities.rings.find((q) => q.id === ringId);
       const finish = id === 'free' ? island.map.nodes.free[1] + 700 : 0;
