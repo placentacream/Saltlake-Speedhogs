@@ -18,6 +18,7 @@ import { stone, broken, rockTarget } from './world/scenery.js';
 import { contactHeight, dynamics } from './physics/suspension.js';
 import { haulers } from './race/haulage.js';
 import { pollController } from './race/controller.js';
+import { startWild, stopWild, wildCourses } from './wild/core.js';
 import { leavePark } from './park/mode.js';
 import { edition } from './edition.js';
 import { fresh, startRace } from './race/session.js';
@@ -38,13 +39,15 @@ export { pollController };
 export { playDemo } from './title/director.js';
 
 export function launch(place) {
+  stopWild();
   $('handling').textContent = race.leanMode ? 'LEAN' : 'CLASSIC';
   if (place === 'editor') {
     race.mode = 'menu';
     selectCourse(edition ? 'custom' : 'city');
     fresh();
     openEditor();
-  } else {
+  } else if (wildCourses[place]) startWild(place);
+  else {
     if (place === 'local4') $('vehicleChoice').value = 'bike';
     selectCourse(place === 'local4' ? 'hills' : place);
     startRace();
@@ -58,6 +61,7 @@ $('raceMenu').onclick = $('toTitle').onclick = () => {
   race.mode = 'menu';
   clearInputs();
   leavePark();
+  stopWild();
   document.body.classList.remove('walking', 'driving', 'ejected', 'supercar');
   $('prompt').classList.remove('show');
   updateAudio();

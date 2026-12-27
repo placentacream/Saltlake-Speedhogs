@@ -166,6 +166,7 @@ function draw(g, m, col) {
   )
     return;
   if (!graphics.riderStretch && track.path3 && race.mode !== 'finished' && m !== I) m = pathMatrix(m);
+  if (graphics.giant) m = mul(graphics.giant, m);
   if (graphics.clipPlanes && (g === cube || g === sphere || g === cyl) && outside(m)) return;
   if (
     graphics.batchCity &&

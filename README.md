@@ -8,6 +8,10 @@ Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bun
 
 Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button cycle through **H** (default), **A** (Original), **C** (Carve), **D**, **F** and **G**. The D/F/G/H chassis modes use Shift for throttle, Space for braking and S or Down to lean back. The standalone 0.3.440-H build remains available as [the original experiment](Speedhogs-0.3.440-H.html). **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
 
+## Six wild things
+
+**Six wild things** on the menu opens six short events, and adding `#wild` to the address goes straight to them. **Lava run** is a 3 km escape from a tidal wave. **Gnomezilla** is a boss fight with a giant garden gnome. In **Hungry hog** you grow by eating the town. **Moonshot** flies a rocket bike to the moon. **Disco inferno** speeds up with every pad you hit. In **Hog bowling** you are the ball. Each keeps your best result in this browser. Their code is in `src/wild`.
+
 ## Soundtrack
 
 **Saltlake Speedhogs** plays over the intro and main menu. If the browser blocks autoplay, the first tap, click or keypress starts the song. **Replay intro** restarts it.

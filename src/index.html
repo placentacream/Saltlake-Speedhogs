@@ -119,6 +119,19 @@
         </div>
       </div>
     </div>
+    <div id="wildHud">
+      <div id="wildHeat"></div>
+      <div id="wildTally"><span id="wildScore"></span><span id="wildLabel"></span></div>
+      <div id="wildMeter" hidden><div><div id="wildBar"></div></div><span id="wildBarLabel"></span></div>
+      <div id="wildPop" aria-live="polite"></div>
+      <div id="wildIntro"><strong id="wildName"></strong><span id="wildGoal"></span><span id="wildKeys"></span></div>
+    </div>
+    <section id="wildEnd" aria-label="Result" hidden>
+      <h2 id="wildEndTitle"></h2>
+      <p id="wildEndLine"></p>
+      <p id="wildEndBest"></p>
+      <nav><button id="wildAgain">Again</button><button id="wildNext">Next one</button><button id="wildMenu">All six</button></nav>
+    </section>
     <div id="testSpawns" role="group" aria-label="Test vehicles" hidden>
       <button data-spawn="1"><span class="shortcut">Shift+6 · </span>Moving rider</button>
       <button data-spawn="2"><span class="shortcut">Shift+7 · </span>Moving car</button>
@@ -280,6 +293,12 @@
             </svg>
             <span>Options</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
+          <button class="pick" id="wildMenuPick" data-go="wild">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" stroke="none" d="M12 1c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-6 1-10z" />
+            </svg>
+            <span>Six wild things</span><i></i><b aria-hidden="true" class="creeper"></b>
+          </button>
         </nav>
       </div>
       <div id="instructions" aria-hidden="true">
@@ -336,6 +355,35 @@
           </div>
           <div class="race-tips">
             <b>Shift</b> Accelerate &nbsp; <b>A / D</b> Steer &nbsp; <b>S</b> Brake &nbsp; <b>N</b> Nitro
+          </div>
+        </section>
+        <section id="wild" class="sheet expanded" aria-labelledby="wildTitle" hidden>
+          <h2 id="wildTitle">Six wild <em>things</em></h2>
+          <div class="tracks">
+            <button class="course-card" data-route="wild-lava">
+              <span class="poster" id="lavaArt"></span><strong>Lava run</strong>
+              <p>A tidal wave of lava is right behind you.</p>
+            </button>
+            <button class="course-card" data-route="wild-gnome">
+              <span class="poster" id="gnomeArt"></span><strong>Gnomezilla</strong>
+              <p>Fight a 50 metre garden gnome.</p>
+            </button>
+            <button class="course-card" data-route="wild-hungry">
+              <span class="poster" id="hungryArt"></span><strong>Hungry hog</strong>
+              <p>Eat the town. Get huge. Eat the moon.</p>
+            </button>
+            <button class="course-card" data-route="wild-moon">
+              <span class="poster" id="moonArt"></span><strong>Moonshot</strong>
+              <p>Ride a rocket through burning rings.</p>
+            </button>
+            <button class="course-card" data-route="wild-disco">
+              <span class="poster" id="discoArt"></span><strong>Disco inferno</strong>
+              <p>A dance floor at 400 km/h.</p>
+            </button>
+            <button class="course-card" data-route="wild-bowling">
+              <span class="poster" id="bowlingArt"></span><strong>Hog bowling</strong>
+              <p>You are the bowling ball.</p>
+            </button>
           </div>
         </section>
         <section id="options" class="sheet" aria-labelledby="optionTitle" hidden>

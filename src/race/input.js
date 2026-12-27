@@ -56,6 +56,11 @@ const accepted = [
 ];
 function keyDown(k) {
   if (race.mode === 'finished') return;
+  // Wild events only use the riding keys. J and K fire where there is something to fire.
+  if (race.wild && ['f', 'g', 'm', 'h', 'l', 'b', 'j', 'k'].includes(k)) {
+    keys.add(k);
+    return;
+  }
   if (race.finishRun && ['shift', 'n', 'f', 'r', ' '].includes(k)) return;
   if (!keys.has(k)) {
     if (k === 'l') {
@@ -152,6 +157,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('mousedown', (e) => {
+  if (race.wild) return;
   if (race.mode === 'race' && (e.button === 0 || e.button === 2)) {
     e.preventDefault();
     if ((race.p.gun || race.p.grenade || race.p.airstrike) && e.button === 0) fireGun(e);
@@ -174,6 +180,7 @@ window.addEventListener('keydown', (e) => {
     if (race.mode === 'paused' && !e.repeat && (k === 'escape' || k === 'p')) togglePause();
     return;
   }
+  if (race.wild && /^[0-9qceov]$/.test(k)) return;
   if (k === 'c' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     toggleWalkCamera();
     return;

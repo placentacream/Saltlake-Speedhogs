@@ -11,7 +11,9 @@ import { cancelStrike, walkingUI } from './walking.js';
 import { startRace } from './session.js';
 import { clearInputs } from './input.js';
 
-function returnToRoad() {
+// A wild event picks its own spot, then calls back with force to clear the crash.
+function returnToRoad(force = false) {
+  if (race.wild && !force) return race.wild.reset();
   if (track.course?.physicsTest || track.course?.free) {
     startRace();
     return;

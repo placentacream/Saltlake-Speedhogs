@@ -199,6 +199,11 @@ window.addEventListener('titlemenu', () => {
   titleMusic();
   title.start(false);
 });
+// Finishing a wild event goes back to the six, not the front page.
+window.addEventListener('wildmenu', () => {
+  title.start(false);
+  switchPanel('wild');
+});
 arcade.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button) cue(button.id === 'backHome' ? 'back' : button.dataset.route ? 'start' : 'select');
@@ -279,7 +284,11 @@ window.addEventListener(
 export function startTitle() {
   sync();
   if (new URLSearchParams(location.search).get('mode') === 'free') launch('free');
-  else {
+  else if ((location.hash === '#wild' || document.documentElement.dataset.start === 'wild')) {
+    titleMusic();
+    title.start(false);
+    switchPanel('wild');
+  } else {
     titleMusic();
     title.start();
   }

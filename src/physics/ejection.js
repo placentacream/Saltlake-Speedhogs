@@ -38,6 +38,8 @@ const componentMass = {
   frame: 67,
 };
 function eject(...a) {
+  // Some wild events shrug off a fall instead of stopping for it.
+  if (a[0] === race.p && race.wild?.steady()) return;
   if (!diag.active) return ejectRaw(...a);
   const t = performance.now();
   try {
