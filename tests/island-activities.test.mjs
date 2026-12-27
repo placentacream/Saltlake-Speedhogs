@@ -35,9 +35,9 @@ test('the island keeps the park lips and draws the same surface the wheels ride'
   const near = (u, v) => map.heightAt(x + u, d + v) - y;
   const same = (u, v) => assert.ok(Math.abs(near(u, v) - parkHeight(u, v)) < 1e-5, [u, v].join(', '));
   for (let z = 0; z <= 730; z += 0.5) same(0, z);
-  for (const [u, v, width, run, , top, sideways] of jumps) {
+  for (const [u, v, width, run, , top, sideways, landing = run] of jumps) {
     for (const side of [-width, 0, width]) {
-      for (let a = -run - top; a <= run + top; a += 0.5)
+      for (let a = -run - top; a <= landing + top; a += 0.5)
         same(u + (sideways ? a : side), v + (sideways ? side : a));
     }
   }
@@ -85,6 +85,8 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
       $('atlasGo').click();
       const ringId = id === 'free' ? 'ring-airpark' : id.replace('ramp-', 'ring-') + '-jump';
       const ring = island.map.activities.rings.find((q) => q.id === ringId);
+      const finish = id === 'free' ? island.map.nodes.free[1] + 700 : 0;
+      const flights = [];
       const p = race.p,
         dt = 1 / 120;
       let closest = Infinity,
@@ -92,7 +94,8 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
         time = 0,
         runout = 0;
       dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
-      for (let i = 0; i < 2250 && race.p === p && !race.wreck && runout < 90; i++) {
+      for (let i = 0; i < 3300 && race.p === p && !race.wreck; i++) {
+        if (finish ? p.d >= finish : runout >= 90) break;
         const vy = p.vy;
         update(dt);
         // Include the last loaded tick so a scripted kick at the lip also fails.
@@ -104,18 +107,28 @@ test('the stock bike clears all five jump rings with no extra launch impulse', a
           error = Math.max(error, Math.abs(support));
           time += dt;
           runout = 0;
-        } else if (time > 0.5) {
-          runout++;
+        } else {
+          if (time > 0.1) flights.push(time);
+          time = 0;
+          if (flights.length) runout++;
         }
       }
       dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
-      const landed = race.p === p && !race.wreck && runout === 90;
-      return { closest, error, time, landed, gps: island.gps?.id, collected: !!island.progress.rings[ringId] };
+      const landed = race.p === p && !race.wreck && runout >= 90 && (!finish || p.d >= finish);
+      return { closest, error, flights, landed, gps: island.gps?.id, collected: !!island.progress.rings[ringId] };
     }, id);
     const info = id + ' ' + JSON.stringify(result);
     assert.ok(result.landed && result.collected, info);
     assert.ok(result.closest < 1.5 && result.error < 1e-7, info);
-    if (id !== 'free') assert.ok(result.gps !== id && result.time > 1 && result.time < 2.6, info);
+    if (id === 'free') {
+      // The giant opener is deliberate. The ordinary tabletop should give
+      // one shorter flight, then keep rolling down the landing.
+      const [giant, table] = result.flights;
+      assert.ok(result.flights.length === 2 && giant > 6 && table > 1.3 && table < 2.3, info);
+    } else {
+      const [jump] = result.flights;
+      assert.ok(result.gps !== id && result.flights.length === 1 && jump > 1 && jump < 2.6, info);
+    }
   }
   assertClean();
 });

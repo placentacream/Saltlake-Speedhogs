@@ -50,10 +50,11 @@ function paint(x, d) {
               ? amber
               : 'b59a85';
   }
-  for (const [cx, cd, w, run, h, t, side] of jumps) {
+  for (const [cx, cd, w, run, , t, side, landing] of jumps) {
     const u = Math.abs(side ? d - cd : x - cx),
-      v = Math.abs(side ? x - cx : d - cd);
-    if (u < w + 14 && v < run + t) {
+      along = side ? x - cx : d - cd;
+    if (u < w + 14 && along > -run - t && along < (landing ?? run) + t) {
+      const v = Math.abs(along);
       if (u > w + 2) return '495163';
       if (u > w - 1) return teal;
       if (v < t + 2) return amber;

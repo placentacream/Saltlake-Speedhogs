@@ -1,3 +1,26 @@
+import { tabletop } from './layout.js';
+
+// The same painted edges in both modes make the lip and landing readable.
+// Use park-local metres so the marks never move relative to the surface.
+const [, centre, width, run, , halfTop, , landing] = tabletop;
+export const tabletopPaint = `
+vec3 markTabletop(vec3 base,float x,float d){
+  float edge=${width.toFixed(1)}-x;
+  float lip=d-${(centre - halfTop).toFixed(1)};
+  float slope=d-${(centre + halfTop).toFixed(1)};
+  if(edge<0.||lip<-${run.toFixed(1)}||slope>${landing.toFixed(1)})return base;
+  vec3 navy=vec3(.11,.16,.24);
+  vec3 line=lip<0.?gold:vec3(.07,.86,.82);
+  if(edge<.35)return paper;
+  if(edge<2.3)return mix(navy,line,step(.5,fract((d+x*.74)/5.6)));
+  if(edge<2.64)return navy;
+  if(edge<2.93)return line;
+  if(abs(lip)<.75)return gold;
+  if(edge<5.4&&mod(lip,10.)<.58)return paper;
+  if(lip< -6.&&x<4.5&&mod(lip+x*.52,14.)<1.)return gold;
+  return mix(base,navy,.28);
+}`;
+
 // The park uses vertex colours, graphic lane paint and the racing renderer's
 // shadow map. The camera can see the entire park from a single jump.
 export const vertexSource = `
@@ -31,6 +54,7 @@ const vec3 paper=vec3(1.,.953,.797);
 const vec3 ink=vec3(.105,.124,.203);
 const vec3 teal=vec3(.071,.782,.783);
 const vec3 orange=vec3(1.,.269,.091);
+${tabletopPaint}
 float hash(vec2 p) {
   vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));
   a+=dot(a,a.yzx+33.33);
@@ -129,6 +153,7 @@ vec3 concrete(vec3 base, float dist){
     float len=length(vec2(p.x,d-350.));
     if(len<14.)c=mix(orange,paper,step(.5,fract(len*.14)));
   }
+  c=markTabletop(c,x,d);
   if(min(256.-x,min(752.-d,d+80.))<4.) c=mix(ink,orange,step(.5,fract((p.x+d)/7.)));
   float grain=hash(floor(p*22.))-.5;
   c+=grain*.054*(1.-smoothstep(32.,135.,dist));

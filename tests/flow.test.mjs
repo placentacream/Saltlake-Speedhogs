@@ -153,6 +153,23 @@ test('drifting launches retain yaw and sideways momentum as suspension unloads',
   }
 });
 
+test('the Airpark tabletop gives slower approaches less air and a single landing', () => {
+  const ramp = (x, d, y, q) => surfaceNormal(parkHeight, x, d, y, q);
+  let previous = 0;
+  for (const [speed, gas] of [[32, false], [40, false], [30, true], [44, true]]) {
+    const p = bike(speed, { d: 450, throttle: 1 });
+    const flights = [];
+    for (let i = 0; i < 2600 && p.d < 700; i++) {
+      const { landing } = tick(p, { gas }, ramp);
+      if (landing > 0.1) flights.push(landing);
+    }
+    const info = JSON.stringify({ speed, gas, d: p.d, flights });
+    assert.ok(p.d >= 700 && p.grounded && flights.length === 1, info);
+    assert.ok(flights[0] > previous && flights[0] < 2.3, info);
+    previous = flights[0];
+  }
+});
+
 test('gravity-axis spin stays isolated through full pitch and roll revolutions', () => {
   for (const turn of [-1, 1])
     for (const coupled of [false, true]) {

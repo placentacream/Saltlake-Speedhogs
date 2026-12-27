@@ -1,3 +1,5 @@
+import { tabletopPaint } from '../park/shaders.js';
+
 // Local tile vertices plus a camera-relative origin keep paint lines stable
 // at both ends of the island. Lighting is baked per face at mesh creation.
 export const vertexSource = `
@@ -32,6 +34,7 @@ const vec3 nightHorizon=vec3(.13,.15,.28);
 const vec3 paper=vec3(1.,.964,.85);
 const vec3 gold=vec3(1.,.76,.15);
 const vec3 cyan=vec3(.24,.97,.92);
+${tabletopPaint}
 vec3 curHorizon(){
   return mood<.5?dayHorizon:mood<1.5?sunsetHorizon:nightHorizon;
 }
@@ -135,6 +138,7 @@ vec3 ground(float kind,float dist) {
         if(along>152.)asphalt=mod(floor(across*.6)+floor(along*.6),2.)<1.?paper:vec3(.11,.18,.23);
       }else if(across<24.)asphalt=mix(vec3(.1,.23,.32),asphalt,(across-16.)/8.);
     }
+    if(material.w>1020.)asphalt=markTabletop(asphalt,across,along);
     c=mix(c,asphalt,blend);
   }
   if(kind<1.5||side<0.){

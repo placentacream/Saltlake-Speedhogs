@@ -34,12 +34,16 @@ export const pipes = [
   [-138, 469, 45, 75, 18],
   [148, 638, 45, 54, 17],
 ];
-// x, crest distance, half width, run-up, height, flat top, approach axis.
-// Both faces launch. Side banks give a way out at low speed.
+// After the giant jump a stock bike can already reach 165 km/h.
+// Keep the 6 m lip at 530 m and give it a long, descending landing.
+// The tall kicker and the cross jump sit clear of this runout.
+export const tabletop = [0, 555, 14, 68, 6, 25, 0, 84];
+// x, centre distance, half width, run-up, height, half top, sideways,
+// optional rounded landing length. All dimensions are in metres.
 export const jumps = [
   [0, 268, 25, 28, 13, 6, 0],
-  [0, 530, 14, 26, 6, 0, 0],
-  [0, 630, 31, 40, 19, 0, 0],
+  tabletop,
+  [-58, 630, 18, 40, 19, 0, 0],
   [-61, 62, 14, 18, 7, 5, 0],
   [61, 62, 14, 18, 7, 5, 0],
   [-118, 185, 17, 23, 11, 0, 1],
@@ -49,7 +53,7 @@ export const jumps = [
   [-64, 450, 14, 22, 9, 0, 0],
   [-64, 530, 14, 22, 9, 0, 0],
   [65, 565, 14, 22, 8, 3, 0],
-  [0, 710, 20, 15, 5, 1, 1],
+  [54, 710, 20, 15, 5, 1, 1],
   [-214, 340, 13, 20, 9, 0, 0],
   [213, 366, 12, 20, 10, 0, 0],
 ];
@@ -78,11 +82,13 @@ function surface(x, d) {
     const bank = t < width ? unit((t / width - 0.4) / 0.6) ** 2 : 1 - smooth((t - width) / 20);
     h = Math.max(h, bank * height * (1 - smooth((v - length + 23) / 23)));
   }
-  for (const [cx, cd, width, run, height, top, sideways] of jumps) {
+  for (const [cx, cd, width, run, height, top, sideways, landing] of jumps) {
     const u = Math.abs(sideways ? d - cd : x - cx),
-      v = Math.abs(sideways ? x - cx : d - cd);
-    if (u >= width + 14 || v >= run + top) continue;
-    h = Math.max(h, height * unit(1 - (v - top) / run) ** 2 * (1 - smooth((u - width) / 14)));
+      v = sideways ? x - cx : d - cd;
+    if (u >= width + 14 || v <= -run - top || v >= (landing ?? run) + top) continue;
+    const distance = Math.max(0, Math.abs(v) - top);
+    const profile = landing && v > 0 ? 1 - smooth(distance / landing) : (1 - distance / run) ** 2;
+    h = Math.max(h, height * profile * (1 - smooth((u - width) / 14)));
   }
   return h;
 }
