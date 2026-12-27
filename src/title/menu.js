@@ -199,6 +199,11 @@ window.addEventListener('titlemenu', () => {
   titleMusic();
   title.start(false);
 });
+// Leaving the stage goes back to its own page, not the front one.
+window.addEventListener('wildmenu', () => {
+  title.start(false);
+  switchPanel('down');
+});
 arcade.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button) cue(button.id === 'backHome' ? 'back' : button.dataset.route ? 'start' : 'select');
@@ -279,7 +284,11 @@ window.addEventListener(
 export function startTitle() {
   sync();
   if (new URLSearchParams(location.search).get('mode') === 'free') launch('free');
-  else {
+  else if (location.hash === '#down' || document.documentElement.dataset.start === 'down') {
+    titleMusic();
+    title.start(false);
+    switchPanel('down');
+  } else {
     titleMusic();
     title.start();
   }

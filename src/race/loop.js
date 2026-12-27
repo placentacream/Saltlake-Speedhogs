@@ -100,7 +100,7 @@ function loop(t) {
     const perfStart = performance.now();
     const tick = 1 / 120;
     let actualSteps = 0;
-    race.physicsCarry = race.mode === 'race' ? race.physicsCarry + dt : 0;
+    race.physicsCarry = race.mode === 'race' ? race.physicsCarry + dt * (race.wild?.timeScale ?? 1) : 0;
     while (race.physicsCarry + 1e-9 >= tick && actualSteps < 4 && race.mode === 'race') {
       if (actualSteps >= 2 && performance.now() - perfStart >= 12) break;
       diag.pairSeen.clear();

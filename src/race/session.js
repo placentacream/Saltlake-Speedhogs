@@ -163,6 +163,7 @@ function fresh({ demo = false } = {}) {
   }
   if (track.course?.free) enterPark();
   else leavePark();
+  if (!demo) race.wild?.begin();
   updateHud();
 }
 

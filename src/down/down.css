@@ -1,0 +1,157 @@
+/* Heads-up display */
+#downGauge,
+#downMirror,
+#downKit {
+  display: none;
+}
+[data-wild='only-down'] #downGauge {
+  position: absolute;
+  top: 31%;
+  bottom: 24%;
+  right: max(18px, env(safe-area-inset-right));
+  width: clamp(9px, 1.5vmin, 14px);
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 14px #0008;
+}
+[data-wild='only-down'].mirrored #downMirror {
+  position: absolute;
+  display: block;
+  top: 12%;
+  left: 33%;
+  width: 34%;
+  height: 17%;
+  border: 5px solid #1d2330;
+  border-radius: 12px;
+  outline: 2px solid #fff8;
+  box-shadow:
+    0 0 0 4px #1d2330,
+    0 8px 20px #000a;
+}
+[data-wild='only-down'].mirrored #wildPop {
+  top: 32%;
+}
+@media (orientation: portrait) {
+  [data-wild='only-down'].mirrored #downMirror {
+    top: 13%;
+    left: 19%;
+    width: 62%;
+    height: 9%;
+  }
+}
+#downGauge i {
+  flex: 1 1 0;
+}
+#downDot {
+  position: absolute;
+  right: 100%;
+  width: 0;
+  height: 0;
+  margin: -9px 3px 0 0;
+  border: 9px solid transparent;
+  border-left: 15px solid #ffd22e;
+  border-right: 0;
+  filter: drop-shadow(0 2px 0 #1a0a22);
+}
+[data-wild='only-down'] #downKit {
+  position: absolute;
+  top: calc(max(16px, env(safe-area-inset-top)) + clamp(66px, 14vmin, 128px));
+  left: max(20px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: 4px 9px;
+}
+#downNuts {
+  font-size: clamp(22px, 4vmin, 38px);
+  line-height: 1;
+}
+#downKit small {
+  font-size: clamp(13px, 2.1vmin, 20px);
+}
+#downKit > div {
+  width: clamp(70px, 13vmin, 130px);
+  height: clamp(8px, 1.4vmin, 13px);
+  background: #1a0a22c9;
+  border: 2px solid #fff;
+  transform: skewX(-18deg);
+}
+#downBrolly {
+  height: 100%;
+  background: #59d5ff;
+}
+[data-wild='only-down'] .touch [data-k=' '] {
+  font-size: 0;
+}
+[data-wild='only-down'] .touch [data-k=' ']::after {
+  content: 'BROLLY';
+  font-size: 15px;
+}
+#wildEndLine {
+  text-wrap: balance;
+}
+
+@media (pointer: coarse) {
+  [data-wild='only-down'] #downGauge {
+    bottom: 46%;
+  }
+}
+
+/* Menu */
+#downArt {
+  background-image: url('./down.webp');
+}
+#down {
+  width: min(94vw, 980px);
+}
+#downCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+#downCard .poster {
+  margin-bottom: 11px;
+}
+#downCard .course-card strong {
+  display: block;
+  font-size: clamp(24px, 3.4vw, 40px);
+}
+#downCard > div > p {
+  margin: 0 0 10px;
+}
+#downCard nav {
+  display: grid;
+  gap: 6px;
+}
+#downCard nav button {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  text-align: left;
+  background: #ffffff12;
+  border-left: 3px solid #ffd22e;
+}
+#downCard nav button:is(:hover, :focus) {
+  color: #18121f;
+  background: #ffd22e;
+}
+@media (max-width: 700px) {
+  #downCard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #downCard nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#choices #downPick:not(.active) {
+  color: #ffd22e;
+}
+#choices #downPick:not(.active):before {
+  background: linear-gradient(100deg, #10204ef0 20%, #2f6fe0f0 75%, #59d5ffc9);
+  border-left-color: #ffd22e;
+}

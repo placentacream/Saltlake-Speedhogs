@@ -268,6 +268,25 @@ function mounted(r, dt) {
   let nodes = q.doll.points,
     velocity = pose[0].map((v, i) => (v - q.anchor[i]) / dt);
   q.anchor = pose[0];
+  if (r === race.p && race.wild?.unbreakable) {
+    // These events throw the bike about far harder than any grip could hold.
+    nodes.forEach((n, i) => {
+      n.old = n.pos;
+      n.pos = pose[i].slice();
+      n.vel = velocity.slice();
+      n.pin = [0, 5, 8, 11, 14].includes(i);
+      n.release = 0;
+      n.mount = null;
+    });
+    // Hair rides along too, trailing a little.
+    for (const line of q.hair || [])
+      for (const n of line) {
+        n.pos = n.pos.map((v, k) => v + dt * velocity[k]);
+        n.vel = velocity.map((v) => clamp(-0.04 * v, -4, 4));
+      }
+    q.hanging = q.saving = false;
+    return;
+  }
   let free = side === 1 ? 11 : side === -1 ? 5 : r === race.p && r.gun ? 11 : -1;
   let loose = r.flinch > 0.21 ? r.looseHand : -1;
   for (let g of q.joints) {
