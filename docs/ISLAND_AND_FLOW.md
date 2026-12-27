@@ -75,6 +75,8 @@ At full throttle in Free Mode the stock Flow bike left the former 26 m approach 
 
 While both tyres are off the ground, Flow compares the wheel speeds for drive control and suspends the wheelie limiter. Changing the terrain underneath a bike in free flight must leave its wheel speeds, pitch and trajectory unchanged. The regression test in `tests/park.test.mjs` compares every tick of the same flight over flat and undulating ground.
 
+The wheelie indicator and island scoring share the contact check in `src/physics/ground.js`. The rear must carry the bike, the front must unload and the nose must rise relative to the local grade. A normal climb earns no wheelie points or extra nitro.
+
 For the four separate island jumps, `src/island/ramps.js` adds a height profile to the local terrain. Check the ground under the whole approach, face and landing. Place the lip on a 4 m terrain grid line. The map start is `runup` metres behind the foot of the jump. Set the ring and paint relative to the sampled surface the bike rides.
 
 The automated checks in `tests/island-activities.test.mjs` compare the shared ramps with the rendered terrain and drive the stock bike and every garage preset from all five island jump starts. They check the forces at takeoff, interpolate the rider's path through each ring, verify gravity during flight and check for a stable landing. Rebuild the single file with `npm run build` and run `npm test` before sharing a change.

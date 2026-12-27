@@ -1,5 +1,6 @@
 import { clamp } from '../math.js';
 import { observeTricks, startTricks, trickSummary } from '../park/tricks.js';
+import { isWheelie } from '../physics/ground.js';
 import { vesselAt } from './sea-lanes.js';
 import { islandChime } from './audio.js';
 
@@ -177,7 +178,7 @@ export function stepStunts(island, race, dt, onBest) {
     }
 
     // 4. Wheelie on bikes.
-    if (!car && p.grounded && p.speed > 10 && (p.pitch || 0) > 0.22 && slip < 3.5) {
+    if (!car && p.speed > 10 && slip < 3.5 && isWheelie(p, island.map.heightAt)) {
       s.wheelieTime += dt;
       if (s.wheelieTime >= 0.65) {
         const target = Math.floor(s.wheelieTime * 110);
@@ -187,7 +188,7 @@ export function stepStunts(island, race, dt, onBest) {
           s.wheelieAdded = target;
         }
         s.timer = Math.max(s.timer, 2.8);
-        if (!s.live) s.live = 'Wheelie ' + s.wheelieTime.toFixed(1) + ' s';
+        if (s.driftDist < 10) s.live = 'Wheelie ' + s.wheelieTime.toFixed(1) + ' s';
         addNitro(race, dt * 8);
       }
     } else if (s.wheelieTime >= 0.9) {

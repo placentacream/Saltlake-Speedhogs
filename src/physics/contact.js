@@ -14,6 +14,7 @@ import {
   wireKey,
 } from './cables.js';
 import { diag, physicsBreakdown } from './metrics.js';
+import { gradeAlong } from './ground.js';
 import { resolveContact, wreckMass } from './wrecks.js';
 import { dent } from './bodywork.js';
 import { carFrame, carHeight, carVy, styleOf } from '../render/car.js';
@@ -27,9 +28,7 @@ function field(x, d) {
   return blastSites.length ? groundCut(x, d, h) : h;
 }
 function gradient(r) {
-  let a = Math.sin(r.heading) * 0.5,
-    b = Math.cos(r.heading) * 0.5;
-  return field(r.worldX + a, r.d + b) - field(r.worldX - a, r.d - b);
+  return gradeAlong(r, field);
 }
 const sceneryBodies = new Map();
 function roadside(x, d, visit, radius) {

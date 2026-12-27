@@ -161,6 +161,7 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
 #islandStunt {
   position: absolute;
   top: calc(var(--gapY) + 8px);
+  max-width: calc(100% - 2 * var(--gapX));
   left: 50%;
   transform: translateX(-50%);
   background: #0c1f36e8;
@@ -181,6 +182,8 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
 }
 #islandStunt span {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--mint);
   font: 800 11px/1.25 system-ui;
 }
@@ -566,6 +569,12 @@ body:not([data-island]) :is(#islandHud, #toolsIsland),
   }
   [data-island-tools] .actions #toolsIsland {
     order: -1;
+  }
+  #islandStunt {
+    top: calc(var(--gapY) + max(94px, var(--radar) + 15px));
+  }
+  [data-island-tools] #islandStunt {
+    display: none;
   }
   #islandTime {
     top: calc(var(--gapY) + 94px);

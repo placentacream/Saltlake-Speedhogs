@@ -151,7 +151,21 @@ function driveJump(id) {
     // alone does not prove the rider passed through the visible hole.
     const before = (x - ring.x) * sn + (d - ring.d) * cs;
     const after = (p.x - ring.x) * sn + (p.d - ring.d) * cs;
-    if (pickup === undefined && island.progress.rings[ringId]) pickup = Math.abs(after);
+    if (pickup === undefined && island.progress.rings[ringId]) {
+      pickup = Math.abs(after);
+      if (id === 'ramp-apron' && !p.build) {
+        playtest.updateHud();
+        const panel = $('islandStunt');
+        if (panel.hidden || /wheelie/i.test(panel.textContent)) throw Error(panel.textContent);
+        const score = panel.getBoundingClientRect();
+        for (const el of document.querySelectorAll('.actions button, #islandMapButton')) {
+          const r = el.getBoundingClientRect();
+          const across = r.width && r.right > score.left && r.left < score.right;
+          if (across && r.bottom > score.top && r.top < score.bottom)
+            throw Error('Stunt score overlaps ' + el.id);
+        }
+      }
+    }
     if (before < 0 && after >= 0 && !p.grounded) {
       const u = -before / (after - before);
       miss = Math.hypot(
@@ -205,6 +219,43 @@ test('stunt ramps stay clear of roads and boat lanes while lifting off-road terr
         assert.ok(Math.hypot(pt.x - r.x, pt.d - r.d) > 45, r.id + ' near boat lane');
       }
     }
+  }
+});
+
+test('riding uphill earns no wheelie points or nitro until the front wheel lifts above the grade', () => {
+  for (const heading of [0, Math.PI / 2]) {
+    const heightAt = (x, d) => 0.4 * (x * Math.sin(heading) + d * Math.cos(heading));
+    const state = { map: { heightAt }, players: 1, stunt: freshStunt() };
+    const p = {
+      worldX: 0,
+      d: 0,
+      speed: 18,
+      heading,
+      pitch: Math.atan(0.4),
+      grounded: true,
+      frontLoad: 1100,
+      rearLoad: 1300,
+      nitro: 0,
+    };
+    const race = { elapsed: 0, p };
+    function ride() {
+      for (let i = 0; i < 120; i++) {
+        race.elapsed += 1 / 120;
+        stepStunts(state, race, 1 / 120);
+      }
+    }
+    ride();
+    p.frontLoad = 0;
+    ride();
+    p.pitch += 0.25;
+    p.frontLoad = 1100;
+    ride();
+    assert.equal(state.stunt.points, 0);
+    assert.equal(p.nitro, 0);
+    p.frontLoad = 0;
+    ride();
+    assert.match(state.stunt.live, /Wheelie 1\.0 s/);
+    assert.ok(state.stunt.points > 0 && p.nitro > 0);
   }
 });
 
