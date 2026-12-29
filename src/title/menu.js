@@ -137,7 +137,7 @@ async function launch(destination) {
     const game = await engine();
     document.body.dataset.view = 'play';
     arcade.hidden = true;
-    game.launch(destination);
+    await game.launch(destination);
   } catch (error) {
     arcade.hidden = false;
     document.body.dataset.view = 'menu';
@@ -198,6 +198,11 @@ window.addEventListener('titlemenu', () => {
   arcade.hidden = false;
   titleMusic();
   title.start(false);
+});
+// Return to the event grid after a run.
+window.addEventListener('wildmenu', () => {
+  title.start(false);
+  switchPanel('wild');
 });
 arcade.addEventListener('click', (e) => {
   const button = e.target.closest('button');
@@ -279,7 +284,11 @@ window.addEventListener(
 export function startTitle() {
   sync();
   if (new URLSearchParams(location.search).get('mode') === 'free') launch('free');
-  else {
+  else if ((location.hash === '#wild' || new URLSearchParams(location.search).get('mode') === 'wild' || document.documentElement.dataset.start === 'wild')) {
+    titleMusic();
+    title.start(false);
+    switchPanel('wild');
+  } else {
     titleMusic();
     title.start();
   }

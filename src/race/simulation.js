@@ -64,6 +64,7 @@ function update(dt) {
   if (Number.isFinite(bike.d)) bike.lastValidRoad = bike.d;
   try {
     advance(dt);
+    race.wild?.step(dt);
   } finally {
     const valid = ['d', 'speed', 'x', 'alt', 'heading'].every((k) => Number.isFinite(bike[k]));
     if (!valid && race.mode === 'race' && bike === race.p && !race.driven && !race.foot && !race.finishRun) {

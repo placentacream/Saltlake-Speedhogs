@@ -1,0 +1,281 @@
+#wildHud,
+#wildEnd {
+  display: none;
+}
+[data-wild] #wildHud {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  color: #fff;
+  font-family: Grid, Impact, sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-shadow: 0 3px 0 #1a0a22, 0 5px 14px #000a;
+}
+[data-wild]
+  :is(#hud .top, #hud .controls, #hud #nearby, #hud #speech, #hud #spring, #hud #prompt, #grindTimer, #mountBike, #hud .meters > div:first-child),
+[data-wild] .actions > :not(#pause),
+[data-wild] .touch :is(.weapon, .pistol),
+[data-wild] .touch [data-k='k'],
+[data-wild]:not([data-wild='wild-pirates'],[data-wild='wild-gnome']) .touch [data-k='j'] {
+  display: none !important;
+}
+#wildTally {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+}
+#wildScore {
+  display: block;
+  font-size: clamp(38px, 8vmin, 84px);
+  line-height: 0.9;
+  color: #ffd22e;
+}
+#wildLabel {
+  font-size: clamp(15px, 2.7vmin, 26px);
+  letter-spacing: 0.03em;
+}
+#wildMeter {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(38vw, 520px);
+  text-align: center;
+  font-size: clamp(14px, 2.5vmin, 24px);
+}
+[data-wild='wild-lava'] #wildMeter,
+[data-wild='wild-cat'] #wildMeter {
+  top: calc(20% + 26px);
+}
+#wildMeter > div {
+  height: clamp(10px, 2vmin, 18px);
+  margin-bottom: 5px;
+  background: #1a0a22c9;
+  border: 2px solid #fff;
+  transform: skewX(-18deg);
+}
+#wildBar {
+  height: 100%;
+  background: linear-gradient(90deg, #ff2e4d, #ff8a14 55%, #ffe23d);
+}
+#wildPop {
+  position: absolute;
+  inset: 24% 0 auto;
+  text-align: center;
+  font-size: clamp(34px, 9vmin, 104px);
+  line-height: 0.95;
+  opacity: 0;
+  padding: 0 4vw;
+}
+#wildPop.show {
+  opacity: 1;
+  animation: wildPop 0.24s cubic-bezier(0.2, 1.7, 0.5, 1);
+}
+@keyframes wildPop {
+  from {
+    transform: scale(0.35) rotate(-7deg);
+  }
+}
+#wildIntro {
+  position: absolute;
+  inset: auto 0 5%;
+  text-align: center;
+  opacity: 0;
+  padding: 0 5vw;
+}
+#wildIntro.show {
+  animation: wildIntro 5.5s both;
+}
+@keyframes wildIntro {
+  0% {
+    opacity: 0;
+    transform: translateX(-30vw) skewX(-20deg);
+  }
+  6%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#wildName {
+  display: block;
+  font-size: clamp(30px, 7vmin, 76px);
+  line-height: 0.95;
+  color: #ffd22e;
+}
+#wildGoal {
+  display: block;
+  font-size: clamp(16px, 3.2vmin, 32px);
+  max-width: 21em;
+  margin-inline: auto !important;
+  margin: 0.25em 0;
+}
+#wildKeys {
+  font: 700 clamp(13px, 2.1vmin, 19px) Barlow, system-ui, sans-serif;
+  text-transform: none;
+}
+#wildHeat {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 42%, #ff3a0299 82%, #ffb400e0);
+}
+[data-wild] #wildEnd:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 5vw;
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(ellipse at center, #1c0b29e0, #1c0b2966 62%, transparent);
+  font: 700 clamp(16px, 2.6vmin, 24px) Barlow, system-ui, sans-serif;
+}
+#wildEnd h2 {
+  margin: 0;
+  font: italic 800 clamp(44px, 12vmin, 132px) / 0.9 Grid, Impact, sans-serif;
+  text-transform: uppercase;
+  color: #ffd22e;
+  text-shadow: 0 0.05em 0 #c8330c, 0 0.1em 0.2em #000a;
+}
+#wildEnd p {
+  margin: 0;
+  max-width: 34em;
+}
+#wildEndBest {
+  color: #ffd22e;
+}
+#wildEnd nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+#wildEnd button {
+  min-height: 52px;
+  padding: 0 1.3em;
+  border: 2px solid #fff;
+  background: #1c0b29d9;
+  color: #fff;
+  font: italic 800 clamp(20px, 3.4vmin, 32px) Grid, Impact, sans-serif;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#wildEnd button:is(:focus, :hover) {
+  background: #ffc113;
+  border-color: #ffc113;
+  color: #1c0b29;
+  outline: none;
+}
+[data-wild]:has(#wildEnd:not([hidden])) :is(.actions, .touch, #wildHud, #hud) {
+  display: none;
+}
+
+/* Menu */
+#wild {
+  width: min(94vw, 1060px);
+}
+#wild .tracks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+#wild .poster {
+  margin-bottom: 11px;
+}
+#wild .course-card strong {
+  display: block;
+  font-size: clamp(20px, 2.6vw, 30px);
+}
+#choices #wildMenuPick:not(.active) {
+  color: #ffd22e;
+}
+#choices #wildMenuPick:not(.active):before {
+  background: linear-gradient(100deg, #a3150cf0 20%, #d4480df0 75%, #ff9807c9);
+  border-left-color: #ffd22e;
+}
+@media (max-width: 700px) {
+  #wild .tracks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+#lavaArt {
+  background-image: url('./lava.webp');
+}
+#gnomeArt {
+  background-image: url('./gnome.webp');
+}
+#hungryArt {
+  background-image: url('./hungry.webp');
+}
+#moonArt {
+  background-image: url('./moon.webp');
+}
+#discoArt {
+  background-image: url('./disco.webp');
+}
+#bowlingArt {
+  background-image: url('./bowling.webp');
+}
+#clockArt {
+  background-image: url('./clock.webp');
+}
+#twisterArt {
+  background-image: url('./twister.webp');
+}
+#krakenArt {
+  background-image: url('./kraken.webp');
+}
+#piratesArt {
+  background-image: url('./pirates.webp');
+}
+#catArt {
+  background-image: url('./cat.webp');
+}
+#coasterArt {
+  background-image: url('./coaster.webp');
+}
+@media (max-width: 1000px), (max-height: 480px) {
+  #wildIntro {
+    bottom: 17%;
+  }
+}
+[data-wild='wild-lava'] #wildPop,
+[data-wild='wild-cat'] #wildPop {
+  top: 35%;
+}
+/* The fire button sits across both arrows on a phone. */
+[data-wild] .touch [data-k='j'] {
+  grid-column: 1 / -1;
+}
+@media (pointer: coarse) {
+  #wildIntro {
+    bottom: 44%;
+  }
+}
+@media (orientation: landscape) and (min-width: 851px) and (min-height: 520px) {
+  #wild .tracks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row;
+    gap: 18px;
+  }
+}
+[data-wild] .touch [data-k='j'] {
+  font-size: 0;
+}
+[data-wild] .touch [data-k='j']::after {
+  content: 'FIRE';
+  font-size: 17px;
+}

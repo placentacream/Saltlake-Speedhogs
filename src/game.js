@@ -38,12 +38,19 @@ export { pollController };
 export { playDemo } from './title/director.js';
 
 export function launch(place) {
+  race.wild?.stop();
   $('handling').textContent = race.leanMode ? 'LEAN' : 'CLASSIC';
   if (place === 'editor') {
     race.mode = 'menu';
     selectCourse(edition ? 'custom' : 'city');
     fresh();
     openEditor();
+  } else if (place.startsWith('wild-')) {
+    // Keep event-only shaders and geometry off the title and race startup paths.
+    return import('./wild/core.js').then(({ startWild }) => {
+      startWild(place);
+      scheduleGame();
+    });
   } else {
     if (place === 'local4') $('vehicleChoice').value = 'bike';
     selectCourse(place === 'local4' ? 'hills' : place);
@@ -58,6 +65,7 @@ $('raceMenu').onclick = $('toTitle').onclick = () => {
   race.mode = 'menu';
   clearInputs();
   leavePark();
+  race.wild?.stop();
   document.body.classList.remove('walking', 'driving', 'ejected', 'supercar');
   $('prompt').classList.remove('show');
   updateAudio();

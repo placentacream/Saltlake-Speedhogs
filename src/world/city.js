@@ -1530,7 +1530,7 @@ const City = (() => {
       if (!passedWreck(cop)) return;
       race.rivals.splice(race.rivals.indexOf(cop), 1);
     }
-    if (race.wreck || race.p.speed < 10 || race.p.d < patrolAt || race.p.d > 2800) return;
+    if (race.wild || race.wreck || race.p.speed < 10 || race.p.d < patrolAt || race.p.d > 2800) return;
     const flank = race.p.x > 0 ? -1 : 1;
     const r = {
       ...officer,
@@ -1664,6 +1664,7 @@ const City = (() => {
   }
 
   function airPatrol(dt) {
+    if (race.wild) return;
     const d = playerDistance();
     // A downed helicopter can still hit traffic after a later patrol arrives.
     for (let i = wrecks.length - 1; i >= 0; i--) {

@@ -19,6 +19,7 @@ import {
   useShadow,
   ust,
   uvp,
+  wildFog,
 } from './context.js';
 import { graphics, race, track } from '../state.js';
 import { I, PI, clamp, lerp, model, mul, ortho, perspective, view } from '../math.js';
@@ -96,7 +97,8 @@ function render(dt, shot) {
     fov,
     offset = 0,
     heightOffset = 0,
-  } = shot || raceCamera(dt);
+    up,
+  } = shot || (race.wild ? race.wild.camera(raceCamera(dt), dt) : raceCamera(dt));
   function drawTraffic(...a) {
     return profilePass((graphics.shadowPass ? 'shadow.' : 'main.') + 'traffic', drawTrafficRaw, ...a);
   }
@@ -132,13 +134,18 @@ function render(dt, shot) {
       if (r.debris ? r.debris.some(inDebrisRange) : r.police || (r.d > d - behind && r.d < d + ahead))
         bike(r);
     if (shot?.riders) for (const other of shot.riders) if (other.p !== race.p) bike(other.p);
-    bike(race.parkedBike || race.p, true);
+    graphics.giant = race.wild?.giant || null;
+    try {
+      bike(race.parkedBike || race.p, true);
+    } finally {
+      graphics.giant = null;
+    }
     drawLoose();
   }
-  const projection = perspective((fov * PI) / 180, canvas.width / Math.max(1, canvas.height), 0.22, 470);
+  const projection = perspective((fov * PI) / 180, canvas.width / Math.max(1, canvas.height), 0.22, race.wild?.far ?? 470);
   projection[8] = -offset;
   projection[9] = -heightOffset;
-  const matrix = mul(projection, view(eye, target));
+  const matrix = mul(projection, view(eye, target, up));
   graphics.aimShift = [offset, heightOffset, d];
   graphics.gunMatrix = matrix;
   graphics.gunEye = eye;
@@ -187,7 +194,7 @@ function render(dt, shot) {
     graphics.clipPlanes = clipFor(graphics.lightVP);
     graphics.bound = null;
     if (race.park) drawPark(graphics.lightVP, eye, race.p);
-    else road(d, reverseView);
+    else if (!race.wild?.ownGround) road(d, reverseView);
     graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
     try {
       scenery(d, reverseView);
@@ -220,6 +227,8 @@ function render(dt, shot) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(program);
   if (track.course?.jungle && jf < 0.999) drawCoastSky(eye, target, track.course?.emerald ? -jf : jf, d);
+  if (race.wild) race.wild.sky(eye, target, fov, w / Math.max(1, h));
+  else gl.uniform4f(wildFog, 0, 0, 0, 0);
   gl.uniform1f(gl.getUniformLocation(program, 'uJungle'), track.course?.jungle ? jungleInland(d) : 0);
   gl.uniform1f(
     gl.getUniformLocation(program, 'uCoastSky'),
@@ -250,7 +259,7 @@ function render(dt, shot) {
   if (race.park) {
     drawPark(vp, eye, race.p);
     drawMarks(d);
-  } else if (!track.course?.city) road(d, reverseView);
+  } else if (!track.course?.city && !race.wild?.ownGround) road(d, reverseView);
   graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
   try {
     scenery(d, reverseView);
@@ -339,6 +348,7 @@ function render(dt, shot) {
   });
   drawVapor(vp);
   drawJungleMist(vp, eye, d);
+  if (race.wild) race.wild.draw(vp, eye, target);
   if (graphics.passStats) graphics.passStats.mainMs = performance.now() - mainBegin;
 }
 

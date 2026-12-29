@@ -128,7 +128,7 @@ function fresh({ demo = false } = {}) {
   for (let r of [race.p, ...race.rivals]) initSuspension(r);
   resetHaulage();
   if (track.course?.city) City.reset();
-  const startInCar = (results.startCar = !demo && $('vehicleChoice').value === 'car');
+  const startInCar = (results.startCar = !demo && !race.wild && $('vehicleChoice').value === 'car');
   const bay = track.course?.city ? -3.55 : -3.9;
   const starter =
     (track.course?.physicsTest || track.course?.openGround) && !startInCar
@@ -163,6 +163,7 @@ function fresh({ demo = false } = {}) {
   }
   if (track.course?.free) enterPark();
   else leavePark();
+  if (!demo) race.wild?.begin();
   updateHud();
 }
 

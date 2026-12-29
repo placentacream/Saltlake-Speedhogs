@@ -36,6 +36,7 @@ function next() {
 function wanted() {
   return (
     !document.hidden &&
+    !race.wild?.ownMusic &&
     current &&
     !failed.has(current) &&
     (mode === 'title' ? race.mode === 'menu' || race.mode === 'demo' : race.mode === 'race')

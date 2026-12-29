@@ -18,6 +18,7 @@ const graphics = {
   lookY: 0,
   camX: 0,
   headlightOverride: null,
+  giant: null,
   passStats: null,
   activePass: null,
   gunMatrix: null,
@@ -57,6 +58,8 @@ const telemetry = {
 };
 const race = {
   park: null,
+  // The running wild event, or null. See src/wild/.
+  wild: null,
   wreck: null,
   activeFighter: null,
   nextFight: 0,
