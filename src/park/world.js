@@ -4,7 +4,7 @@ import { gl, program, ap, an, riderUV } from '../render/context.js';
 import { graphics } from '../state.js';
 import { I } from '../math.js';
 import { moonshot } from './layout.js';
-import { makePark } from './geometry.js';
+import { makePark, parkTile } from './geometry.js';
 import { vertexSource, fragmentSource } from './shaders.js';
 
 let world;
@@ -47,6 +47,7 @@ function createWorld() {
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     parts.push({ tile, buffer, bounds, shadow, count: data.length / 10 });
   });
+  startParkWorkers();
   return { shader, uniforms, parts };
 }
 
@@ -91,8 +92,97 @@ export function drawPark(vp, eye, p) {
   graphics.bound = null;
 }
 
+// Coalesce overlapping blasts. Ignore stale geometry when a tile changes
+// during a rebuild, with a synchronous fallback for browsers without workers.
+let parkPool,
+  parkDisabled = false;
+function uploadParkTile(part, mesh) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW);
+  part.bounds = mesh.bounds;
+  part.count = mesh.data.length / 10;
+  graphics.bound = null;
+}
+function stopParkWorkers(error) {
+  if (parkDisabled) return;
+  parkDisabled = true;
+  const pool = parkPool;
+  parkPool = null;
+  if (!pool) return;
+  console.warn('Park terrain workers unavailable', error);
+  for (const lane of pool.lanes) {
+    lane.worker.terminate();
+    if (lane.part) pool.pending.add(lane.part);
+  }
+  for (const part of pool.pending) uploadParkTile(part, parkTile(part.tile.i, part.tile.j));
+}
+function pumpPark() {
+  const pool = parkPool;
+  if (!pool) return;
+  for (const lane of pool.lanes) {
+    if (lane.part || !pool.pending.size) continue;
+    let part;
+    for (const candidate of pool.pending) {
+      if (!pool.lanes.some((other) => other.part === candidate)) {
+        part = candidate;
+        break;
+      }
+    }
+    if (!part) continue;
+    pool.pending.delete(part);
+    lane.part = part;
+    lane.serial = part.serial;
+    try {
+      lane.worker.postMessage({
+        i: part.tile.i,
+        j: part.tile.j,
+        sites: blastSites.map(({ x, d, radius, phase, depth, soil, wide, park }) => ({
+          x,
+          d,
+          radius,
+          phase,
+          depth,
+          soil,
+          wide,
+          park,
+        })),
+      });
+    } catch (error) {
+      stopParkWorkers(error);
+      return;
+    }
+  }
+}
+function startParkWorkers() {
+  if (parkPool || parkDisabled || typeof Worker === 'undefined') return;
+  const pool = (parkPool = { pending: new Set(), lanes: [] });
+  let url;
+  try {
+    const src = __PARK_WORKER__;
+    url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    for (let k = 0; k < 2; k++) {
+      const worker = new Worker(url),
+        lane = { worker, part: null };
+      pool.lanes.push(lane);
+      worker.onerror = stopParkWorkers;
+      worker.onmessageerror = stopParkWorkers;
+      worker.onmessage = ({ data }) => {
+        if (parkPool !== pool) return;
+        const part = lane.part;
+        lane.part = null;
+        if (!pool.pending.has(part) && part.serial === lane.serial) uploadParkTile(part, data);
+        pumpPark();
+      };
+    }
+  } catch (error) {
+    stopParkWorkers(error);
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+}
 export function refreshParkGround(changes) {
   if (!world || !changes.some((v) => v?.park)) return;
+  startParkWorkers();
   for (const part of world.parts) {
     if (
       !part.tile ||
@@ -104,11 +194,9 @@ export function refreshParkGround(changes) {
       )
     )
       continue;
-    const mesh = part.tile();
-    gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW);
-    part.bounds = mesh.bounds;
-    part.count = mesh.data.length / 10;
+    part.serial = (part.serial || 0) + 1;
+    if (parkPool) parkPool.pending.add(part);
+    else uploadParkTile(part, parkTile(part.tile.i, part.tile.j));
   }
-  graphics.bound = null;
+  pumpPark();
 }

@@ -11,7 +11,7 @@ export function enterPark() {
     const saved = Number(localStorage.getItem(bestKey));
     if (Number.isFinite(saved) && saved > 0) best = saved;
   } catch {}
-  race.park = { best, timer: 0, last: null, air: null, tilt: -0.3, sweep: 0, camera: 0 };
+  race.park = { best, timer: 0, last: null, air: null, tilt: -0.3, camera: 0 };
   document.body.setAttribute('data-park', '');
   $('pause').setAttribute('aria-label', 'Pause free mode');
   $('resetRoad').title = 'Restart jump (R)';

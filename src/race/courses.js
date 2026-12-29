@@ -2,7 +2,7 @@ import { edition } from '../edition.js';
 import { makePath } from '../world/path.js';
 import { City } from '../world/city.js';
 import { jumpCrests, originalCourse } from '../world/terrain.js';
-import { markingGeometry, surfaceCache } from '../world/scenery.js';
+import { surfaceCache } from '../world/scenery.js';
 import { contactRows } from '../physics/suspension.js';
 import { graphics, studioState, track } from '../state.js';
 import { $, gl } from '../render/context.js';
@@ -58,7 +58,6 @@ export function clearGeometry() {
   for (const g of surfaceCache.values()) gl.deleteBuffer(g.b);
   surfaceCache.clear();
   contactRows.fill(undefined);
-  if (markingGeometry) markingGeometry.start = null;
   graphics.bound = null;
 }
 
@@ -96,6 +95,7 @@ export function selectCourse(id) {
   if (id === 'physics') return installCourse(physicsTest);
   if (id === 'long') return installCourse(longStraight);
   if (id === 'pad') return installCourse(driftPad);
+  if (id === 'scale') return installCourse({ ...driftPad, name: 'Scale Test', scaleTest: true });
   if (id === 'free') return installCourse(airpark);
   if (id === 'custom' && edition) return installCourse(edition.course);
   throw Error('Unknown course ' + id);

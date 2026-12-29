@@ -12,6 +12,23 @@ export async function defaultEdition() {
   return { ...editionFor(data), poster: 'data:image/webp;base64,' + poster };
 }
 
+// Bundle workers separately so the standalone document keeps working offline
+// and worker references survive identifier minification.
+async function workerSource(entry) {
+  const { outputFiles } = await build({
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    platform: 'browser',
+    format: 'iife',
+    target: 'es2021',
+    minify: true,
+    legalComments: 'none',
+    loader: { '.json': 'text' },
+  });
+  return JSON.stringify(outputFiles[0].text);
+}
+
 // Bundle even the lazy imports into the document. Opening index.html from disk
 // and hosting it under a GitHub Pages subdirectory must work equally well.
 export async function webBuild({ test = false, edition } = {}) {
@@ -31,6 +48,7 @@ export async function webBuild({ test = false, edition } = {}) {
     legalComments: 'none',
     define: {
       __TEST__: String(test),
+      __PARK_WORKER__: await workerSource('src/park/mesh-worker.js'),
       __EDITION__: JSON.stringify(edition),
       __VERSION__: JSON.stringify(version),
     },

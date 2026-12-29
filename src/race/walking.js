@@ -1,3 +1,4 @@
+import { scaleWalls } from '../world/scale.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { PI, clamp, lerp } from '../math.js';
@@ -355,6 +356,12 @@ function stepFoot(dt) {
     const c = Math.cos(race.p.heading),
       s = Math.sin(race.p.heading);
     const move = (x, d) => {
+      if (
+        track.course?.scaleTest &&
+        Math.abs(d - 18) < 0.71 &&
+        scaleWalls().some((wall) => Math.abs(x - wall.x) < 3.81 && f.y < wall.h)
+      )
+        return;
       const y = contactHeight(x, d, f.y);
       const bounds = track.course?.bounds;
       const outside = bounds

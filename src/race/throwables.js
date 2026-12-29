@@ -1,11 +1,11 @@
 import { refreshParkGround } from '../park/world.js';
 import { blastSites, race, track, graphics } from '../state.js';
 import { gl, program } from '../render/context.js';
-import { box, ball, draw, mesh, tri } from '../render/mesh.js';
+import { box, ball, draw, mesh } from '../render/mesh.js';
 import { I, clamp, model, mul } from '../math.js';
 import { pathPoint, pathAt } from '../world/path.js';
 import { center } from '../world/terrain.js';
-import { beachStart } from '../world/profiles.js';
+import { craterEdge, groundCut, surfaceYield, blastSurface } from '../world/craters.js';
 import { City } from '../world/city.js';
 import { carHeight } from '../render/car.js';
 import { contactHeight, unbrokenGround } from '../physics/suspension.js';
@@ -16,7 +16,8 @@ import { detonate, puff } from './explosions.js';
 const liveGrenades = [];
 let nextThrow = 0,
   blastCountLoc,
-  blastDataLoc;
+  blastDataLoc,
+  craterBoundsLoc;
 export function remountDistance(d, offset) {
   const clear = (at) =>
     !blastSites.some((b) => b.radius && Math.hypot(at - b.d, center(at) + offset - b.x) < b.radius * 1.4 + 2);
@@ -27,92 +28,13 @@ export function remountDistance(d, offset) {
   return d;
 }
 function clearBlasts() {
+  blastJobs.clear();
+  if (blastFrame !== null) cancelAnimationFrame(blastFrame);
+  blastFrame = null;
   for (const b of blastSites) for (const [g] of b.meshes) gl.deleteBuffer(g.b);
   const expired = blastSites.slice();
   blastSites.length = liveGrenades.length = nextThrow = 0;
   refreshParkGround(expired);
-}
-function craterEdge(a, p, wide) {
-  const jag =
-    0.19 * Math.sin(2 * a + p) +
-    0.128 * Math.cos(3 * a - 2 * p) +
-    0.073 * Math.sin(7 * a + p) +
-    0.047 * Math.cos(13 * a + 3 * p);
-  return 0.94 + (wide ? 0.44 : 1) * jag;
-}
-function blastSurface(x, d) {
-  if (track.course?.city) return 5;
-  if (track.course?.emerald && d >= beachStart) return 9;
-  const side = Math.abs(x - center(d));
-  if (track.course?.openGround || side < 5.9) return 4;
-  if (track.course?.jungle || track.course?.emerald) return 8;
-  return side < 9 ? 6 : 7;
-}
-function surfaceYield(x, d) {
-  const blend = (a, b, t) => {
-    t = clamp(t, 0, 1);
-    return a + (b - a) * t * t * (3 - 2 * t);
-  };
-  const side = Math.abs(x - center(d));
-  if (track.course?.city) {
-    const j = Math.round(d / 150),
-      cross = j >= 1 && j <= 25 ? Math.abs(d - 150 * j) - 8 : 99;
-    return blend(0.76, 0.5, (Math.min(side - 6.22, cross) + 0.65) / 1.3);
-  }
-  if (track.course?.openGround) return 0.76;
-  const soil = track.course?.emerald || track.course?.jungle ? 1.39 : blend(1.18, 1.46, (side - 8.1) / 1.8);
-  const m = blend(0.76, soil, (side - 5.05) / 1.7);
-  return track.course?.emerald ? blend(m, 1.62, (d - beachStart + 1) / 2) : m;
-}
-function groundCut(x, d, h) {
-  let depth = 0,
-    trench = 0,
-    rim = 0;
-  for (const b of blastSites) {
-    if (
-      !b.radius ||
-      Math.abs(d - b.d) > 1.86 * b.radius ||
-      Math.abs(x - b.x) > 1.86 * b.radius ||
-      (track.course?.city && !b.airstrike && Math.abs(h - b.base) > 3)
-    )
-      continue;
-    const dx = (x - b.x) / b.radius,
-      dz = (d - b.d) / b.radius,
-      p = b.phase,
-      a = Math.atan2(dz, dx),
-      q = Math.hypot(dx, dz) / craterEdge(a, p, b.wide);
-    if (q >= 1.32) continue;
-    const n = Math.sin(8 * dx + p) * Math.sin(6 * dz - p) + 0.45 * Math.cos(15 * dx + 12 * dz + p);
-    const basin = Math.max(0, 1 - q * q);
-    // A wide, nearly flat floor lets both wheels drop. Each charge adds
-    // its own excavation, even where a grenade already broke the surface.
-    if (b.wide) {
-      const profile = 1 - clamp((q - 0.22) / 0.78, 0, 1);
-      trench += b.depth * profile * profile * (3 - 2 * profile);
-    } else
-      depth = Math.max(
-        depth,
-        b.depth *
-          (0.35 * b.soil + 0.65 * surfaceYield(x, d)) *
-          basin *
-          basin *
-          (1 + 0.78 * (dx * Math.cos(p) + dz * Math.sin(p)) + 0.105 * n)
-      );
-    const material = blastSurface(x, d),
-      hard = material === 4 || material === 5;
-    const lip = Math.max(0, 1 - ((q - 0.89) / 0.25) ** 2) ** 2;
-    const buckle = Math.max(0, 1 - ((q - 1.075) / 0.245) ** 2) ** 2;
-    rim = Math.max(
-      rim,
-      Math.min(
-        0.19,
-        Math.min(4, b.depth) *
-          (lip * 0.104 + buckle * (hard ? 0.055 : 0.085)) *
-          (0.91 + 0.23 * n + 0.21 * Math.cos(a * 5 + p))
-      )
-    );
-  }
-  return h - depth - trench + rim;
 }
 function breachWall(x, d, y, radius, bike) {
   const hit = City.solidWall(x, d, y, radius, bike);
@@ -132,12 +54,46 @@ function breachWall(x, d, y, radius, bike) {
   }
   return hit;
 }
+const blastJobs = new Map();
+let blastFrame = null;
 function blastMeshes(b) {
+  blastJobs.set(b, buildBlastMesh(b));
+  if (blastFrame === null) blastFrame = requestAnimationFrame(runBlastJobs);
+}
+function runBlastJobs() {
+  blastFrame = null;
+  const end = performance.now() + 2;
+  while (blastJobs.size) {
+    const site = blastJobs.keys().next().value;
+    if (!blastSites.includes(site) || blastJobs.get(site).next().done) blastJobs.delete(site);
+    if (performance.now() >= end) break;
+  }
+  if (blastJobs.size) blastFrame = requestAnimationFrame(runBlastJobs);
+}
+function blastTriangle(out, a, b, c) {
+  const x = b[0] - a[0],
+    y = b[1] - a[1],
+    z = b[2] - a[2],
+    u = c[0] - a[0],
+    v = c[1] - a[1],
+    w = c[2] - a[2];
+  const i = y * w - z * v,
+    j = z * u - x * w,
+    k = x * v - y * u,
+    len = Math.hypot(i, j, k) || 1;
+  const nx = i / len,
+    ny = j / len,
+    nz = k / len;
+  out.push(a[0], a[1], a[2], nx, ny, nz, b[0], b[1], b[2], nx, ny, nz, c[0], c[1], c[2], nx, ny, nz);
+}
+// Collisions change immediately. Spread crater mesh generation across frames.
+function* buildBlastMesh(b) {
+  let steps = 0;
   const bins = Array.from({ length: 16 }, () => []),
     pt = (x, y, d) => pathPoint([x, y, -d]);
   function face(a, c, h, j, k) {
-    tri(bins[k], a, c, h);
-    tri(bins[k], a, h, j);
+    blastTriangle(bins[k], a, c, h);
+    blastTriangle(bins[k], a, h, j);
   }
   if (b.radius) {
     const ring = [],
@@ -145,6 +101,7 @@ function blastMeshes(b) {
     for (let i = 0; i <= 20; i++) {
       const row = [];
       for (let j = 0; j < segments; j++) {
+        if ((++steps & 15) === 0) yield;
         const ang = (2 * Math.PI * j) / segments,
           noise = Math.sin(j * 81 + i * 39 + b.phase),
           dist =
@@ -160,6 +117,7 @@ function blastMeshes(b) {
     }
     for (let i = 0; i < 20; i++)
       for (let j = 0; j < segments; j++) {
+        if ((++steps & 15) === 0) yield;
         const k = i + 2 * Math.sin(j * 0.55 + b.phase) + 1.6 * Math.cos(j * 14.53 + i * 9.2);
         let shade = k < 6 ? 0 : k < 11 ? 1 : k < 14 ? 2 : 3;
         if (i >= 10 && i + 0.74 * (k - i) > 12.55) {
@@ -177,6 +135,7 @@ function blastMeshes(b) {
       const bearing = b.phase + ((cluster + rnd()) * Math.PI) / 12,
         scale = Math.min(1, b.radius / 4) * (0.48 + 0.65 * rnd());
       for (let chip = 0; chip < 6; chip++) {
+        if ((++steps & 15) === 0) yield;
         const a = bearing + (rnd() - 0.5) * 0.24,
           rho = b.radius * craterEdge(a, b.phase, b.wide) * (0.77 + rnd() * (chip ? 0.54 : 0.22));
         const x = b.x + rho * Math.cos(a),
@@ -204,7 +163,7 @@ function blastMeshes(b) {
         for (let n = 0; n < count; n++) {
           const m = (n + 1) % count;
           face(foot[n], foot[m], top[m], top[n], tone);
-          tri(bins[rnd() < 0.78 ? tone + 1 : tone], cap, top[n], top[m]);
+          blastTriangle(bins[rnd() < 0.78 ? tone + 1 : tone], cap, top[n], top[m]);
         }
       }
     }
@@ -222,6 +181,7 @@ function blastMeshes(b) {
     }
     for (let i = 0; i < 28; i++)
       for (let j = 0; j < 52; j++) {
+        if ((++steps & 15) === 0) yield;
         const [x, y, d] = inside(i + 0.5, j + 0.5);
         if (
           y < b.base - 0.1 ||
@@ -239,6 +199,7 @@ function blastMeshes(b) {
         );
       }
   }
+  yield;
   for (const [g] of b.meshes) gl.deleteBuffer(g.b);
   b.meshes = bins.flatMap((v, i) =>
     v.length
@@ -267,6 +228,7 @@ function blastMeshes(b) {
         ]
       : []
   );
+  b.meshReady = true;
   graphics.bound = null;
 }
 function scar(x, y, d, power, wide = false, airstrike = false) {
@@ -311,6 +273,7 @@ function scar(x, y, d, power, wide = false, airstrike = false) {
       meshes: [],
     };
   const old = blastSites.length >= 24 ? blastSites.shift() : null;
+  if (old) blastJobs.delete(old);
   if (old) for (const [g] of old.meshes) gl.deleteBuffer(g.b);
   blastSites.push(b);
   if (b.park) {
@@ -328,7 +291,7 @@ function cutScene(on) {
   const data = [];
   if (on)
     for (const b of blastSites)
-      if (Math.abs(b.d - race.p.d) < 360)
+      if ((b.park || b.meshReady) && Math.abs(b.d - race.p.d) < 360)
         data.push(
           ...pathPoint([b.x, b.y, -b.d]),
           track.course?.city && !b.airstrike ? b.size : -b.size,
@@ -339,6 +302,23 @@ function cutScene(on) {
         );
   gl.uniform1i(blastCountLoc, ((on === 2 ? -1 : 1) * data.length) / 8);
   if (data.length) gl.uniform4fv(blastDataLoc, new Float32Array(data));
+  if (data.length) {
+    let left = Infinity,
+      near = Infinity,
+      right = -Infinity,
+      far = -Infinity;
+    for (let i = 0; i < data.length; i += 8) {
+      const radius = 2.5 * Math.abs(data[i + 3]) + 0.25,
+        x = data[i],
+        zPos = data[i + 2];
+      left = Math.min(left, x - radius);
+      right = Math.max(right, x + radius);
+      near = Math.min(near, zPos - radius);
+      far = Math.max(far, zPos + radius);
+    }
+    craterBoundsLoc ??= gl.getUniformLocation(program, 'cutBounds');
+    gl.uniform4f(craterBoundsLoc, left, near, right, far);
+  }
 }
 function drawBlastSites() {
   const cull = gl.isEnabled(gl.CULL_FACE);

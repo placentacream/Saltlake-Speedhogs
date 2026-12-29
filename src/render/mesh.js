@@ -119,11 +119,21 @@ function clipFor(m) {
   return planes;
 }
 function outside(m) {
-  const radius = Math.sqrt(
-    m[0] ** 2 + m[1] ** 2 + m[2] ** 2 + m[4] ** 2 + m[5] ** 2 + m[6] ** 2 + m[8] ** 2 + m[9] ** 2 + m[10] ** 2
-  );
-  for (const a of graphics.clipPlanes)
-    if (m[12] * a[0] + m[13] * a[1] + m[14] * a[2] + a[3] < -radius) return true;
+  const radiusSq =
+    m[0] ** 2 +
+    m[1] ** 2 +
+    m[2] ** 2 +
+    m[4] ** 2 +
+    m[5] ** 2 +
+    m[6] ** 2 +
+    m[8] ** 2 +
+    m[9] ** 2 +
+    m[10] ** 2;
+  for (let i = 0; i < graphics.clipPlanes.length; i++) {
+    const a = graphics.clipPlanes[i],
+      dist = m[12] * a[0] + m[13] * a[1] + m[14] * a[2] + a[3];
+    if (dist < 0 && dist * dist > radiusSq) return true;
+  }
   return false;
 }
 
@@ -166,7 +176,7 @@ function draw(g, m, col) {
   )
     return;
   if (!graphics.riderStretch && track.path3 && race.mode !== 'finished' && m !== I) m = pathMatrix(m);
-  if (graphics.clipPlanes && (g === cube || g === sphere || g === cyl) && outside(m)) return;
+  if (graphics.clipPlanes && (g === cube || g === sphere || g === cyl || g === rock) && outside(m)) return;
   if (
     graphics.batchCity &&
     (g === cube || g === sphere || g === cyl) &&

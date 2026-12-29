@@ -1,4 +1,4 @@
-import { groundCut } from '../race/throwables.js';
+import { groundCut } from '../world/craters.js';
 import { blastSites } from '../state.js';
 import { drawPerimeter, radial } from './perimeter.js';
 import { cross, norm, PI } from '../math.js';
@@ -71,6 +71,134 @@ function paint(x, d) {
   return 'b2afac';
 }
 
+// A tile contains 16 × 16 cells. A crater subdivides each cell into at most
+// 36 quads. Reuse storage across rebuilds and transfer only the occupied slice.
+const tile = 16;
+let tileScratch;
+export function parkTile(i, j) {
+  const x = edge.left + i * cell,
+    d = edge.near + j * cell;
+  const heights = parkHeights();
+  const out = (tileScratch ??= new Float32Array(tile * tile * 36 * 6 * 10));
+  let cursor = 0;
+  function point(v, N, col, mat) {
+    out[cursor++] = v[0];
+    out[cursor++] = v[1];
+    out[cursor++] = v[2];
+    out[cursor++] = N[0];
+    out[cursor++] = N[1];
+    out[cursor++] = N[2];
+    if (mat === 1 && col.length === 4) {
+      out[cursor++] = (v[0] - col[0]) / col[2];
+      out[cursor++] = (-v[2] - col[1]) / col[3];
+      out[cursor++] = 0;
+      out[cursor++] = 4;
+    } else {
+      out[cursor++] = col[0];
+      out[cursor++] = col[1];
+      out[cursor++] = col[2];
+      out[cursor++] = mat;
+    }
+  }
+  const normal = [0, 0, 0],
+    shade = [0, 0, 0],
+    baseShade = [0.62, 0.63, 0.67];
+  const sites = blastSites.filter(
+    (v) =>
+      v.park && Math.abs(v.x - x - 16) < 18 + 1.86 * v.radius && Math.abs(v.d - d - 16) < 18 + 1.86 * v.radius
+  );
+  let low = Infinity,
+    high = -Infinity;
+  for (let b = 0; b < tile; b++)
+    for (let a = 0; a < tile; a++) {
+      const X = x + a * cell,
+        D = d + b * cell,
+        k = (j + b) * columns + i + a;
+      if (radial(X + 1, D + 1)) continue;
+      if (
+        sites.some(
+          (v) => Math.abs(v.x - X - 1) < 1 + 1.86 * v.radius && Math.abs(v.d - D - 1) < 1 + 1.86 * v.radius
+        )
+      ) {
+        const surface = paint(X + 1, D + 1),
+          base = typeof surface === 'string' ? rgb(surface) : surface;
+        function sample(x, d) {
+          const y = parkHeight(x, d),
+            h = groundCut(x, d, y);
+          low = Math.min(low, h);
+          high = Math.max(high, h);
+          return [x, h, -d, y - h];
+        }
+        function face(A, B, C) {
+          const ax = B[0] - A[0],
+            ay = B[1] - A[1],
+            az = B[2] - A[2],
+            bx = C[0] - A[0],
+            by = C[1] - A[1],
+            bz = C[2] - A[2],
+            nx = ay * bz - az * by,
+            ny = az * bx - ax * bz,
+            nz = ax * by - ay * bx,
+            length = Math.hypot(nx, ny, nz) || 1;
+          normal[0] = nx / length;
+          normal[1] = ny / length;
+          normal[2] = nz / length;
+          const depth = (A[3] + B[3] + C[3]) / 3,
+            scorch = Math.min(1, Math.abs(depth) * 8),
+            grey = 0.31 - 0.16 * Math.min(1, Math.max(0, depth)) + 0.035 * Math.sin(A[0] * 22 + B[2] * 18);
+          let col = base,
+            mat = 1;
+          if (scorch > 0.06) {
+            const source = base.length === 4 ? baseShade : base;
+            for (let k = 0; k < 3; k++) shade[k] = source[k] + (grey + 0.015 * k - source[k]) * scorch;
+            col = shade;
+            mat = 1.45;
+          }
+          point(A, normal, col, mat);
+          point(B, normal, col, mat);
+          point(C, normal, col, mat);
+        }
+        let prev;
+        for (let iz = 0; iz <= 6; iz++) {
+          const row = [];
+          for (let ix = 0; ix <= 6; ix++) {
+            row.push(sample(X + ix / 3, D + iz / 3));
+            if (ix && iz) {
+              face(prev[ix - 1], prev[ix], row[ix]);
+              face(prev[ix - 1], row[ix], row[ix - 1]);
+            }
+          }
+          prev = row;
+        }
+        continue;
+      }
+      const l = heights[k],
+        r = heights[k + 1],
+        f = heights[k + 1 + columns],
+        g = heights[k + columns];
+      const A = [X, l, -D],
+        B = [X + cell, r, -D],
+        C = [X + cell, f, -D - cell],
+        E = [X, g, -D - cell];
+      const surface = paint(X + 1, D + 1);
+      const tint = typeof surface === 'string' ? rgb(surface) : surface;
+      const n1 = norm([l - r, cell, f - r]),
+        n2 = norm([g - f, cell, g - l]);
+      point(A, n1, tint, 1);
+      point(B, n1, tint, 1);
+      point(C, n1, tint, 1);
+      point(A, n2, tint, 1);
+      point(C, n2, tint, 1);
+      point(E, n2, tint, 1);
+      low = Math.min(low, l, r, f, g);
+      high = Math.max(high, l, r, f, g);
+    }
+  return {
+    data: out.slice(0, cursor),
+    bounds: [x + 16, (low + high) / 2, -d - 16, Math.hypot(23, (high - low) / 2) + 1],
+  };
+}
+
 // All park scenery is static. Upload spatial groups once and cull whole
 // groups against the current camera and light frusta each frame.
 export function makePark(upload) {
@@ -127,97 +255,10 @@ export function makePark(upload) {
   box(0, 0, 0, 1000, 1000, 1000, white, -1);
   flush(0, 0, 0, 3000, false);
 
-  const heights = parkHeights();
-  const tile = 16;
   for (let j = 0; j < rows - 1; j += tile)
     for (let i = 0; i < columns - 1; i += tile) {
-      const x = edge.left + i * cell,
-        d = edge.near + j * cell;
-      function rebuild() {
-        const sites = blastSites.filter(
-          (v) =>
-            v.park &&
-            Math.abs(v.x - x - 16) < 18 + 1.86 * v.radius &&
-            Math.abs(v.d - d - 16) < 18 + 1.86 * v.radius
-        );
-        let low = Infinity,
-          high = -Infinity;
-        for (let b = 0; b < tile; b++)
-          for (let a = 0; a < tile; a++) {
-            const X = x + a * cell,
-              D = d + b * cell,
-              k = (j + b) * columns + i + a;
-            if (radial(X + 1, D + 1)) continue;
-            if (
-              sites.some(
-                (v) =>
-                  Math.abs(v.x - X - 1) < 1 + 1.86 * v.radius && Math.abs(v.d - D - 1) < 1 + 1.86 * v.radius
-              )
-            ) {
-              const surface = paint(X + 1, D + 1),
-                base = typeof surface === 'string' ? rgb(surface) : surface;
-              function sample(x, d) {
-                const y = parkHeight(x, d),
-                  h = groundCut(x, d, y);
-                low = Math.min(low, h);
-                high = Math.max(high, h);
-                return [x, h, -d, y - h];
-              }
-              function face(A, B, C) {
-                const n = norm(cross(sub(B, A), sub(C, A))),
-                  depth = (A[3] + B[3] + C[3]) / 3;
-                const scorch = Math.min(1, Math.abs(depth) * 8),
-                  grey =
-                    0.31 - 0.16 * Math.min(1, Math.max(0, depth)) + 0.035 * Math.sin(A[0] * 22 + B[2] * 18);
-                const col = (base.length === 4 ? [0.62, 0.63, 0.67] : base).map(
-                  (v, i) => v + (grey + 0.015 * i - v) * scorch
-                );
-                for (const v of [A, B, C]) point(v, n, scorch > 0.06 ? col : base, scorch > 0.06 ? 1.45 : 1);
-              }
-              let prev;
-              for (let iz = 0; iz <= 6; iz++) {
-                const row = [];
-                for (let ix = 0; ix <= 6; ix++) {
-                  row.push(sample(X + ix / 3, D + iz / 3));
-                  if (ix && iz) {
-                    face(prev[ix - 1], prev[ix], row[ix]);
-                    face(prev[ix - 1], row[ix], row[ix - 1]);
-                  }
-                }
-                prev = row;
-              }
-              continue;
-            }
-            const l = heights[k],
-              r = heights[k + 1],
-              f = heights[k + 1 + columns],
-              g = heights[k + columns];
-            const A = [X, l, -D],
-              B = [X + cell, r, -D],
-              C = [X + cell, f, -D - cell],
-              E = [X, g, -D - cell];
-            const surface = paint(X + 1, D + 1);
-            const tint = typeof surface === 'string' ? rgb(surface) : surface;
-            const n1 = norm([l - r, cell, f - r]),
-              n2 = norm([g - f, cell, g - l]);
-            point(A, n1, tint, 1);
-            point(B, n1, tint, 1);
-            point(C, n1, tint, 1);
-            point(A, n2, tint, 1);
-            point(C, n2, tint, 1);
-            point(E, n2, tint, 1);
-            low = Math.min(low, l, r, f, g);
-            high = Math.max(high, l, r, f, g);
-          }
-        const mesh = {
-          data: new Float32Array(data),
-          bounds: [x + 16, (low + high) / 2, -d - 16, Math.hypot(23, (high - low) / 2) + 1],
-        };
-        data = [];
-        return mesh;
-      }
-      const mesh = rebuild();
-      if (mesh.data.length) upload(mesh.data, mesh.bounds, true, rebuild);
+      const mesh = parkTile(i, j);
+      if (mesh.data.length) upload(mesh.data, mesh.bounds, true, { i, j });
     }
   // Salt flats and layered, faceted peaks surround the concrete.
   quad([-1250, -22, 940], [1250, -22, 940], [1250, -22, -1510], [-1250, -22, -1510], 'dfac95', 3);

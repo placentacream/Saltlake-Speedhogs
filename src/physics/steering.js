@@ -35,6 +35,7 @@ const physicsAB = $('physicsAB'),
   physicsRide = $('physicsRide');
 function togglePhysicsAB() {
   if (race.p) {
+    race.p.prevFAxle = race.p.prevRAxle = null;
     race.p.tyreSound = 0;
     race.p.rearFlex = undefined;
   }
@@ -358,10 +359,10 @@ function legacy_steerBike(p, dt, input, grip, brake, player) {
   }
   p.lean = clamp(tilt, -1, 1);
 }
-function steerBike(p, dt, input, grip, brake, player) {
-  if (race.legacyPhysics && player) return legacy_steerBike(p, dt, input, grip, brake, player);
+function steerBike(p, dt, input, grip, brake, player, forcesOnly = false) {
+  if (race.legacyPhysics && player && !forcesOnly) return legacy_steerBike(p, dt, input, grip, brake, player);
   // Carve slows the turn-in at speed and lets the rear tyre load up gradually.
-  const carve = player && race.physicsVariant === 2;
+  const carve = forcesOnly || (player && race.physicsVariant === 2);
   p.breakaway = Math.max(0, (p.breakaway || 0) - dt * (p.breakaway > 0.85 ? 0.5 : 1.9));
   p.impactLoad = (p.impactLoad || 0) * Math.exp(-dt * 6);
 
@@ -404,7 +405,16 @@ function steerBike(p, dt, input, grip, brake, player) {
     (1 -
       Math.exp(
         -dt *
-          (input === 0 ? 30 : input * p.bar < 0 ? 25 + (carve ? 5 : 10) * fast : 14 + (carve ? 5 : 12) * fast)
+          (forcesOnly && input !== 0
+            ? 1 - (0.32 * (1 - p.loose)) / (1 + Math.max(0, -input * p.bar) * 6)
+            : 1) *
+          (input === 0
+            ? forcesOnly
+              ? 11 + 19 * p.loose
+              : 30
+            : input * p.bar < 0
+              ? 25 + (carve ? 5 : 10) * fast
+              : 14 + (carve ? 5 : 12) * fast)
       ));
   input = p.bar;
   let steerLimit = Math.atan((1.6 * 14) / (v * v + 32)) + (0.105 * v * v) / (v * v + 270);
@@ -554,15 +564,16 @@ function steerBike(p, dt, input, grip, brake, player) {
         1 - Math.exp(-dt * (strength > (p.tyreSound || 0) ? 25 : 14))
       );
     }
-    tyreTrack(
-      dt,
-      Math.max(
-        brake && Math.abs(p.speed) > 9 ? 0.36 : 0,
-        drift,
-        catchWeight * clamp(rearSlip / 7, 0, 1),
-        squeal
-      )
-    );
+    if (!forcesOnly)
+      tyreTrack(
+        dt,
+        Math.max(
+          brake && Math.abs(p.speed) > 9 ? 0.36 : 0,
+          drift,
+          catchWeight * clamp(rearSlip / 7, 0, 1),
+          squeal
+        )
+      );
   }
   // Sliding friction falls with slip. Rear grip recovers as drive force falls.
   const loose = clamp((1 - grip) / 0.28, 0, 1);
@@ -660,6 +671,11 @@ function steerBike(p, dt, input, grip, brake, player) {
       (1 - drift) ** 3;
     let slipTarget = 0.77 * w;
     u += clamp((slipTarget - u) * 5, -9, 9) * authority * dt;
+  }
+  if (forcesOnly) {
+    p.sideForce = ((u - p.side) * BIKE_MASS) / dt;
+    p.yawMoment = ((w - p.spinRate) * BIKE_MASS * 0.93) / dt;
+    return;
   }
   let da = w * dt,
     c = Math.cos(da),

@@ -1,6 +1,8 @@
 import { rubber } from '../render/tracks.js';
-import { contactHeight } from './suspension.js';
-// Ported from Speedhogs 0.3.440-H. The rider evaluates a separate reference
+import { strikeLoad } from '../race/combat.js';
+import { scaleContact } from '../world/scale.js';
+import { contactHeight, sharedAxle } from './suspension.js';
+// Restored from the published Speedhogs 0.3.486. The rider evaluates a separate reference
 // bike in the local contact plane. Keep those tyre and steering laws isolated
 // from the original A and C modes so tuning one does not change the other.
 import { race, track, controller } from '../state.js';
@@ -12,7 +14,7 @@ import { field, gradient } from './contact.js';
 import { emitParticles } from '../render/particles.js';
 import { tyreTrack } from '../render/tracks.js';
 import { eject } from './ejection.js';
-import { spill } from './steering.js';
+import { spill, steerBike } from './steering.js';
 import { BIKE_MASS, WHEELBASE, WHEEL_RADIUS, WHEEL_INERTIA } from './suspension.js';
 export function usesChassis() {
   return [3, 5, 6, 7].includes(race.physicsVariant);
@@ -63,7 +65,17 @@ function referenceDrive(e, d, a, t, i, n) {
     let y = l * WHEEL_RADIUS - $,
       W = J * clamp(1 - ((l * WHEEL_RADIUS) / (e.build?.gearing ?? 1) - 58) / 14, 0, 1),
       j = a === 0 && !t ? clamp(l * 1.6, -65, 65) : 0;
-    if (e.build && e.grounded && W > 0) W *= clamp(1 - (y - 0.8) / 4, 0, 1);
+    if ((e.build || e.riderModel) && W > 0) {
+      if (e.riderModel && e.loose > 0) {
+        W *= lerp(
+          e.grounded ? clamp(1 - (y - 0.7) / 3.8, 0, 1) : 1,
+          clamp(1 - (y - 0.18) / 1.5, 0, 1),
+          e.loose
+        );
+      } else if (e.grounded) {
+        W *= clamp(1 - (y - (e.riderModel ? 0.7 : 0.8)) / (e.riderModel ? 3.8 : 4), 0, 1);
+      }
+    }
     l = clamp(Z(l + ((W - j) * f) / WHEEL_INERTIA, (Q * f) / WHEEL_INERTIA), -195, 195);
     let q = (Q0, P0) => 0.64 + 0.36 / (1 + (Q0 * Q0 + 0.25 * P0 * P0) / 100),
       G = b * H * R * f * q(c * WHEEL_RADIUS - $, (e.side || 0) + 0.83 * (e.spinRate || 0)),
@@ -138,7 +150,11 @@ function referenceSteering(e, d, a, t, i, n, steeringOnly = false) {
     ),
     V = -e.lean - (0.076 + 0.025 * f) * e.leanV,
     K = 9.81 * Math.tan(clamp(V, -0.97, 0.97));
-  const easing = e.riderModel ? 1 / (1 + 0.4 * Math.max(0, a * e.bar) ** 3) : 1;
+  const easing =
+    e.riderModel && a !== 0
+      ? (1 - (0.32 * (1 - e.loose)) / (1 + Math.max(0, -a * e.bar) * 6)) /
+        (1 + 1.03 * (1 - e.loose) * Math.max(0, a * e.bar) ** 4)
+      : 1;
   ((e.bar +=
     (a - e.bar) *
     (1 -
@@ -146,9 +162,11 @@ function referenceSteering(e, d, a, t, i, n, steeringOnly = false) {
         -d *
           easing *
           (a === 0
-            ? 30
+            ? e.riderModel
+              ? 11 + 19 * e.loose
+              : 30
             : a * e.bar < 0
-              ? 25 +
+              ? (e.riderModel ? 40 - 15 * e.loose : 25) +
                 (n && (race.physicsVariant === 2 || race.physicsVariant === 4 || e.riderModel || steeringOnly)
                   ? 5
                   : 10) *
@@ -310,7 +328,7 @@ function referenceSteering(e, d, a, t, i, n, steeringOnly = false) {
   let Q5 = z0 * z0,
     Z4 = n && t === 1 ? 0.21 : 0.25,
     L3 = Q5 / (Q5 + 1.4 * 1.4 + Z4 * Z4 * s * s);
-  ((X0 *= 1 - L3 * (0.72 + 0.08 * n2) * (0.38 + 0.62 * i4)),
+  ((X0 *= 1 - L3 * (0.72 + 0.08 * n2) * (0.38 + 0.42 * i4)),
     (X0 = lerp(X0, L0 * Math.tanh(7 * V0) * (0.78 - 0.18 * n2), G * (T1 ? 0 : 1))));
   let b3 =
     (1 - Math.abs(e.bar)) * clamp((H - 4) / 5, 0, 1) * clamp(s / 5, 0, 1) * (e.grounded && !T1 ? 1 : 0);
@@ -347,8 +365,8 @@ function referenceSteering(e, d, a, t, i, n, steeringOnly = false) {
           );
       if (e.riderModel) {
         // Bar effort and viscous yaw resistance, applied through the patches.
-        const effort = 28.5 * e.bar,
-          drag = (18 + 12 * f + 0.42 * Math.max(0, s - 34)) * $;
+        const effort = (33 + 1.4 * f) * e.bar,
+          drag = (18 + 12 * f + 0.28 * Math.max(0, s - 34)) * $;
         $ += d * V2 * effortLimit(effort - drag, 17);
       } else $ += d * V2 * effortLimit((C4 - $) * lerp(18, 30, f), 17);
     }
@@ -558,15 +576,15 @@ const modeDPhysics = (() => {
   }
   // Directional sweep of a rounded tyre profile along the actual suspension axis.
   // Environment returns a signed distance and outward world-space normal.
-  function wheelContact(body, env, front, arm, steer, unified) {
+  function wheelContact(body, env, front, arm, steer, unified, longTravel) {
     const q = body.q,
       f = mul(q.b, -1),
       axle = front ? rotate(q.r, q.u, -steer) : q.r,
       rolling = front ? rotate(f, q.u, -steer) : f;
     const down = unit(add(mul(q.u, -1), mul(f, front ? 0.23 : 0))),
-      rest = 0.24,
-      extension = 0.145,
-      compression = 0.21;
+      rest = longTravel ? 0.34 : 0.24,
+      extension = longTravel ? 0.17 : 0.145,
+      compression = longTravel ? 0.33 : 0.21;
     const nominal = add(body.p, local(q, 0, 0.43 - 0.94, front ? -arm : arm)),
       anchor = sub(nominal, mul(down, rest));
     const evaluate = (t) => {
@@ -636,6 +654,34 @@ const modeDPhysics = (() => {
       right = unit(cross(forward, b.n), axle);
     return { ...b, travel, arm: armVec, velocity, normal, forward, right, axle, alignment };
   }
+  // Carry relative wheel displacement between the local tangent frames.
+  function axleStep(body, patch, index, dt, armLength) {
+    const mass = index ? 18 : 14,
+      rest = index ? 1246 : 1157,
+      axes = (body.axles ??= [null, null]);
+    const axis = patch?.n || body.normal,
+      arm = local(body.q, 0, -0.51, index ? armLength : -armLength);
+    const rate = dot(add(body.v, cross(body.omega, arm)), axis),
+      height = patch ? -patch.travel * patch.alignment + Math.min(0, patch.gap) : 0;
+    const wheel = (axes[index] ??= { y: -rest / 235000, v: rate, road: 0, load: 0, travel: 0, rate });
+    // Rebase the axle to the new contact plane without discarding its suspension stroke.
+    wheel.y = wheel.travel;
+    wheel.v += rate - wheel.rate;
+    const road = patch ? -height : -1000;
+    wheel.road = road;
+    const result = sharedAxle(wheel, 0, road, rate, mass, rest, dt, body.rebound, 9.81 * axis[1]);
+    wheel.travel = wheel.y - rate * dt;
+    wheel.rate = rate;
+    body.travel[index] = C(wheel.travel, -0.17, 0.273);
+    wheel.axis = axis;
+    wheel.arm = arm;
+    wheel.force = result.force;
+    if (!patch) return null;
+    patch.travel = body.travel[index];
+    patch.tyreLoad = result.instant;
+    patch.normal = result.instant;
+    return patch;
+  }
   function step(body, input, env, dt) {
     let mass = input.mass || 245,
       I = input.inertia || [134, 460, 105],
@@ -645,6 +691,9 @@ const modeDPhysics = (() => {
       count = Math.round(dt / h),
       pitchCommand = C(input.airPitch || 0, -1, 1);
     body.impact = 0;
+    body.contactImpulse = [0, 0, 0];
+    body.loadPoint = 0;
+    body.peakLoad = 0;
     for (let k = 0; k < count; k++) {
       const q = body.q,
         f = mul(q.b, -1),
@@ -719,7 +768,19 @@ const modeDPhysics = (() => {
               : 0;
           ref[wheel] = ref[key];
         }
+        ref.loose = C((1 - (input.terrainGrip ?? 1)) / 0.28, 0, 1);
         referenceDrive(ref, h, input.drive || 0, (input.brake || 0) * 0.935, input.grip || 1, 0);
+        if (body.grounded) {
+          let sand = (body.sandRef ??= {}),
+            { rearFlex, steer, slide } = sand;
+          Object.assign(sand, ref);
+          sand.rearFlex = rearFlex;
+          sand.steer = steer ?? ref.steer;
+          sand.slide = slide ?? ref.slide;
+          sand.frontLoad = lerp(ref.patchF, ref.frontLoad, 0.35);
+          sand.rearLoad = lerp(ref.patchR, ref.rearLoad, 0.35);
+          steerBike(sand, h, cmd, input.grip || 1, input.brake > 0.02, true, true);
+        } else body.sandRef = null;
         referenceSteering(ref, h, cmd, input.grip || 1, input.brake > 0.02, true);
         body.bar = ref.bar;
         body.steer = ref.steer;
@@ -832,8 +893,8 @@ const modeDPhysics = (() => {
         ? 0
         : smooth(body.skidCatch / 0.65) * smooth((Math.abs(tv) - 1.5) / 5) * smooth((groundSpeed - 3) / 8);
       const contacts = [
-        wheelContact(body, env, true, input.frontArm || 0.83, body.steer, input.unified),
-        wheelContact(body, env, false, input.rearArm || 0.77, 0, input.unified),
+        wheelContact(body, env, true, input.frontArm || 0.83, body.steer, input.unified, input.rider),
+        wheelContact(body, env, false, input.rearArm || 0.77, 0, input.unified, input.rider),
       ];
       let airStep = null,
         force = [0, -mass * 9.81, 0],
@@ -859,6 +920,24 @@ const modeDPhysics = (() => {
         }
         return { j, closing };
       };
+      if (input.rider) {
+        body.settle = Math.max(0, (body.settle || 0) - h);
+        if (!body.grounded && body.airtime > 0.16 && body.v[1] < -1.5) body.settle = 0.48;
+        body.rebound = C(body.settle / 0.32, 0, 1);
+        for (let idx = 0; idx < 2; idx++) {
+          contacts[idx] = axleStep(
+            body,
+            contacts[idx],
+            idx,
+            h,
+            idx ? input.rearArm || 0.77 : input.frontArm || 0.83
+          );
+          const axle = body.axles[idx];
+          const suspendedForce = (axle.force * mass) / (mass - 32);
+          force = add(force, mul(axle.axis, suspendedForce));
+          torque = add(torque, mul(cross(axle.arm, axle.axis), axle.force));
+        }
+      }
       if (input.unified) {
         const request =
           input.brake > 0 || input.finish ? 0 : Math.max(0, pitchCommand) * smooth(Math.max(0, ts) / 3);
@@ -893,6 +972,7 @@ const modeDPhysics = (() => {
         omega += (driveTorque * h) / wheelI;
         omega = Math.sign(omega) * Math.max(0, Math.abs(omega) - (brakeTorque * h) / wheelI);
         if (!c) {
+          if (body.patchForce) body.patchForce[i].fill(0);
           body.spin[i] = input.rider
             ? i
               ? ref.rearOmega
@@ -900,7 +980,7 @@ const modeDPhysics = (() => {
             : C(omega * Math.exp(-h * 0.15), -220, 220);
           body.forces[i] = 0;
           body.slip[i] = 0;
-          body.travel[i] = -0.145;
+          if (!input.rider) body.travel[i] = -0.145;
           continue;
         }
         if (c.gap < -0.025) {
@@ -908,7 +988,7 @@ const modeDPhysics = (() => {
           c.velocity = add(body.v, cross(body.omega, c.arm));
           // A bottomed tyre carries an impulsive load beyond the spring force.
           // Resist lateral slip at the patch, bounded by that load and tyre grip.
-          if (input.unified && hit.j > 0) {
+          if (input.unified && !input.rider && hit.j > 0) {
             const axis = c.right,
               lever = cross(c.arm, axis);
             const inverseMass = 1 / mass + dot(lever, inertia(q, lever, I));
@@ -934,16 +1014,69 @@ const modeDPhysics = (() => {
           const ratio = Math.abs(slip) / Math.hypot(8, ts);
           const fadeH = (ratio * ratio) / (ratio * ratio + 0.35 ** 2);
           const edging = smooth(Math.max(0, -localLean * ref.bar) / 0.34);
-          const rearLoss = edging * 0.6 * fadeH * ref.throttle;
+          const rearLoss = edging * (0.27 + 0.33 * ref.loose) * fadeH * ref.throttle;
           const rearDemand =
             (ref.sideForce * frontZ - ref.yawMoment - driveMoment) / Math.max(0.65, frontZ - rearZ);
           const released = rearDemand * rearLoss;
-          const totalSide = ref.sideForce - released;
-          const yaw =
-            ref.yawMoment +
-            driveMoment -
-            rearZ * released -
-            (((520 * localYaw * tv * tv) / (tv * tv + 36)) * (1 - fadeH)) / (1 + (tv / 5) ** 4);
+          let rollingGrip = Math.max(0, ts) / Math.hypot(1, ts, 2 * slip),
+            counter = rollingGrip * Math.tanh(Math.max(0, slip * ref.bar) / 2),
+            rearSlipLoss =
+              (((0.25 * (1 - counter) * (1 - 0.97 / (1 + 25 * ref.bar * ref.bar)) * slip * slip) /
+                (slip * slip + 7 + 0.055 * ts * ts)) *
+                (ref.sideForce * frontZ - ref.yawMoment - driveMoment)) /
+              Math.max(0.65, frontZ - rearZ),
+            totalSide = ref.sideForce * (1 - 0.04 / (1 + (tv / 4) ** 2)) - rearSlipLoss - released,
+            yaw =
+              (3600 + 1600 * ref.loose) *
+                rollingGrip *
+                (cmd - ref.bar) *
+                Math.tanh(Math.max(0, (cmd * slip) / 3)) +
+              counter * ((-2400 - 1400 * ref.loose) * localYaw) +
+              ref.yawMoment * (1 + 0.36 / (1 + (tv / 4) ** 2)) +
+              driveMoment -
+              rearZ * (released + rearSlipLoss) -
+              (85 + (195 * (1 - ref.loose) * localYaw * localYaw) / (4 + localYaw * localYaw)) *
+                localYaw *
+                Math.abs(localYaw) -
+              (((0.15 * (310 + 155 * localYaw * localYaw) * localYaw * tv * tv) / (tv * tv + 36)) *
+                (1 - fadeH)) /
+                (1 + (tv / 5) ** 4),
+            blendLoose = body.sandRef && body.grounded ? ref.loose : 0;
+          if (body.sandRef && body.grounded) {
+            let share = ((1 - blendLoose) * 0.66) / (1 + (slip / Math.hypot(2, ts * 0.22)) ** 4);
+            totalSide += share * (body.sandRef.sideForce - totalSide);
+            yaw += share * (body.sandRef.yawMoment + driveMoment - yaw);
+            let carve = (Math.abs(ref.bar) * (1 - blendLoose)) / (1 + (slip / Math.hypot(3, ts * 0.19)) ** 2);
+            let bank = (0.16 * Math.tanh(Math.sin(localLean) ** 2 / 0.16) * ts * ts) / (ts * ts + 900);
+            totalSide *=
+              1 +
+              (0.31 + 2 * bank) * carve -
+              (0.29 * rollingGrip * (1 - blendLoose)) / (1 + 12 * ref.bar * ref.bar);
+            yaw +=
+              (860 + 5500 * bank) * carve * ref.bar +
+              (1 - blendLoose) *
+                rollingGrip ** 2 *
+                (((2900 + 3950 / (1 + (ts / 26) ** 4)) * Math.tanh(slip / 6) - 450 * localYaw) *
+                  Math.tanh(4 * Math.abs(ref.leanV)));
+            let free = ((1 - blendLoose) * rollingGrip) / (1 + 9 * ref.bar * ref.bar);
+            yaw +=
+              (-1150 * localYaw - yaw) * 0.75 * free +
+              ((1 - blendLoose) *
+                smooth(Math.abs(slip) / 9) *
+                (1900 * Math.tanh(slip / 6) - 600 * localYaw)) /
+                (1 + 25 * ref.bar * ref.bar);
+          }
+          if (blendLoose) {
+            yaw +=
+              blendLoose *
+              (body.sandRef.yawMoment * 1.2 +
+                driveMoment -
+                135 * localYaw +
+                850 * (cmd - ref.bar) +
+                550 * ref.bar * Math.tanh(Math.max(0, slip * ref.bar) / 4) -
+                yaw);
+            totalSide += blendLoose * (body.sandRef.sideForce - totalSide);
+          }
           // Allocate both patches together. When one unloads, reduce total
           // cornering force before sacrificing the requested yaw moment.
           const span = Math.max(0.65, frontZ - rearZ);
@@ -954,7 +1087,7 @@ const modeDPhysics = (() => {
               grip *
               c.grip *
               c.normal *
-              Math.max(1, Math.sqrt(2400 / (1200 + c.normal))) *
+              Math.max(1, Math.sqrt((1200 + 1200 * ref.loose) / Math.max(40, c.normal + 1200 * ref.loose))) *
               (1 + (1550 * ref.cornerLoad) / 2403) *
               (j ? 4.3 : 4.25);
             return Math.sqrt(Math.max(0, max * max - long * long));
@@ -964,7 +1097,11 @@ const modeDPhysics = (() => {
           let side = (totalSide * (i ? frontZ : -rearZ) + (i ? -1 : 1) * yaw) / span;
           if (frontZ > 0.1 && rearZ < -0.1 && fa && ra) {
             const budget = frontZ * front - rearZ * rear;
-            const target = C(yaw, -budget, budget);
+            const momentScale = Math.max(
+                1,
+                (2.65 - 1.2 * ref.loose) * grip * (frontZ * contacts[0].normal - rearZ * contacts[1].normal)
+              ),
+              target = C(yaw / (1 + (1 - blendLoose) * (yaw / momentScale) ** 4) ** 0.25, -budget, budget);
             const lo = Math.max((-front * span - target) / -rearZ, (-rear * span + target) / frontZ);
             const hi = Math.min((front * span - target) / -rearZ, (rear * span + target) / frontZ);
             side = (C(totalSide, lo, hi) * (i ? frontZ : -rearZ) + (i ? -1 : 1) * target) / span;
@@ -975,14 +1112,48 @@ const modeDPhysics = (() => {
             grip *
             c.grip *
             c.normal *
-            Math.max(1, Math.sqrt(2400 / (1200 + c.normal))) *
+            Math.max(1, Math.sqrt((1200 + 1200 * ref.loose) / Math.max(40, c.normal + 1200 * ref.loose))) *
             (1 + (1550 * ref.cornerLoad) / 2403) *
             (i ? 4.3 : 4.25);
           const demand = Math.hypot(side, longitudinal);
-          const frac = cap > 0 ? 1 / Math.pow(1 + (demand / cap) ** 24, 1 / 24) : 0;
-          c.longitudinal = longitudinal * frac;
-          c.lateral = side * frac;
-          apply(add(mul(c.n, c.normal), add(mul(forward, c.longitudinal), mul(right, c.lateral))), c.arm);
+          // Share tyre capacity under slip. Each patch takes distance to develop shear.
+          const crossSpeed = Math.abs(dot(c.velocity, right)),
+            along = Math.abs(dot(c.velocity, forward)),
+            slipRatio = crossSpeed / Math.hypot(3.8, 0.255 * along),
+            slide = (slipRatio * slipRatio) / (1 + slipRatio * slipRatio),
+            loadRatio = c.normal / (mass * 9.81 * 0.5),
+            over = Math.max(0, loadRatio - 1),
+            nominalGrip = cap / (c.normal || 1),
+            capacity =
+              (Math.min(c.normal, c.tyreLoad) *
+                (nominalGrip +
+                  (grip * c.grip * (i ? 1.07 : 1.16) - nominalGrip) * slide * (1 - 0.65 * blendLoose))) /
+              Math.sqrt(1 + 0.32 * over * over * (slide + 0.32 * (1 - slide) * (1 - blendLoose))),
+            pair = (body.patchForce ??= [
+              [0, 0],
+              [0, 0],
+            ]),
+            patch = pair[i],
+            blend =
+              1 -
+              Math.exp(
+                (-h * Math.hypot(6, along, crossSpeed)) /
+                  (0.09 +
+                    0.19 * (1 - blendLoose) * (1 - slide) +
+                    0.39 * slide +
+                    (0.36 * slide * over) / (1 + over) +
+                    0.45 * (1 - blendLoose) * slide * slide)
+              ),
+            scale =
+              capacity > 0
+                ? 1 / Math.pow(1 + (demand / capacity) ** (5 + 1 * blendLoose), 1 / (5 + 1 * blendLoose))
+                : 0;
+          patch[0] += (longitudinal * scale - patch[0]) * blend;
+          patch[1] += (side * scale - patch[1]) * blend;
+          const bound = Math.min(1, capacity / Math.max(0.001, Math.hypot(...patch)));
+          c.longitudinal = patch[0] * bound;
+          c.lateral = patch[1] * bound;
+          apply(add(mul(forward, c.longitudinal), mul(right, c.lateral)), c.arm);
           normSum = add(normSum, mul(c.n, c.normal));
           load += c.normal;
           body.spin[i] = i ? ref.rearOmega : ref.frontOmega;
@@ -1106,7 +1277,9 @@ const modeDPhysics = (() => {
         body.windPitch = (body.windPitch || 0) * (1 - build) + pitchCommand * build;
         body.windYaw =
           (body.windYaw || 0) * (1 - build) +
-          cmd * (cmd * cmd + (1 - cmd * cmd) * smooth(Math.abs(pitchCommand) / 0.6)) * build;
+          cmd *
+            (input.rider ? 1 : cmd * cmd + (1 - cmd * cmd) * smooth(Math.abs(pitchCommand) / 0.6)) *
+            build;
       }
       if (load > 30 && body.airtime > 0.16) {
         body.settleTimer = 0.55;
@@ -1119,6 +1292,7 @@ const modeDPhysics = (() => {
       const settling = smooth(body.settleTimer / 0.55);
       body.contact = contacts;
       body.grounded = load > 30;
+      if (input.rider && !body.grounded) force[1] -= mass * (12.5 - 9.81);
       body.normal = body.grounded ? unit(normSum, body.normal) : body.normal;
       // Rolling resistance / aerodynamic drag acts against actual 3D velocity.
       // Additional tyre hysteresis under excess normal load.
@@ -1128,13 +1302,25 @@ const modeDPhysics = (() => {
           apply(mul(c.forward, -resistance * Math.tanh(dot(c.velocity, c.forward) / 2)), c.arm);
         }
       // Damped deflection of the seated rider under increased support.
-      const compression = C((input.crouch || 0) * 0.13 + (load / (mass * 9.81) - 1) * 0.046, 0, 0.145);
+      let compression = C((input.crouch || 0) * 0.13 + (load / (mass * 9.81) - 1) * 0.046, 0, 0.145);
+      if (input.rider) {
+        const axial =
+          (contacts[0]?.normal || 0) * (contacts[0] ? Math.max(0, dot(contacts[0].n, q.u)) : 0) +
+          (contacts[1]?.normal || 0) * (contacts[1] ? Math.max(0, dot(contacts[1].n, q.u)) : 0);
+        const excessLoad = Math.max(0, axial / (mass * 9.81) - 1);
+        compression = C((input.crouch || 0) * 0.13 + (0.19 * excessLoad) / (excessLoad + 3.8), 0, 0.18);
+        const bias = ((contacts[0]?.normal || 0) - (contacts[1]?.normal || 0)) / (mass * 9.81 + load);
+        body.loadBias = (body.loadBias || 0) + (bias - (body.loadBias || 0)) * (1 - Math.exp(-h * 12));
+      }
       body.riderV = ((body.riderV || 0) + h * 260 * (compression - (body.riderSag || 0))) / (1 + h * 25);
       body.riderSag = C((body.riderSag || 0) + h * body.riderV, 0, 0.16);
       if (velocityMag > 0.01)
         force = add(
           force,
-          mul(body.v, (-mass * (input.drag || 0) * (body.grounded ? 1 : 0.25)) / Math.max(velocityMag, 1))
+          mul(
+            body.v,
+            (-mass * (input.drag || 0) * (body.grounded || input.rider ? 1 : 0.25)) / Math.max(velocityMag, 1)
+          )
         );
       if (body.grounded) {
         body.spinPhase = 0;
@@ -1161,7 +1347,9 @@ const modeDPhysics = (() => {
         let targetUp = rotate(
           balanceUp,
           rollAxis,
-          (input.rider ? 0.68 : 1) * (ref.rollTarget || 0) * (1 - settling * (1 - Math.abs(cmd)))
+          (input.rider ? 0.95 - 0.13 * ref.loose : 1) *
+            (ref.rollTarget || 0) *
+            (1 - settling * (1 - Math.abs(cmd)))
         );
         let upProj = unit(project(q.u, rollAxis), q.u),
           err = Math.atan2(dot(cross(upProj, targetUp), rollAxis), dot(upProj, targetUp)),
@@ -1181,21 +1369,45 @@ const modeDPhysics = (() => {
           smooth((n[1] - 0.87) / 0.1) *
           (1 - smooth((Math.abs(err) - 0.21) / 0.4)) *
           (1 - smooth(Math.abs(cmd) / 0.7));
-        const rollGain = 99 + 70 * recovery + 120 * bracing - 32 * (settling - recovery);
-        let request =
+        const rollGain =
+            99 +
+            70 * recovery +
+            120 * bracing -
+            32 * (settling - recovery) +
+            (input.rider ? ((27 * support) / (1 + Math.abs(rollVel))) * (1 - body.supportBlend) : 0),
+          compliance = input.rider ? ((1 - settling) * support) / (1 + (tangentSpeed / 50) ** 4) : 0,
+          request =
             I[2] *
-              ((rollGain + (32 - rollGain) * softCatch) * err -
-                (23 + 8 * recovery + 10 * bracing - (6 + 12 * recovery) * softCatch) * rollVel) -
-            0.97 * dot(torque, rollAxis),
-          assist = C(
-            request + (input.rider ? body.riderMoment : 0),
-            -9600 * support * (1 + 0.22 * skidCatch + bracing),
-            9600 * support * (1 + 0.22 * skidCatch + bracing)
-          );
+              ((rollGain + (32 - rollGain) * softCatch) * (1 - 0.34 * compliance) * err -
+                (23 + 8 * recovery + 10 * bracing - (6 + 12 * recovery) * softCatch) *
+                  (1 -
+                    0.43 * compliance +
+                    (input.rider
+                      ? (0.045 * (1 - ref.loose) * (1 - settling) * rollVel * rollVel) /
+                        (1 + rollVel * rollVel)
+                      : 0)) *
+                  rollVel) -
+            (0.97 - 0.035 * compliance) * dot(torque, rollAxis),
+          rollLoad = load / (mass * 9.81),
+          rollCapacity =
+            (11900 * (1 + 0.22 * skidCatch + bracing) * rollLoad) / (1 + (rollLoad / 1.85) ** 6) ** (1 / 6),
+          rollDemand = request + (body.riderMoment || 0),
+          rollMix = input.rider ? (1 - settling) * (1 - ref.loose) : 0,
+          oldCap = 9600 * support * (1 + 0.22 * skidCatch + bracing),
+          assist =
+            rollMix > 0
+              ? lerp(
+                  C(rollDemand, -oldCap, oldCap),
+                  rollDemand / (1 + (rollDemand / Math.max(0.001, rollCapacity)) ** 8) ** 0.125,
+                  rollMix
+                )
+              : C(
+                  request + (input.rider ? body.riderMoment : 0),
+                  -9600 * support * (1 + 0.22 * skidCatch + bracing),
+                  9600 * support * (1 + 0.22 * skidCatch + bracing)
+                );
         torque = add(torque, mul(rollAxis, assist * footing));
         body.rollAssist = assist * footing;
-        // Pitch damping and bounded rider weight-shift torque; suspension determines actual pitch.
-        // The suspension damps chassis rotation relative to the road tangent.
         const curveRate = contacts.every((c) => c?.normal > 30)
           ? (dot(cross(contacts[1].n, contacts[0].n), q.r) * dot(body.v, f)) / wheelbase
           : 0;
@@ -1219,7 +1431,15 @@ const modeDPhysics = (() => {
           const bump = input.unified ? smooth((Math.max(body.travel[0], body.travel[1]) - 0.112) / 0.098) : 0;
           pitchDemand =
             -(680 + 2300 * bump) * (pitchRate - roadRate) -
-            (0.64 + (input.rider ? 0.28 * smooth(brake / 0.5) : 0)) *
+            (0.64 +
+              (input.rider
+                ? 0.28 * smooth(brake / 0.5) +
+                  (-0.06 +
+                    ((0.15 + 0.195 * smooth(drive / 13.5) ** 2) * (1 - ref.loose) * rollVel ** 2) /
+                      (1 + rollVel ** 2)) *
+                    (1 - smooth(brake / 0.5)) *
+                    smooth(Math.max(0, drive) / 10)
+                : 0)) *
               (body.forces[0] + body.forces[1]) *
               0.94;
         }
@@ -1244,7 +1464,7 @@ const modeDPhysics = (() => {
         const separation = dot(body.v, n);
         const unloading =
           (1 - smooth(support / 0.75)) * smooth((groundSpeed - 4) / 10) * smooth((separation + 0.2) / 1.4);
-        const launchTorque = I[0] * (input.unified ? 10 : 20) * pitchCommand * unloading;
+        const launchTorque = I[0] * (input.unified && !input.rider ? 10 : 20) * pitchCommand * unloading;
         let pitchAssist =
           C(
             pitchDemand * (1 - Math.abs(pitchCommand) * unloading),
@@ -1253,6 +1473,45 @@ const modeDPhysics = (() => {
           ) + launchTorque;
         torque = add(torque, mul(q.r, pitchAssist));
         body.pitchAssist = pitchAssist;
+        if (input.rider) {
+          const tread = (contacts[0]?.tyreLoad || 0) + (contacts[1]?.tyreLoad || 0);
+          const free = 1 - smooth(Math.min(load, tread) / (mass * 6));
+          const yaw = dot(body.omega, q.u);
+          torque = add(torque, mul(q.u, I[1] * free * C(-cmd * 24 - 4 * yaw, -24, 24)));
+        }
+      } else if (input.rider) {
+        // 351-D body-frame air torques, integrated by the shared angular momentum solver.
+        body.rollAssist = body.pitchAssist = body.bankRate = 0;
+        body.roadRate = (body.roadRate || 0) * Math.exp(-28 * h);
+        body.landingAssist = null;
+        const decay = Math.exp(-7.2 * h),
+          launch = smooth(body.airtime / 0.032) * smooth((groundSpeed - 3) / 7);
+        body.windPitch = (body.windPitch || 0) * decay;
+        body.windYaw = (body.windYaw || 0) * decay;
+        // Rider balance torque from chassis up crossed with world up.
+        // Leave launch momentum and active flips alone. No torque about chassis up.
+        const tiltRate = Math.hypot(dot(body.omega, q.r), dot(body.omega, q.b));
+        const level =
+          (smooth(body.airtime / 0.24) * (1 - smooth(Math.abs(pitchCommand) / 0.65))) /
+          (1 + (tiltRate / 1.8) ** 4);
+        const pitchAccel =
+          1.65 * level * q.b[1] +
+          pitchCommand * 5.6 +
+          launch * body.windPitch * 50 -
+          (1.05 + (1 - smooth(Math.abs(pitchCommand) / 0.65)) * smooth(body.airtime / 0.48) * 0.55) *
+            dot(body.omega, q.r);
+        const rollAccel = -2.35 * level * q.r[1] - 1.6 * dot(body.omega, q.b);
+        let yawAccel =
+          -cmd * 5.6 -
+          launch * body.windYaw * 45 -
+          (0.85 + 0.62 * (1 - Math.abs(cmd)) * (1 - launch * Math.min(1, Math.abs(body.windYaw) * 3))) *
+            dot(body.omega, q.u);
+        const compression = smooth((body.riderSag || 0) / 0.055);
+        yawAccel += (C(-cmd * 32 - 5.2 * dot(body.omega, q.u), -32, 32) - yawAccel) * compression;
+        torque = add(
+          torque,
+          add(mul(q.b, I[2] * rollAccel), add(mul(q.r, I[0] * pitchAccel), mul(q.u, I[1] * yawAccel)))
+        );
       } else {
         body.bankRate = 0;
         body.roadRate = (body.roadRate || 0) * Math.exp(-28 * h);
@@ -1260,11 +1519,16 @@ const modeDPhysics = (() => {
         body.pitchAssist = 0;
         // Takeoff velocity determines how much of the loaded rider's
         // weight shift carries through extension. Never add linear velocity.
-        if (!body.airtime) body.launchRise = body.v[1];
+        if (!body.airtime || body.pitchLoad == null) {
+          body.launchRise = body.v[1];
+          body.pitchLoad = (input.rider && body.windPitch) || 0;
+        }
         const rise = Math.max(0, body.launchRise || 0);
         const extension = rise / Math.hypot(12, rise);
         const release = Math.exp(-h * 3.6);
         // Release stored pitch effort promptly when the stick centres or reverses.
+        const opposingPitch = smooth(-Math.sign(body.pitchLoad) * pitchCommand);
+        body.pitchLoad *= Math.exp(-h * 16 * opposingPitch);
         const pitchHold = input.unified ? smooth(Math.sign(body.windPitch || 0) * pitchCommand) : 1;
         body.windPitch = (body.windPitch || 0) * release * Math.exp(-h * 14 * (1 - pitchHold));
         body.windYaw =
@@ -1307,48 +1571,14 @@ const modeDPhysics = (() => {
         // Rider resists continued rotation as the stick returns to centre.
         const coastDrag = (input.unified ? 1.55 : 0.65) * (1 - smooth(radiusIn / 0.46));
         yawAccel -= coastDrag * yaw;
-        pitchAccel -= coastDrag * flip;
-        const drift = sub(relative, mul(axleX, flip));
-        const tiltAccel = add(
-          mul(axleX, pitchAccel),
-          mul(drift, input.unified ? -1.7 - 18 * settling : -1.7)
-        );
-        // During suspension rebound the rider braces against roll relative to the last support plane.
-        if (input.unified && settling > 0) {
-          const axis = q.b,
-            up = unit(project(body.normal, axis), q.u);
-          const aim = rotate(up, axis, ref.rollTarget || 0);
-          const error = dot(cross(q.u, aim), axis);
-          const brace = settling * smooth((dot(q.u, up) - 0.24) / 0.46);
-          const correction = mul(axis, brace * 99 * error);
-          for (let j = 0; j < 3; j++) tiltAccel[j] += correction[j];
-        }
-        // Estimate a landing normal from a short ballistic look-ahead. Rider
-        // effort acts on rotation only and fades under deliberate stick inputs.
-        if (input.rider && body.v[1] < 0 && radiusIn < 0.65) {
-          if (k === 0) {
-            body.sight = null;
-            for (let j = 1; j <= 12; j++) {
-              const tau = j * 0.1,
-                point = add(body.p, mul(body.v, tau));
-              point[1] -= 4.905 * tau * tau;
-              const ground = env.surface(point);
-              if (ground && ground.distance <= 0.94 && dot(body.v, ground.n) < 0) {
-                body.sight = { n: ground.n, tau };
-                break;
-              }
-            }
-          }
-          if (body.sight) {
-            const aim = body.sight.n,
-              axis = cross(q.u, aim);
-            const effort =
-              smooth(-body.v[1] / 5) * (1 - smooth(radiusIn / 0.65)) * smooth((1.3 - body.sight.tau) / 0.4);
-            const response = sub(mul(axis, 34), mul(relative, 8));
-            const correction = mul(response, effort * Math.min(1, 12 / Math.max(0.01, length(response))));
-            for (let j = 0; j < 3; j++) tiltAccel[j] += correction[j];
-          }
-        }
+        let extensionAssist =
+          Math.abs(body.pitchLoad) *
+          extension *
+          (1 - smooth(Math.abs(pitchCommand))) *
+          (body.pitchLoad > 0 ? 0.88 : 0.95);
+        pitchAccel -= (coastDrag - extensionAssist * (coastDrag + 0.38)) * flip;
+        let drift = sub(relative, mul(axleX, flip)),
+          tiltAccel = add(mul(axleX, pitchAccel), mul(drift, -1.7));
         const next = { ...q },
           nextYaw = yaw + h * yawAccel;
         const tilt = add(relative, mul(tiltAccel, h * 0.5));
@@ -1425,7 +1655,12 @@ const modeDPhysics = (() => {
           reaction = solidContact(cp, n, penetration);
         if (probe[4]) {
           riderLoad += reaction;
-          body.impactSide = dot(n, q.r) > 0 ? 1 : -1;
+          body.contactImpulse = add(body.contactImpulse, mul(n, reaction * h));
+          if (reaction > body.peakLoad) {
+            body.peakLoad = reaction;
+            body.loadPoint = probe[1] > 0.7 ? 2 : probe[1] < 0 ? 7 : 1;
+            body.impactSide = probe[0] === 0 ? Math.sign(dot(n, q.r)) : Math.sign(probe[0]);
+          }
         }
       }
       body.riderGroundImpulse = Math.max(0, (body.riderGroundImpulse || 0) + h * (riderLoad - 180));
@@ -1450,6 +1685,12 @@ const modeDPhysics = (() => {
         body.omega = inertia(q, L, I);
         if (length(body.omega) > 28) body.omega = mul(unit(body.omega), 28);
       }
+      if (input.rider)
+        for (let idx = 0; idx < 2; idx++) {
+          const axle = body.axles[idx];
+          // Absorb changes in basis and preserve the wheel's absolute normal velocity.
+          axle.rate = dot(add(body.v, cross(body.omega, axle.arm)), axle.axis);
+        }
       body.airtime = body.grounded ? 0 : body.airtime + h;
     }
     body.telemetry = {
@@ -1495,8 +1736,8 @@ const modeDPhysics = (() => {
     wrap,
   };
 })();
-const modeDStates = new WeakMap();
-function modeDSurface(pos) {
+export const modeDStates = new WeakMap();
+export function modeDSurface(pos) {
   const x = pos[0],
     y = pos[1],
     d = -pos[2],
@@ -1541,7 +1782,8 @@ function modeDSurface(pos) {
   const dx = diff(ht(x + eps, d), ht(x - eps, d)),
     dd = diff(ht(x, d + eps), ht(x, d - eps)),
     n = P.unit([-dx, 1, dd]);
-  return { distance: (y - h) * n[1], n, grip: 1 };
+  const ground = { distance: (y - h) * n[1], n, grip: 1 };
+  return track.course?.scaleTest ? scaleContact(x, y, d, ground) : ground;
 }
 function modeDAngular(q, heading, leanV, pitchRate, spinRate) {
   let P = modeDPhysics;
@@ -1581,9 +1823,19 @@ function modeDHopStick(p, x, y, now) {
     }
   }
 }
+function initialHillBasis(s, m, l, heading, surface) {
+  const hit = surface(m);
+  if (!hit || hit.n[1] <= 0) return l;
+  const [nx, ny, nz] = hit.n;
+  const pitch = Math.atan2(nz * Math.cos(heading) - nx * Math.sin(heading), ny);
+  const height = (0.94 - hit.distance) / ny;
+  if (Math.abs(height) > 0.17) return l;
+  m[1] += height;
+  return s.basis(heading, 0, pitch);
+}
 function modeDStepGame(e, dt, drive, brake, grip, drag, steer) {
-  const P = modeDPhysics,
-    q = P.basis(e.heading, e.lean || 0, e.pitch || 0),
+  const P = modeDPhysics;
+  let q = P.basis(e.heading, e.lean || 0, e.pitch || 0),
     oldHeading = e.heading,
     oldLean = e.lean || 0,
     oldD = e.d,
@@ -1596,6 +1848,18 @@ function modeDStepGame(e, dt, drive, brake, grip, drag, steer) {
     ];
   let b = modeDStates.get(e),
     last = b?.published;
+  if (
+    race.physicsVariant === 7 &&
+    !last &&
+    e.grounded &&
+    !oldLean &&
+    !e.airtime &&
+    !e.pitchRate &&
+    !e.leanV &&
+    !e.spinRate &&
+    P.length(v) === 0
+  )
+    q = initialHillBasis(P, p, q, oldHeading, modeDSurface);
   if (!b || !last || P.length(P.sub(p, b.p)) > 3) {
     b = P.create(p, v, q, modeDAngular(q, e.heading, e.leanV, e.pitchRate, e.spinRate), [
       e.frontOmega || 0,
@@ -1637,10 +1901,12 @@ function modeDStepGame(e, dt, drive, brake, grip, drag, steer) {
   const stick = gesture?.p === e && performance.now() - gesture.sample < 300 ? gesture : null;
   const hop = stick?.pop && performance.now() - stick.fire < 130 ? stick.pop : 0;
   if (stick) stick.pop = 0;
+  b.steerInput = steer;
   P.step(
     b,
     {
       rider: race.physicsVariant === 7,
+      terrainGrip: grip / (e.build?.grip || 1),
       build: e.build,
       unified: race.physicsVariant === 6 || race.physicsVariant === 7,
       carve: race.physicsVariant === 5 || race.physicsVariant === 6 || race.physicsVariant === 7,
@@ -1662,7 +1928,7 @@ function modeDStepGame(e, dt, drive, brake, grip, drag, steer) {
       inertia: [
         race.physicsVariant === 6 ? 105 : 134,
         race.physicsVariant === 7
-          ? BIKE_MASS * 0.58
+          ? BIKE_MASS * 0.93
           : race.physicsVariant === 6
             ? 310
             : race.physicsVariant === 5
@@ -1750,15 +2016,20 @@ function modeDStepGame(e, dt, drive, brake, grip, drag, steer) {
   e.touchTime = b.reference.touchTime;
   e.rollTarget = b.reference.rollTarget;
   b.published = { ...pose, leanV: e.leanV, pitchRate: e.pitchRate, spinRate: e.spinRate };
-  if (
-    e.body &&
-    (b.impact > (b.skidCatch > 0 ? 9.5 : 8) || b.riderGroundImpulse > (b.skidCatch > 0 ? 120 : 95)) &&
-    !race.wreck
-  ) {
-    e.contactSpeed = e.speed;
-    eject(e, b.impactSide, b.impact);
-    e.contactSpeed = null;
-    modeDStates.delete(e);
+  if (e.body && !race.wreck && b.contactImpulse) {
+    const impulse = P.length(b.contactImpulse);
+    if (impulse > 0) {
+      const normal = P.unit(b.contactImpulse),
+        fraction = 78 / BIKE_MASS;
+      // Distribute rider contact through the existing seat, grip and peg constraints.
+      const joint = strikeLoad(e, b.loadPoint, impulse * fraction, normal, b.impactSide);
+      if (joint.fall) {
+        e.contactSpeed = e.speed;
+        eject(e, b.impactSide || Math.sign(e.side) || 1, b.impact);
+        e.contactSpeed = null;
+        modeDStates.delete(e);
+      }
+    }
   }
 }
 window.speedhogsModeD = Object.freeze({

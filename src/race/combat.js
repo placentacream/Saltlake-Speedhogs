@@ -1,3 +1,4 @@
+import { modeDStates } from '../physics/chassis.js';
 import { tossGrenade } from './throwables.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
@@ -196,6 +197,32 @@ function mounted(r, dt) {
       at(k * 0.27, 0.88, -0.045),
       at(k * 0.25, 0.6, 0.36)
     );
+  }
+  // Pivot the loaded rider about the seat, leaving hands and boots on the controls.
+  const sag =
+    r === race.p && race.physicsVariant === 7 && !race.wreck && !race.foot && !race.driven && !r.body?.hanging
+      ? modeDStates.get(r)?.riderSag || 0
+      : 0;
+  if (sag > 0) {
+    const bend = sag * (2.45 + 0.65 * (modeDStates.get(r)?.loadBias || 0)),
+      co = Math.cos(bend),
+      si = Math.sin(bend),
+      drop = sag * 0.19;
+    for (const joint of [1, 2, 3, 9]) {
+      const delta = pose[joint].map((v, k) => v - pose[0][k]),
+        up = dot(delta, [m[4], m[5], m[6]]),
+        back = dot(delta, [m[8], m[9], m[10]]);
+      for (let k = 0; k < 3; k++)
+        pose[joint][k] +=
+          m[4 + k] * (up * (co - 1) + back * si - drop) + m[8 + k] * (back * (co - 1) - up * si);
+    }
+    for (let k = 0; k < 3; k++) {
+      for (const joint of [0, 6, 12]) pose[joint][k] -= drop * m[4 + k];
+      for (const sign of [-1, 1]) {
+        pose[sign < 0 ? 4 : 10][k] += sag * (sign * 0.32 * m[k] - 0.65 * m[4 + k] + 0.22 * m[8 + k]);
+        pose[sign < 0 ? 7 : 13][k] += sag * (sign * 0.11 * m[k] - 0.1 * m[4 + k] - 0.16 * m[8 + k]);
+      }
+    }
   }
   // Open the inside knee around the hip-to-peg axis, preserving both leg lengths.
   let kneeTarget = r.grounded ? clamp(-r.lean * 2.2, -1, 1) * clamp((r.speed - 23) / 14, 0, 1) : 0;

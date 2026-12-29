@@ -1,3 +1,4 @@
+import { drawMarks } from './tracks.js';
 import { drawStrikes } from '../race/airstrike.js';
 import { blastSites, cutScene, drawBlastSites } from '../race/throwables.js';
 import { drawPark } from '../park/world.js';
@@ -246,8 +247,10 @@ function render(dt, shot) {
   gl.uniform4f(uAO, race.p.x, -race.p.d, 0, 0);
   updateBikeAO();
   cutScene(true);
-  if (race.park) drawPark(vp, eye, race.p);
-  else if (!track.course?.city) road(d, reverseView);
+  if (race.park) {
+    drawPark(vp, eye, race.p);
+    drawMarks(d);
+  } else if (!track.course?.city) road(d, reverseView);
   graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
   try {
     scenery(d, reverseView);
@@ -296,7 +299,7 @@ function render(dt, shot) {
       if (v.tyreMist) {
         const age = 1 - v.life / v.max,
           w = v.size * (0.44 + 2.3 * Math.sqrt(age));
-        plume(v.x, v.y, v.z, w, w, age, v.opacity * (1 - age) ** 2, 0, v.seed);
+        plume(v.x, v.y, v.z, w, w * 0.78, age, -1, v.opacity * (1 - age) ** 1.45, v.seed);
         continue;
       }
       if (v.blast === 'flash') {
@@ -341,6 +344,38 @@ function render(dt, shot) {
 
 export { followTurn, render, tuneCityScale };
 
+export function trackBikeYaw(bike, dt, wreck = false, driven = false, foot = false) {
+  let viewHeading = bike.heading;
+  // Chase the direction of travel, not the rotating chassis, during a slide.
+  const travelSpeed = Math.hypot(bike.speed, bike.side);
+  const travelSlip = Math.atan2(bike.side, bike.speed);
+  if (wreck) viewHeading = bike.camera;
+  else if (!driven && !foot) {
+    const sliding = Math.abs(travelSlip) > 0.32 || Math.abs(bike.spinRate || 0) > 1.5 || !bike.grounded;
+    if (sliding && travelSpeed > 2) viewHeading = bike.heading + travelSlip;
+    else if (sliding) viewHeading = bike.camera;
+  }
+  let slowTarget = clamp((12 - travelSpeed) / 10, 0, 1) * (bike.grounded && !wreck ? 1 : 0);
+  let slowView = (bike.cameraSlowView = lerp(
+    bike.cameraSlowView ?? slowTarget,
+    slowTarget,
+    1 - Math.exp(-dt * 4)
+  ));
+  if (race.park && !driven && !foot && !wreck) {
+    const confidence = clamp(travelSpeed / Math.max(3, Math.abs(bike.vy) * 0.55), 0, 1);
+    const diff = viewHeading - bike.camera;
+    viewHeading = bike.camera + Math.atan2(Math.sin(diff), Math.cos(diff)) * confidence * confidence;
+  }
+  if (!wreck && !foot) followTurn(bike, viewHeading, dt, slowView);
+  return slowView;
+}
+
+export function jumpCameraDelta(state, bike, enabled) {
+  const last = state.lastBikeAlt;
+  state.lastBikeAlt = enabled ? bike.alt : undefined;
+  return enabled && !bike.grounded && Number.isFinite(last) ? bike.alt - last : 0;
+}
+
 export function raceCamera(dt) {
   // Update cosmetic pose once per frame, shared by shadow and main passes.
   let dabTarget =
@@ -352,23 +387,7 @@ export function raceCamera(dt) {
     shake = race.crash ? Math.sin(performance.now() * 0.058) * race.crash * 0.38 : 0,
     back = (race.wreck ? 10.5 : 7.8) + (race.boosting ? 0.32 : 0),
     air = Math.max(0, race.p.alt - hill(d));
-  let viewHeading = race.p.heading;
-  // Chase the direction of travel, not the rotating chassis, during a slide.
-  const travelSpeed = Math.hypot(race.p.speed, race.p.side);
-  const travelSlip = Math.atan2(race.p.side, race.p.speed);
-  if (race.wreck) viewHeading = race.p.camera;
-  else if (!race.driven && !race.foot) {
-    const sliding = Math.abs(travelSlip) > 0.32 || Math.abs(race.p.spinRate || 0) > 1.5 || !race.p.grounded;
-    if (sliding && travelSpeed > 2) viewHeading = race.p.heading + travelSlip;
-    else if (sliding) viewHeading = race.p.camera;
-  }
-  let slowTarget = clamp((12 - travelSpeed) / 10, 0, 1) * (race.p.grounded && !race.wreck ? 1 : 0);
-  let slowView = (race.p.cameraSlowView = lerp(
-    race.p.cameraSlowView ?? slowTarget,
-    slowTarget,
-    1 - Math.exp(-dt * 4)
-  ));
-  if (!race.wreck && !race.foot) followTurn(race.p, viewHeading, dt, slowView);
+  const slowView = trackBikeYaw(race.p, dt, race.wreck, race.driven, race.foot);
   let dir = Math.sin(race.p.camera),
     forward = Math.cos(race.p.camera),
     x = center(d) + race.p.x;
@@ -527,8 +546,13 @@ export function raceCamera(dt) {
     targetY += 0.22;
   }
   let rough = track.course?.openGround || track.course?.city ? 0 : clamp((Math.abs(race.p.x) - 5) / 3, 0, 1);
-  graphics.camY = lerp(graphics.camY, eyeY, 1 - Math.exp(-dt * (follow ? 15 : lerp(9, 3.5, rough))));
-  graphics.lookY = lerp(graphics.lookY, targetY, 1 - Math.exp(-dt * (follow ? 16 : lerp(10, 4, rough))));
+  const rise = jumpCameraDelta(race.p, race.p, !race.wreck && !race.foot && !race.driven);
+  graphics.camY = lerp(graphics.camY + rise, eyeY, 1 - Math.exp(-dt * (follow ? 15 : lerp(9, 3.5, rough))));
+  graphics.lookY = lerp(
+    graphics.lookY + rise,
+    targetY,
+    1 - Math.exp(-dt * (follow ? 16 : lerp(10, 4, rough)))
+  );
   graphics.camY = Math.max(graphics.camY, field(ex, ed) + 0.65);
   // Put the longer draw distance in front of the walking camera in both passes.
   const reverseView = race.foot && !race.driven && forward < 0;

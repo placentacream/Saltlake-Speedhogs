@@ -1,3 +1,4 @@
+import { scaleWalls } from './scale.js';
 import { City } from './city.js';
 import { gl } from '../render/context.js';
 import { graphics, race, track } from '../state.js';
@@ -82,6 +83,34 @@ function drawCableRamps(d) {
   }
 }
 
+function roadInView(mesh) {
+  const box = mesh.viewBox;
+  if (!box || !graphics.clipPlanes || graphics.capture || graphics.riderStretch) return true;
+  for (const p of graphics.clipPlanes) {
+    if (
+      p[0] * box[p[0] < 0 ? 0 : 3] + p[1] * box[p[1] < 0 ? 1 : 4] + p[2] * box[p[2] < 0 ? 2 : 5] + p[3] <
+      -0.15
+    )
+      return false;
+  }
+  return true;
+}
+function roadBox(data) {
+  let box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < data.length; i += 6)
+    for (let k = 0; k < 3; k++) {
+      let x = data[i + k];
+      if (x < box[k]) box[k] = x;
+      if (x > box[k + 3]) box[k + 3] = x;
+    }
+  return box;
+}
+function roadKeep(start, center) {
+  if (Math.abs(start - center) <= 380) return true;
+  if (graphics.splitViews)
+    for (const slot of graphics.splitViews) if (Math.abs(start - slot.p.d) <= 380) return true;
+  return false;
+}
 const surfaceCache = new Map();
 function surface(start, end, left, right, height, col, rough = false) {
   for (let chunk = Math.floor(start / 24) * 24; chunk < end; chunk += 24)
@@ -99,30 +128,33 @@ function surfaceChunk(start, end, left, right, height, col, rough = false) {
         : asphalt
           ? Math.ceil((right - left) / 1.3)
           : 1;
-    for (let d = start; d < end; d += step) {
-      let e = d + step;
-      for (let j = 0; j < span; j++) {
-        let l = lerp(left, right, j / span),
-          r = lerp(left, right, (j + 1) / span);
-        const pt = (dist, x) =>
-          pathPoint([
-            center(dist) + x,
-            (track.course?.jungle && col === '218f9a'
-              ? -1.39
-              : rough
-                ? terrain(dist, x)
-                : asphalt
-                  ? roadSurface(dist, x)
-                  : hill(dist)) + height,
-            -dist,
-          ]);
-        let a = pt(d, l),
-          b = pt(d, r),
-          c = pt(e, r),
-          f = pt(e, l);
-        tri(v, a, b, c);
-        tri(v, a, c, f);
+    const row = (dist) => {
+      const baseX = center(dist),
+        points = new Array(span + 1);
+      for (let j = 0; j <= span; j++) {
+        const x = lerp(left, right, j / span);
+        points[j] = pathPoint([
+          baseX + x,
+          (track.course?.jungle && col === '218f9a'
+            ? -1.39
+            : rough
+              ? terrain(dist, x)
+              : asphalt
+                ? roadSurface(dist, x)
+                : hill(dist)) + height,
+          -dist,
+        ]);
       }
+      return points;
+    };
+    let a = row(start);
+    for (let dist = start; dist < end; dist += step) {
+      const b = row(dist + step);
+      for (let c = 0; c < span; c++) {
+        tri(v, a[c], a[c + 1], b[c + 1]);
+        tri(v, a[c], b[c + 1], b[c]);
+      }
+      a = b;
     }
     if (!g) {
       g = { b: gl.createBuffer(), n: 0 };
@@ -135,15 +167,18 @@ function surfaceChunk(start, end, left, right, height, col, rough = false) {
       (left >= 5.9 || (right <= -5.9 && (col === 'c7b47d' || col === 'e5cc91')));
     g.start = start;
     g.n = v.length / 6;
+    const vertices = new Float32Array(v);
+    g.viewBox = roadBox(vertices);
     gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
     graphics.bound = null;
   }
-  draw(g, I, col);
+  if (roadInView(g)) draw(g, I, col);
 }
-let markingGeometry = null;
 function paintDashes(start, end) {
-  if (!markingGeometry || markingGeometry.start !== start) {
+  const key = 'stripes:' + start + ':' + end;
+  let markingGeometry = surfaceCache.get(key);
+  if (!markingGeometry) {
     let v = [];
     for (let i = Math.floor(start / 12) * 12; i < end; i += 12) {
       for (let off of track.course?.emerald ? [-0.115, 0.115] : [-1.85, 1.85])
@@ -158,9 +193,8 @@ function paintDashes(start, end) {
           tri(v, a, c, f);
         }
     }
-    if (!markingGeometry) markingGeometry = { b: gl.createBuffer() };
-    markingGeometry.start = start;
-    markingGeometry.n = v.length / 6;
+    markingGeometry = { b: gl.createBuffer(), start, n: v.length / 6 };
+    surfaceCache.set(key, markingGeometry);
     gl.bindBuffer(gl.ARRAY_BUFFER, markingGeometry.b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
     graphics.bound = null;
@@ -452,13 +486,14 @@ function roadRaw(d, reverse = false) {
   return roadMeasured(d, reverse);
 }
 function roadMeasured(d, reverse = false) {
-  if (!graphics.shadowPass)
-    for (let [key, g] of surfaceCache) {
-      if (g.start < d - 380 || g.start > d + 380) {
+  if (!graphics.shadowPass && (!graphics.splitViews || !graphics.roadSwept)) {
+    graphics.roadSwept = true;
+    for (const [key, g] of surfaceCache)
+      if (!roadKeep(g.start, d)) {
         gl.deleteBuffer(g.b);
         surfaceCache.delete(key);
       }
-    }
+  }
   let start = Math.floor((d - (reverse ? 312 : 180)) / 12) * 12,
     end = start + 492;
   if (track.course?.openGround) drawPad(d);
@@ -548,7 +583,59 @@ function roadMeasured(d, reverse = false) {
 function scenery(...a) {
   return profilePass((graphics.shadowPass ? 'shadow.' : 'main.') + 'scenery', sceneryRaw, ...a);
 }
+function drawScaleWalls() {
+  const font = {
+    1: [2, 6, 2, 2, 7],
+    3: [7, 1, 7, 1, 7],
+    6: [7, 4, 7, 5, 7],
+    5: [7, 4, 7, 1, 7],
+    '.': [0, 0, 0, 0, 2],
+    F: [7, 4, 6, 4, 4],
+    T: [7, 2, 2, 2, 2],
+  };
+  for (const { x, h, label, color, stripe } of scaleWalls()) {
+    box(I, color, x, h / 2, -18, 7, h, 0.8);
+    for (const side of [-1, 1]) {
+      const zFace = -18 + side * 0.404;
+      box(I, stripe, x, h - 0.055, zFace, 7, 0.11, 0.008);
+      for (let k = 1; k <= Math.floor(h / 0.3048); k++) {
+        const width = k % 5 === 0 ? 0.56 : 0.3;
+        for (const edge of [-1, 1])
+          box(
+            I,
+            stripe,
+            x + edge * (3.5 - width / 2),
+            Math.min(h - 0.02, k * 0.3048),
+            zFace,
+            width,
+            0.035,
+            0.009
+          );
+      }
+      if (h > 2) box(I, '77e5d2', x, 6.5 * 0.3048, zFace, 7, 0.035, 0.009);
+      for (let k = 0; k < label.length; k++) {
+        const glyph = font[label[k]];
+        if (!glyph) continue;
+        for (let row = 0; row < 5; row++)
+          for (let col = 0; col < 3; col++) {
+            if (!(glyph[row] & (4 >> col))) continue;
+            box(
+              I,
+              'fff4d2',
+              x + side * ((k - (label.length - 1) / 2) * 4 + col - 1) * 0.155,
+              h - 0.92 + (2 - row) * 0.155,
+              zFace,
+              0.156,
+              0.156,
+              0.01
+            );
+          }
+      }
+    }
+  }
+}
 function sceneryRaw(d, reverse = false) {
+  if (track.course?.scaleTest) return drawScaleWalls();
   if (track.course?.openGround) return;
   drawCableRamps(d);
   if (track.course?.physicsTest) {
@@ -737,7 +824,6 @@ export {
   broken,
   cliffs,
   groundShots,
-  markingGeometry,
   releaseFixture,
   road,
   scenery,

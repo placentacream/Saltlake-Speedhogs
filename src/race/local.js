@@ -1,19 +1,24 @@
+import { selectedBike } from '../garage/builds.js';
+import { City } from '../world/city.js';
+import { hairStep } from '../render/rider.js';
 import { race, track, graphics } from '../state.js';
 import { initSuspension, entries } from './rivals.js';
-import { mounted } from './combat.js';
-import { resetHeading } from '../physics/suspension.js';
-import { modeDStepGame, modeDPhysics } from '../physics/chassis.js';
+import { mounted, combatControl } from './combat.js';
+import { resetHeading, WHEEL_RADIUS } from '../physics/suspension.js';
+import { modeDStepGame, modeDPhysics, tyreEffects } from '../physics/chassis.js';
 import { debrisStep } from '../physics/wrecks.js';
-import { terrain, center } from '../world/terrain.js';
+import { terrain, center, hill } from '../world/terrain.js';
 import { clamp, lerp } from '../math.js';
 import { gl } from '../render/context.js';
-import { render, followTurn } from '../render/scene.js';
+import { render, trackBikeYaw, jumpCameraDelta } from '../render/scene.js';
 export let couch = null;
 export { startLocal, localFrame };
 const lanes = [-3.6, -1.2, 1.2, 3.6],
   paints = ['ff563c', '48caff', 'ffd23c', '66eb99'];
 function spawnLocal(slot, at = 0) {
   let p = {
+    localRacer: true,
+    build: selectedBike(),
     d: at,
     x: lanes[slot.id],
     speed: 0,
@@ -34,7 +39,8 @@ function spawnLocal(slot, at = 0) {
   mounted(p, 0);
 }
 function startLocal() {
-  race.physicsVariant = 3;
+  race.physicsVariant = 7;
+  race.leanMode = true;
   race.legacyPhysics = false;
   race.physicsCarry = 0;
   race.elapsed = 0;
@@ -127,6 +133,14 @@ function stepLocal(dt) {
   c.clock += dt;
   if (c.clock < 0) return;
   race.elapsed += dt;
+  for (const particle of race.particles) {
+    particle.life -= dt;
+    particle.x += particle.dx * dt;
+    particle.y += particle.dy * dt;
+    particle.z += particle.dz * dt;
+    particle.dy += 0.25 * dt;
+  }
+  race.particles = race.particles.filter((p) => p.life > 0);
   for (const s of c.slots) {
     const p = (race.p = s.p),
       k = s.input;
@@ -138,27 +152,48 @@ function stepLocal(dt) {
       if (s.wreck.time > 1.65) spawnLocal(s, s.reset);
       continue;
     }
-    let off = Math.max(0, Math.abs(p.x) - 5.45);
-    p.lifting = k.back > 0.35 && !k.brake && p.speed > 3;
-    p.airPitch = k.back;
-    p.weightShift = lerp(p.weightShift, p.lifting ? 1 : 0, 1 - Math.exp(-dt * 12));
-    p.throttle = lerp(p.throttle, k.brake ? 0 : k.gas, 1 - Math.exp(-dt * (k.gas ? 11 : 24)));
-    p.brakePressure = lerp(p.brakePressure, k.brake, 1 - Math.exp(-dt * 18));
-    let drive = 13.5 * p.throttle * Math.max(0, 1 - ((p.rearOmega * 0.43) / 68) ** 2);
+    let off =
+      track.course?.openGround ||
+      (track.course?.city && p.alt > hill(p.d) + City.deck - 0.46 && City.platform(p.x, p.d))
+        ? 0
+        : Math.max(0, Math.abs(p.x) - 5.45);
+    const build = p.build,
+      air = !p.grounded,
+      brake = air ? 0 : k.brake,
+      gas = p.wipeout > 0 ? 0 : k.gas,
+      turn = k.turn * (build?.agility ?? 1) * (p.wipeout > 0 ? 0.55 : 1);
+    p.lifting = k.back > 0.35 && !brake && p.speed > 3;
+    p.airPitch = k.back * (build?.agility ?? 1);
+    p.weightShift = lerp(
+      p.weightShift || 0,
+      air ? 0.62 * p.airPitch : p.lifting ? 1 : 0,
+      1 - Math.exp(-dt * (air ? 10 : p.lifting ? 23 : 8))
+    );
+    p.throttle = lerp(p.throttle, gas, 1 - Math.exp(-dt * (gas ? 11 : 24)));
+    p.brakePressure = lerp(p.brakePressure, brake, 1 - Math.exp(-dt * (brake ? 16 : 28)));
+    let drive =
+      gas && !brake
+        ? 13.5 *
+          p.throttle *
+          Math.max(0, 1 - ((p.rearOmega * WHEEL_RADIUS) / (68 * (build?.gearing ?? 1))) ** 2) *
+          (build?.drive ?? 1)
+        : 0;
     const before = p.d;
     s.reset = Math.max(0, p.d - 4);
     modeDStepGame(
       p,
       dt,
-      k.brake ? 0 : drive,
-      p.grounded ? p.brakePressure : 0,
-      Math.max(0.72, 1 - off * 0.15),
+      drive,
+      air || p.brakePressure <= 0.02 ? 0 : p.brakePressure * (build?.brake ?? 1),
+      Math.max(0.72, 1 - off * 0.15) * (build?.grip ?? 1),
       0.6 +
-        0.00205 * p.speed ** 2 +
-        Math.min(1, off) * (0.45 + Math.abs(p.speed) * 0.065 + 0.0015 * p.speed ** 2),
-      k.turn
+        0.00205 * p.speed * p.speed +
+        Math.min(1, off) * (0.45 + p.speed * 0.065 + 0.0015 * p.speed * p.speed) +
+        (p.wipeout > 0 ? 14 : 0),
+      turn * combatControl(p, turn)
     );
     s.wreck = race.wreck;
+    tyreEffects(dt);
     if (s.wreck) continue;
     if (!Number.isFinite(p.d) || p.d < -10 || Math.abs(p.x) > 28 || p.alt < terrain(p.d, p.x) - 4) {
       spawnLocal(s, s.reset);
@@ -205,12 +240,42 @@ function stepLocal(dt) {
     }
 }
 const localFields = ['worldX', 'd', 'alt', 'lean', 'pitch', 'heading', 'frontTravel', 'rearTravel', 'steer'];
+function stepSplitRider(bike, dt) {
+  mounted(bike, dt);
+  if (bike.body) hairStep(bike.body, dt);
+}
+// Interpolate the hair with the rider and restore its simulation state after rendering.
+function splitHair(slot, phase, alpha) {
+  const hair = slot.p.body?.hair;
+  if (!hair) return;
+  for (const strand of hair) {
+    const root = strand[0];
+    if (phase === 0) {
+      root.last ??= [0, 0, 0];
+      for (let k = 0; k < 3; k++) root.last[k] = root.pos[k];
+      continue;
+    }
+    for (const point of strand) {
+      if (!point.last) continue;
+      if (phase === 1) {
+        point.splitLive ??= [0, 0, 0];
+        for (let k = 0; k < 3; k++) {
+          point.splitLive[k] = point.pos[k];
+          point.pos[k] = lerp(point.last[k], point.pos[k], alpha);
+        }
+      } else if (point.splitLive) {
+        for (let k = 0; k < 3; k++) point.pos[k] = point.splitLive[k];
+      }
+    }
+  }
+}
 function rememberLocal(s) {
   const p = s.p;
   if (s.wreck || s.place) {
     s.prevBike = null;
     return;
   }
+  splitHair(s, 0);
   s.prevBike = p;
   s.old ??= {};
   s.live ??= {};
@@ -228,6 +293,7 @@ function blendLocal(s, t) {
   const p = s.p;
   if (s.prevBike !== p || s.wreck || s.place) return;
   s.blended = true;
+  splitHair(s, 1, t);
   for (const k of localFields) {
     s.live[k] = p[k];
     let delta = p[k] - s.old[k];
@@ -248,6 +314,7 @@ function blendLocal(s, t) {
 function restoreLocal(s) {
   if (!s.blended) return;
   s.blended = false;
+  splitHair(s, 2);
   Object.assign(s.p, s.live);
   for (let i = 0; i < s.blendedCount; i++)
     for (let j = 0; j < 3; j++) s.p.body.doll.points[i].pos[j] = s.realPos[i][j];
@@ -266,25 +333,31 @@ function localFrame(now) {
         for (const slot of c.slots) {
           race.p = slot.p;
           race.wreck = slot.wreck;
-          if (!slot.wreck && !slot.place) mounted(slot.p, 1 / 120);
+          if (!slot.wreck && !slot.place) stepSplitRider(slot.p, 1 / 120);
         }
       race.physicsCarry -= 1 / 120;
     }
   }
   const first = c.slots[0],
     shadow = graphics.shadow;
+  graphics.splitViews = c.slots;
+  graphics.roadSwept = false;
   try {
     for (const s of c.slots) blendLocal(s, Math.max(0, race.physicsCarry * 120));
     for (const s of c.slots) {
       const p = (race.p = s.p);
       race.wreck = s.wreck;
       const dt = c.paused ? 0 : Math.min(0.05, delta / 1000);
-      if (dt && !s.wreck) followTurn(p, p.heading, dt, 0);
+      if (dt && !s.wreck) trackBikeYaw(p, dt);
       const x = p.worldX,
         z = p.d,
         si = Math.sin(p.camera),
         co = Math.cos(p.camera);
-      const y = (s.cam.y = lerp(s.cam.y ?? p.alt, p.alt, 1 - Math.exp(-dt * 10)));
+      const y = (s.cam.y = lerp(
+        (s.cam.y ?? p.alt) + jumpCameraDelta(s.cam, p, !s.wreck),
+        p.alt,
+        1 - Math.exp(-dt * 10)
+      ));
       const view = {
         slot: s.id,
         d: z,
@@ -305,6 +378,7 @@ function localFrame(now) {
       render(dt, view);
     }
   } finally {
+    graphics.splitViews = null;
     for (const slot of c.slots) restoreLocal(slot);
     gl.disable(gl.SCISSOR_TEST);
     graphics.shadow = shadow;
@@ -348,5 +422,8 @@ function localFrame(now) {
         : ['A D · L SHIFT · SPACE', '← → · ↑ · R SHIFT', 'J L · I · U', 'NUM 4 6 · 8 · 0'][s.id]);
     if (s.msg !== msg) s.view.textContent = s.msg = msg;
   }
-  document.getElementById('quadBar').textContent = c.stats + '    P Pause   R Restart   Esc Menu';
+  if (c.lastStats !== c.stats) {
+    document.getElementById('quadBar').textContent = c.stats + '    P Pause   R Restart   Esc Menu';
+    c.lastStats = c.stats;
+  }
 }

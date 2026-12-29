@@ -1,3 +1,4 @@
+import { modeDStates } from '../physics/chassis.js';
 import { canvas } from '../render/context.js';
 import { race, track } from '../state.js';
 import { diag, physicsBreakdown } from '../physics/metrics.js';
@@ -93,6 +94,21 @@ function diagFrame(t, raw, steps, phys, renderMs, inputMs, hudMs, total, passes)
     ? { released: !!released, pos: pelvisNode.pos.slice(), vel: pelvisNode.vel.slice() }
     : null;
   const row = {
+    steering:
+      race.physicsVariant === 7 && modeDStates.get(race.p)
+        ? {
+            input: modeDStates.get(race.p).steerInput,
+            bar: race.p.bar,
+            fork: race.p.steer,
+            lean: race.p.lean,
+            yawRate: race.p.spinRate,
+            side: race.p.side,
+            frontLoad: race.p.frontLoad,
+            rearLoad: race.p.rearLoad,
+            frontSideForce: modeDStates.get(race.p).contact[0]?.lateral || 0,
+            rearSideForce: modeDStates.get(race.p).contact[1]?.lateral || 0,
+          }
+        : null,
     motion,
     physicsMode: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'][race.physicsVariant],
     passes,

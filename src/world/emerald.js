@@ -503,7 +503,10 @@ function emeraldScene(d, reverse) {
   const id = Math.floor(d / 48);
 
   for (const [key, group] of passCache)
-    if (Math.abs(key - id) > 7) {
+    if (
+      Math.abs(key - id) > 7 &&
+      !graphics.splitViews?.some((slot) => Math.abs(key - Math.floor(slot.p.d / 48)) <= 7)
+    ) {
       for (const [g] of group) gl.deleteBuffer(g.b);
       passCache.delete(key);
     }

@@ -3,7 +3,6 @@ import { tyreEffects } from '../physics/chassis.js';
 import { usesChassis, modeDStepGame } from '../physics/chassis.js';
 import { stepStrikes } from './airstrike.js';
 import { grenadeStep } from './throwables.js';
-import { unfold, wallContact, recoverOvershoot } from '../park/perimeter.js';
 import { observeJump } from '../park/mode.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
@@ -181,7 +180,6 @@ function advance(dt) {
       shiftTarget,
       1 - Math.exp(-dt * (airborne ? 10 : race.p.lifting ? 23 : 8))
     );
-    if (!chassis && race.park) unfold(race.p);
     let oldD = race.p.d,
       oldSpeed = race.p.speed,
       drive = gas
@@ -257,16 +255,10 @@ function advance(dt) {
         ? 0
         : clamp(((race.p.frontOmega + race.p.rearOmega - omega) * WHEEL_INERTIA) / 134, -0.027, 0.027);
       ride(dt, steer * combatControl(race.p, steer), traction, brake);
-      if (!race.wreck && !(race.park && wallContact(race.p, dt, eject)))
-        dynamics(race.p, dt, oldD, oldSpeed, true);
+      if (!race.wreck) dynamics(race.p, dt, oldD, oldSpeed, true);
     }
     if (!track.course?.openGround && !race.wreck && Math.abs(race.p.x) > 165) returnToRoad();
-    if (
-      race.p.grounded &&
-      (offroad > 0.06 || Math.abs(race.p.tireSlip) > 2.4 || race.p.skid > 0.32) &&
-      race.p.speed > 9 &&
-      Math.random() < dt * 27
-    )
+    if (race.p.grounded && !race.park && offroad > 0.06 && race.p.speed > 9 && Math.random() < dt * 27)
       emitParticles(race.p, 2, false);
   }
   tyreEffects(dt);
@@ -424,7 +416,6 @@ function advance(dt) {
       else race.driven.recovery = 0;
     }
   }
-  if (race.park && !race.wreck && (!race.foot || race.driven)) recoverOvershoot(race.p, race.driven);
   if (race.park) observeJump(dt);
   recordCrossings(dt, previous);
   if (race.finishRun) {

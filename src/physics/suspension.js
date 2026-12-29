@@ -1,4 +1,5 @@
-import {resetChassis} from './chassis.js';
+import { resetChassis, modeDSurface } from './chassis.js';
+import { radial } from '../park/perimeter.js';
 import { blastSites, groundCut } from '../race/throwables.js';
 import { City } from '../world/city.js';
 import { PI, clamp, lerp } from '../math.js';
@@ -16,7 +17,6 @@ import {
   yaw,
 } from '../world/terrain.js';
 import { scuff } from '../render/tracks.js';
-import { eject } from './ejection.js';
 import { diag, physicsBreakdown } from './metrics.js';
 
 import { noticeText } from '../ui/hud.js';
@@ -284,6 +284,12 @@ function axle(r, key, arm, preload, x, d, dt) {
   let w = (r[key + 'Axle'] ??= { y: base - preload / K, v, road, load: preload });
   // Crossing a platform edge changes the support plane, not its velocity.
   if (track.course?.city && Math.abs(w.road - road) > 2) w.road = road;
+  return sharedAxle(w, base, road, v, mass, preload, dt, r.rebound, 9.81);
+}
+
+// Integrate the unsprung mass in the wheel's local contact plane.
+export function sharedAxle(w, base, road, v, mass, preload, dt, rebound, gravity) {
+  const K = 235000;
   let prev = w.road,
     steps = Math.ceil(dt * 900),
     h = dt / steps,
@@ -296,7 +302,7 @@ function axle(r, key, arm, preload, x, d, dt) {
       relative = w.v - v;
     // Progressive hydraulic damping near the bump stop, including on rebound.
     let deep = clamp((travel - 0.038) / 0.105, 0, 1);
-    let damping = relative > 0 ? 1080 + deep * 3300 : 650 + deep * 920 + r.rebound * 1450;
+    let damping = relative > 0 ? 1080 + deep * 3300 : 650 + deep * 920 + rebound * 1450;
     let spring =
       preload -
       mass * 9.81 +
@@ -306,7 +312,7 @@ function axle(r, key, arm, preload, x, d, dt) {
       Math.min(0, travel + 0.105) * 95000;
     let tyre = floor > w.y ? Math.max(0, K * (floor - w.y) - 3350 * (w.v - (road - prev) / dt)) : 0;
     rate = Math.max(rate, (road - prev) / dt - w.v);
-    w.v += h * ((tyre - spring) / mass - 9.81);
+    w.v += h * ((tyre - spring) / mass - gravity);
     w.y += h * w.v;
     sum += spring;
     normal += tyre;
@@ -324,11 +330,50 @@ function axle(r, key, arm, preload, x, d, dt) {
 }
 // Rotate the airborne rider and bike together about the chassis centre.
 function flipPivot(m, r) {
-  if (r !== race.p) return;
+  if (r !== race.p && !r.localRacer) return;
   const k = 0.94;
   m[12] -= k * m[4];
   m[13] += k * (1 - m[5]);
   m[14] -= k * m[6];
+}
+function wheelSurfaceForce(r, arm, prev, preload, sin, cos, sp, cp) {
+  if (
+    r === race.p &&
+    track.course?.heightAt &&
+    (race.physicsVariant !== 2 ||
+      radial(r.worldX + (arm * cp + 0.51 * sp) * sin, r.d + (arm * cp + 0.51 * sp) * cos) > 0)
+  ) {
+    const forward = arm * cp + 0.51 * sp,
+      up = arm * sp - 0.51 * cp,
+      contact = modeDSurface([r.worldX + forward * sin, r.alt + 0.94 + up, -r.d - forward * cos]);
+    if (contact && contact.n[1] < 0.99999) {
+      const [nx, ny, nz] = contact.n,
+        along = nx * sin - nz * cos,
+        across = nx * cos + nz * sin,
+        rate = -(
+          along * (r.speed - up * r.pitchRate) +
+          across * r.side +
+          ny * (r.vy + forward * r.pitchRate)
+        ),
+        depth = 0.43 - contact.distance,
+        load =
+          depth > -0.105
+            ? clamp(preload + 32000 * depth + 2000 * rate + Math.max(0, depth - 0.12) * 95000, 0, 19000)
+            : 0;
+      r[prev] = null;
+      r[prev + 'Axle'] = null;
+      return {
+        force: load * ny,
+        load,
+        instant: load,
+        fx: load * nx,
+        fd: -load * nz,
+        travel: clamp(depth, -0.105, 0.21),
+        rate,
+        torque: load * (forward * ny - up * along - arm * cp * ny),
+      };
+    }
+  }
 }
 function legacy_sprungBike(r, dt) {
   r.settle = Math.max(0, (r.settle || 0) - dt);
@@ -339,13 +384,14 @@ function legacy_sprungBike(r, dt) {
     sp = Math.sin(r.pitch),
     cp = Math.cos(r.pitch);
   function support(arm, prev, preload) {
-    if (r.wallAir) return { force: 0, travel: -0.105, rate: 0 };
     if (r.build) arm = arm > 0 ? r.build.frontArm : -r.build.rearArm;
     arm += arm > 0 ? -0.2 * (r.crush?.fork || 0) : 0.16 * (r.crush?.swingarm || 0);
     let reach = arm * cp + (r === race.p ? 0.94 * sp : 0);
     let x = r.worldX + reach * sin,
       d = r.d + reach * cos,
       off = x - center(d);
+    const patch = wheelSurfaceForce(r, arm, prev, preload, sin, cos, sp, cp);
+    if (patch) return patch;
     if (race.leanMode) return axle(r, prev, arm, preload, x, d, dt);
     let surface = contactHeight(x, d, r.alt + arm * sp);
     if (track.course?.city && Math.abs(surface - r[prev]) > 2) r[prev] = surface;
@@ -374,43 +420,17 @@ function legacy_sprungBike(r, dt) {
   r.rearTravel = b.travel;
   r.patchF = f.instant ?? r.frontLoad;
   r.patchR = b.instant ?? r.rearLoad;
-  if (
-    !r.wallAir &&
-    !r.grounded &&
-    r.flipActive &&
-    r.body &&
-    Math.cos(r.pitch - Math.atan(gradient(r))) < 0.45
-  ) {
-    let head = r.body.doll.points[2].pos;
-    if (load > 0 || head[1] <= contactHeight(head[0], -head[2]) + 0.21) {
-      r.contactSpeed = r.speed;
-      eject(r, Math.sign(r.side) || 1, Math.max(8, Math.abs(r.vy)));
-      r.contactSpeed = null;
-      return;
-    }
-  }
   if (load > 0) {
     r.flipActive = false;
     r.pitchHold = 0;
     r.lastPitchKey = 0;
+    if (!r.grounded && r.airtime > 0.1) r.touchTime = 1.65;
   }
-  if (!r.grounded && load > 0 && r.airtime > 0.1) {
-    r.touchTime = 1.65;
-    if (
-      r === race.p &&
-      r.body &&
-      Math.hypot(r.speed, r.side) > 38 &&
-      Math.abs(r.side) > 32 &&
-      Math.abs(r.side) / Math.hypot(r.speed, r.side) > 0.97
-    ) {
-      r.leanV += -Math.sign(r.side) * clamp(Math.abs(r.side) * 0.48, 5, 14);
-      r.pitchRate += 2.2;
-      r.contactSpeed = r.speed;
-      r.grounded = true;
-      eject(r, -Math.sign(r.side), 0);
-      r.contactSpeed = null;
-      return;
-    }
+  if (f.torque != null || b.torque != null) {
+    let fx = (f.fx || 0) + (b.fx || 0),
+      fd = (f.fd || 0) + (b.fd || 0);
+    r.speed += (dt * (fx * sin + fd * cos)) / BIKE_MASS;
+    r.side += (dt * (fx * cos - fd * sin)) / BIKE_MASS;
   }
   if (!r.grounded && load > 0 && r.airtime > 0.16) {
     r.jump = false;
@@ -454,6 +474,7 @@ function legacy_sprungBike(r, dt) {
   const contact = clamp(load / 2403, 0, 1),
     free = 1 - contact;
   // Front-biased load at turn-in, settling towards the rear under throttle.
+  torque += (f.torque || 0) + (b.torque || 0);
   torque -= cornerForce * (0.16 - 0.22 * (r.throttle || 0));
   torque -= r.pitchRate * shift * 590 * contact;
   if (r.lifting) {
@@ -480,13 +501,14 @@ function sprungBike(r, dt) {
     sp = Math.sin(r.pitch),
     cp = Math.cos(r.pitch);
   function support(arm, prev, preload) {
-    if (r.wallAir) return { force: 0, travel: -0.105, rate: 0 };
     if (r.build) arm = arm > 0 ? r.build.frontArm : -r.build.rearArm;
     arm += arm > 0 ? -0.2 * (r.crush?.fork || 0) : 0.16 * (r.crush?.swingarm || 0);
     let reach = arm * cp + (r === race.p ? 0.94 * sp : 0);
     let x = r.worldX + reach * sin,
       d = r.d + reach * cos,
       off = x - center(d);
+    const patch = wheelSurfaceForce(r, arm, prev, preload, sin, cos, sp, cp);
+    if (patch) return patch;
     if (race.leanMode) {
       const patch = axle(r, prev, arm, preload, x, d, dt);
       // The vertical component of the normal force has a horizontal
@@ -533,7 +555,7 @@ function sprungBike(r, dt) {
   let load = r.frontLoad + r.rearLoad;
   r.frontTravel = f.travel;
   r.rearTravel = b.travel;
-  if (race.leanMode && r === race.p) {
+  if ((race.leanMode || f.torque != null || b.torque != null) && r === race.p) {
     const fx = (f.fx || 0) + (b.fx || 0),
       fd = (f.fd || 0) + (b.fd || 0);
     r.speed += (dt * (fx * sin + fd * cos)) / BIKE_MASS;
@@ -541,43 +563,11 @@ function sprungBike(r, dt) {
   }
   r.patchF = f.instant ?? r.frontLoad;
   r.patchR = b.instant ?? r.rearLoad;
-  if (
-    !r.wallAir &&
-    !r.grounded &&
-    r.flipActive &&
-    r.body &&
-    Math.cos(r.pitch - Math.atan(gradient(r))) < 0.45
-  ) {
-    let head = r.body.doll.points[2].pos;
-    if (load > 0 || head[1] <= contactHeight(head[0], -head[2]) + 0.21) {
-      r.contactSpeed = r.speed;
-      eject(r, Math.sign(r.side) || 1, Math.max(8, Math.abs(r.vy)));
-      r.contactSpeed = null;
-      return;
-    }
-  }
   if (load > 0) {
     r.flipActive = false;
     r.pitchHold = 0;
     r.lastPitchKey = 0;
-  }
-  if (!r.grounded && load > 0 && r.airtime > 0.1) {
-    r.touchTime = 1.65;
-    if (
-      r === race.p &&
-      r.body &&
-      Math.hypot(r.speed, r.side) > 38 &&
-      Math.abs(r.side) > 32 &&
-      Math.abs(r.side) / Math.hypot(r.speed, r.side) > 0.97
-    ) {
-      r.leanV += -Math.sign(r.side) * clamp(Math.abs(r.side) * 0.48, 5, 14);
-      r.pitchRate += 2.2;
-      r.contactSpeed = r.speed;
-      r.grounded = true;
-      eject(r, -Math.sign(r.side), 0);
-      r.contactSpeed = null;
-      return;
-    }
+    if (!r.grounded && r.airtime > 0.1) r.touchTime = 1.65;
   }
   if (!r.grounded && load > 0 && r.airtime > 0.16) {
     r.jump = false;
@@ -622,6 +612,7 @@ function sprungBike(r, dt) {
   const contact = clamp(load / 2403, 0, 1),
     free = 1 - contact;
   // Front-biased load at turn-in, settling towards the rear under throttle.
+  torque += (f.torque || 0) + (b.torque || 0);
   torque -= cornerForce * (0.16 - 0.22 * (r.throttle || 0));
   torque -= r.pitchRate * (shift * 590 + contact * 340) * contact;
   if (r.lifting) {
@@ -753,7 +744,7 @@ function dynamics(r, dt, oldD, oldSpeed, player = false) {
 }
 
 function resetHeading() {
- resetChassis();
+  resetChassis();
   race.p.tyreSound = 0;
   race.p.relaxF = race.p.relaxR = race.p.forkRate = 0;
   race.p.lastRailContact = -Infinity;
