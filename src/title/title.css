@@ -102,7 +102,8 @@ body:has(#riderLab[open]) #game {
 }
 #choices {
   display: grid;
-  gap: clamp(5px, 1vh, 18px);
+  grid-template-columns: repeat(2, auto);
+  gap: clamp(5px, 1vh, 18px) min(1.55vw, 2.7vh);
   margin-left: min(1.4vw, 2.6vh);
   transform: skewX(-10deg);
 }
@@ -110,12 +111,13 @@ body:has(#riderLab[open]) #game {
   position: relative;
   display: flex;
   align-items: center;
-  width: clamp(235px, min(25.6vw, 46vh), 570px);
+  width: min(22vw, 40vh, 530px);
   height: clamp(37px, 7vh, 96px);
   padding: 0 0.82em;
   gap: 0.56em;
   isolation: isolate;
   font: var(--display);
+  font-size: min(2.16vw, 3.85vh, 46px);
   letter-spacing: 0.012em;
   text-align: left;
   outline: none;
@@ -152,10 +154,10 @@ body:has(#riderLab[open]) #game {
 #choices .pick.active {
   --paper: #ffca1b;
   color: #131120;
-  transform: translateX(4%);
+  transform: translateX(1%);
 }
 #choices .pick.active:before {
-  inset: 0 -5% 0 -2%;
+  inset: 0 -1.5% 0 -1.5%;
   background: linear-gradient(100deg, #ffdb42, #ffc113 70%, #ff9807);
   border: none;
   box-shadow:
@@ -164,7 +166,7 @@ body:has(#riderLab[open]) #game {
     0 0.9vh 1.2vh #100c1f85;
 }
 #choices .pick.active:after {
-  right: -5%;
+  right: -1.5%;
   opacity: 0.34;
 }
 #choices .pick.active i {
@@ -278,13 +280,21 @@ body:has(#riderLab[open]) #game {
   }
   #choices {
     margin-left: 0;
-    gap: 0.76vh;
+    gap: max(5px, 0.78vh) 2.4vw;
+    transform: none;
   }
   #choices .pick {
-    height: min(6.6vh, 13.1vw);
-    font-size: min(3.35vh, 6.4vw);
-    padding-inline: 0.76em;
-    width: min(67vw, 36vh);
+    height: min(6.8vh, 13.6vw);
+    font-size: min(3.05vh, 4.44vw);
+    padding-inline: 0.65em;
+    gap: 0.42em;
+    width: min(43vw, 31vh);
+  }
+  #choices .pick > * {
+    transform: none;
+  }
+  #choices .pick:before, #choices .pick:after {
+    transform: skewX(-8deg);
   }
   #choices .pick.active {
     transform: translateX(0);
@@ -302,8 +312,8 @@ body:has(#riderLab[open]) #game {
 }
 @media (orientation: landscape) and (max-aspect-ratio: 4/3) {
   #choices .pick {
-    width: 32vw;
-    font-size: 3.43vw;
+    width: 26vw;
+    font-size: 2.5vw;
     height: 7.2vh;
   }
   #logo {
@@ -318,8 +328,8 @@ body:has(#riderLab[open]) #game {
   #choices .pick {
     height: 8.2vh;
     min-height: 23px;
-    width: min(35vw, 59vh);
-    font-size: min(3.26vw, 5.45vh);
+    width: min(29vw, 46vh);
+    font-size: min(2.8vw, 4.5vh);
   }
   #instructions {
     display: none;
@@ -400,23 +410,20 @@ body:has(#riderLab[open]) #game {
 #arcade[data-phase='home'] #choices .pick {
   animation: inset 0.32s cubic-bezier(0.13, 0.84, 0.18, 1) both;
 }
-#choices .pick:nth-child(1) {
+#choices .pick:nth-child(1), #choices .pick:nth-child(2) {
   animation-delay: 0.16s !important;
 }
-#choices .pick:nth-child(2) {
+#choices .pick:nth-child(3), #choices .pick:nth-child(4) {
   animation-delay: 0.22s !important;
 }
-#choices .pick:nth-child(3) {
+#choices .pick:nth-child(5), #choices .pick:nth-child(6) {
   animation-delay: 0.28s !important;
 }
-#choices .pick:nth-child(4) {
+#choices .pick:nth-child(7), #choices .pick:nth-child(8) {
   animation-delay: 0.34s !important;
 }
-#choices .pick:nth-child(6) {
-  animation-delay: 0.46s !important;
-}
-#choices .pick:nth-child(5) {
-  animation-delay: 0.4s !important;
+#choices .pick:nth-child(9), #choices .pick:nth-child(10) {
+  animation-delay: 0.40s !important;
 }
 #arcade :is(#instructions, .edition) {
   pointer-events: none;

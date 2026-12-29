@@ -63,7 +63,6 @@ for (const variant of [2, 7])
             $('equipBike').click();
           }
           await menuTest.launch('free');
-          // This trace checks Carve-specific wallContact and wallAir flags.
           playtest.race.physicsVariant = variant;
           const { race, track, update } = playtest,
             p = race.p;
@@ -81,9 +80,8 @@ for (const variant of [2, 7])
             rearOmega: speed / 0.43,
           });
           for (let i = 0; i < 360 && p.alt < height && !race.wreck; i++) tick();
-          // H resolves wheel contacts against the 3D surface without setting Carve wall flags.
-          const reached = variant === 7 ? p.alt >= height : height > 22 ? p.wallAir : p.wallContact;
-          if (race.wreck || !reached) throw Error('missed wall test position');
+          // The published A/C and H solvers both resolve walls directly.
+          if (race.wreck || p.alt < height) throw Error('missed wall test position');
           // Remove health to trigger the real ejection, ragdoll and five-second remount.
           for (let attempt = 0; attempt < (custom ? 3 : 1); attempt++) {
             p.health = 0;

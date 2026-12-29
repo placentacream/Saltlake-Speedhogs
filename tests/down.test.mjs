@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { browserFor, gamePage } from './harness.mjs';
+import { browserFor, checkEventHud, gamePage } from './harness.mjs';
 
 test('Only Down starts in every world, can be finished, and hands the game back', async (t) => {
   const browser = await browserFor(t);
@@ -28,6 +28,20 @@ test('Only Down starts in every world, can be finished, and hands the game back'
     assert.ok(seen.off < 30, `world ${zone} starts on its first deck, ${seen.off} m off`);
     assert.equal(seen.falls, 0);
     assert.equal(seen.gl, 0);
+    await checkEventHud(page);
+    if (zone === 7) {
+      // The Boneyard mirror only appears after the rider starts moving.
+      await page.keyboard.down('Shift');
+      const chase = await page.evaluate(() => {
+        const { down, update, render } = playtest;
+        for (let i = 0; i < 460 && !down.peek().chase?.on; i++) update(1 / 120);
+        render(1 / 60);
+        return !!down.peek().chase?.on;
+      });
+      await page.keyboard.up('Shift');
+      assert.ok(chase);
+      await checkEventHud(page);
+    }
   }
 
   // Straight off the last edge: the castle catches it.
@@ -35,7 +49,11 @@ test('Only Down starts in every world, can be finished, and hands the game back'
     const { race, update, down } = playtest,
       { from } = down.stage.T.leaps.at(-1),
       p = race.p;
-    Object.assign(p, { worldX: from.x + Math.sin(from.a) * 3, d: from.d + Math.cos(from.a) * 3, alt: from.y });
+    Object.assign(p, {
+      worldX: from.x + Math.sin(from.a) * 3,
+      d: from.d + Math.cos(from.a) * 3,
+      alt: from.y,
+    });
     Object.assign(p, { x: p.worldX, heading: from.a, speed: 17, side: 0, vy: 0, grounded: false });
     down.snap();
     for (let i = 0; i < 1800 && !race.wild.over; i++) update(1 / 120);

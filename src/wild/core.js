@@ -51,7 +51,8 @@ let current = null,
 export const held = (...names) => names.some((k) => keys.has(k));
 export const steering = () =>
   (__TEST__ && window.wildSteer) ||
-  controller.padSteer || Number(held('d', 'arrowright')) - Number(held('a', 'arrowleft'));
+  controller.padSteer ||
+  Number(held('d', 'arrowright')) - Number(held('a', 'arrowleft'));
 
 // ---- Particles ------------------------------------------------------------
 const sparks = [];
@@ -190,29 +191,6 @@ for (const type of ['pointerup', 'pointercancel', 'blur'])
   window.addEventListener(type, () => {
     if (race.wild) race.wild.pointer = false;
   });
-window.addEventListener(
-  'keydown',
-  (e) => {
-    if (!playing() || !race.wild.over?.shown) return;
-    const buttons = [$('wildAgain'), $('wildNext'), $('wildMenu')].filter((button) => !button.hidden);
-    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (move) buttons[(buttons.indexOf(document.activeElement) + move + buttons.length) % buttons.length].focus();
-    else if (e.key === 'Escape') $('wildMenu').click();
-    else if (e.key.toLowerCase() === 'r') $('wildAgain').click();
-    // Someone still holding a riding key when the panel opens keeps it held.
-    else if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Tab') return;
-    else if (e.repeat) e.preventDefault();
-    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Tab') e.preventDefault();
-    e.stopImmediatePropagation();
-  },
-  true
-);
-let padHeld = false;
-function padAgain() {
-  const down = Array.from(navigator.getGamepads?.() || []).some((g) => g?.buttons[0]?.pressed);
-  if (down && !padHeld) $('wildAgain').click();
-  padHeld = down;
-}
 
 // ---- Lifecycle ------------------------------------------------------------
 export function startWild(id, option, game = wildCourses[id]) {
@@ -224,7 +202,16 @@ export function startWild(id, option, game = wildCourses[id]) {
   text('wildMenu', id === 'only-down' ? 'Choose world' : 'All events');
   track.edition = null;
   setRiderStyle(undefined);
-  installCourse({ curves: 0, hills: 0, crowd: false, cars: false, rails: false, items: [], ...game.course, wild: true });
+  installCourse({
+    curves: 0,
+    hills: 0,
+    crowd: false,
+    cars: false,
+    rails: false,
+    items: [],
+    ...game.course,
+    wild: true,
+  });
   race.wild = {
     id,
     stop: stopWild,
@@ -242,7 +229,16 @@ export function startWild(id, option, game = wildCourses[id]) {
     draw,
     steady() {
       if (!race.wild.unbreakable) return false;
-      Object.assign(race.p, { lean: 0, pitch: 0, leanV: 0, pitchRate: 0, spinRate: 0, side: race.p.side * 0.2, health: 100, rollTarget: 0 });
+      Object.assign(race.p, {
+        lean: 0,
+        pitch: 0,
+        leanV: 0,
+        pitchRate: 0,
+        spinRate: 0,
+        side: race.p.side * 0.2,
+        health: 100,
+        rollTarget: 0,
+      });
       return true;
     },
     reset() {
@@ -264,8 +260,18 @@ export function stopWild() {
   $('wildHeat').style.opacity = 0;
 }
 function begin() {
-  const w = race.wild, game = current;
-  Object.assign(w, { over: null, timeScale: 1, time: 0, giant: null, view: null, size: 1, shake: 0, pointer: false });
+  const w = race.wild,
+    game = current;
+  Object.assign(w, {
+    over: null,
+    timeScale: 1,
+    time: 0,
+    giant: null,
+    view: null,
+    size: 1,
+    shake: 0,
+    pointer: false,
+  });
   stopWind();
   sparks.length = 0;
   $('wildEnd').hidden = true;
@@ -283,7 +289,8 @@ export function intro(name, goal, keys) {
   el.classList.add('show');
 }
 function step(dt) {
-  const w = race.wild, game = current;
+  const w = race.wild,
+    game = current;
   w.time += dt;
   w.shake *= Math.exp(-dt * 5);
   // Get back on sooner than in a race. Every event is short.
@@ -307,7 +314,8 @@ export function shake(amount) {
   race.wild.shake = Math.max(race.wild.shake, amount);
 }
 function camera(view, dt) {
-  const w = race.wild, game = current;
+  const w = race.wild,
+    game = current;
   const out = game.camera?.(view, dt, w) || view;
   setUp(out.up);
   if (w.shake > 0.01) {
@@ -321,7 +329,23 @@ const look = {};
 function sky(eye, target, fov, aspect) {
   const game = current;
   look.programs = Object.hasOwn(classic, race.wild.id) ? classicPrograms() : game.programs?.();
-  Object.assign(look, { set: null, deep: null, ring: 0, ringCol: null, under: null, stars: 0, kind: 0, fog: null, pulse: 0, sun: null, sunCol: null, ambient: null, cloud: null, fogStart: null, tint: [1, 1, 1] });
+  Object.assign(look, {
+    set: null,
+    deep: null,
+    ring: 0,
+    ringCol: null,
+    under: null,
+    stars: 0,
+    kind: 0,
+    fog: null,
+    pulse: 0,
+    sun: null,
+    sunCol: null,
+    ambient: null,
+    cloud: null,
+    fogStart: null,
+    tint: [1, 1, 1],
+  });
   Object.assign(look, { glow: [0, 0, 0], glowDir: [0, 0.3, -1], fogEnd: 400 }, game.look(race.wild));
   look.time = race.wild.time;
   look.fog ??= look.horizon;
@@ -330,12 +354,21 @@ function sky(eye, target, fov, aspect) {
   gl.uniform3fv(wildTint, look.tint);
 }
 function draw(vp, eye, target) {
-  const w = race.wild, game = current;
+  const w = race.wild,
+    game = current;
   clear();
   game.draw(w, eye);
   for (const s of sparks) {
     const age = s.life / s.max;
-    glow(s.x, s.y, s.z, s.size * (s.grow ? 1 + (1 - age) * s.grow : age), s.color, Math.min(1, age * 1.6), s.smoke);
+    glow(
+      s.x,
+      s.y,
+      s.z,
+      s.size * (s.grow ? 1 + (1 - age) * s.grow : age),
+      s.color,
+      Math.min(1, age * 1.6),
+      s.smoke
+    );
   }
   flush(look, vp, eye, target);
   game.after?.(w, look, vp, eye);
@@ -345,7 +378,5 @@ function draw(vp, eye, target) {
     $('wildPop').classList.remove('show');
   }
   if (w.over && !w.over.shown && performance.now() - w.over.at > 1700) showEnd(w.over);
-  if (w.over?.shown) padAgain();
-  else padHeld = true;
 }
 export { lerp };

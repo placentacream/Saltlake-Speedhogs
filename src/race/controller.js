@@ -1,4 +1,5 @@
 import { modeDHopStick } from '../physics/chassis.js';
+import { assignPads } from '../island/local.js';
 import { canvas } from '../render/context.js';
 import { navigateMenu } from '../title/menu.js';
 import { clamp } from '../math.js';
@@ -178,7 +179,8 @@ function menuDirection(b, axis) {
   return y < 0 ? 'ArrowUp' : 'ArrowDown';
 }
 function pollController(dt) {
-  const gp = Array.from(navigator.getGamepads?.() || []).find((g) => g && g.connected);
+  const pads = Array.from(navigator.getGamepads?.() || []).filter((g) => g && g.connected);
+  const gp = track.course?.island ? assignPads(document.hasFocus() && !document.hidden ? pads : []) : pads[0];
   const wanted = new Set();
   controller.padWalkLook =
     controller.padWalkStrafe =
@@ -206,8 +208,8 @@ function pollController(dt) {
     if (document.hasFocus() && !document.hidden) {
       const ax = axis(2),
         ay = axis(3);
-      updateWeaponWheel(race.mode === 'race' && b(12), ax, ay, race.mode === 'race');
-      const racing = race.mode === 'race';
+      const racing = race.mode === 'race' && !race.wild?.over?.shown;
+      updateWeaponWheel(racing && !race.wild && b(12), ax, ay, racing);
       modeDHopStick(
         racing &&
           race.physicsVariant === 3 &&
@@ -266,8 +268,12 @@ function pollController(dt) {
           });
         }
       }
-      if (racing && b(12) && edge(2)) tossGrenade();
-      if (edge(8)) togglePhysicsAB();
+      if (racing && track.course?.island && !wheelOpen && edge(0)) {
+        const el = document.getElementById('islandAction');
+        document.getElementById(el.hidden ? 'islandMapButton' : 'islandAction').click();
+      }
+      if (racing && !race.wild && b(12) && edge(2)) tossGrenade();
+      if (!race.wild && edge(8)) togglePhysicsAB();
       lastDirection = direction;
       if (racing && edge(9)) togglePause();
       if (racing && race.mode === 'race') {

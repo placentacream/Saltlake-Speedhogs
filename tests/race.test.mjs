@@ -27,12 +27,15 @@ function matches(actual, expected, where) {
 // These values were recorded from finished games, using their untouched
 // index.html, and must never be generated from the game being tested.
 //   main-243, impacts-243: d6aec84, before v0.3.243 was split into modules.
-//   live-290: 5af7251, the last index.html patched by hand. It has the Carve
-//   handling, grenades, dynamite, craters and the current motorcycle.
+//   live-290: 5af7251, the reference for Carve riding and collisions.
+//   blasts-486: 4dd4334, the six grenade and dynamite runs which changed
+//   with the published blast and crater handling. The other 17 rides and
+//   both impact sequences still match the earlier release.
 // Each row is a half second at 120 simulation ticks/s.
 const old = await fixture('main-243.json');
 const oldImpacts = await fixture('impacts-243.json');
 const live = await fixture('live-290.json');
+const blasts = await fixture('blasts-486.json');
 
 // v0.3.288 raised the handlebars and rebuilt the bodywork. These old runs
 // touch another bike, so they only match until then. live-290 has them whole.
@@ -59,9 +62,9 @@ test('stock race, test pad, riding, driving and walking match main v0.3.243', as
   }
 });
 
-test('Carve handling, contact between bikes, grenades, dynamite and craters match v0.3.290', async (t) => {
+test('Carve matches the published handling, bike contact and v0.3.486 blasts and craters', async (t) => {
   const { page, assertClean } = await setup(t);
-  for (const [id, expected] of Object.entries(live.runs)) {
+  for (const [id, expected] of Object.entries({ ...live.runs, ...blasts })) {
     const actual = await page.evaluate(drive, { id, fields: live.fields, handling: 2 });
     assert.equal(actual.length, expected.length);
     for (const [i, row] of expected.entries())

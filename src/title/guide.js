@@ -18,7 +18,7 @@ const keyboard = {
     ['F', 'Get off when stopped'],
     ['R', 'Reset or restart the jump'],
     ['Esc', 'Pause'],
-    'In the air use W / S to pitch and A / D to spin. Countersteer to slow the rotation. H changes steering. B triggers Bunny’s special move.',
+    'In the air use W / S to pitch and A / D to spin. Countersteer to slow the rotation. Tab opens the island map. H changes steering. B triggers Bunny’s special move.',
   ],
   walk: [
     ['W / S or ↑ / ↓', 'Walk forward or back'],
@@ -60,7 +60,8 @@ const touch = {
     ['Back ↑ / Vault', 'Lean back'],
     ['Get off', 'Dismount when stopped'],
     ['Reset', 'Reset or restart the jump'],
-    'In the air, hold Nose ↓ or Back ↑ (A/C: Brake ↑) to rotate. Tap the opposite button to level out.',
+    ['Island map', 'Find events or travel'],
+    'In the air, hold Nose ↓ or Back ↑ (A/C: Brake ↑) to rotate. Tap the opposite button to level out. On the island, slide between arrows to steer. Amber arrows warn of bends and crests.',
   ],
   walk: [
     ['Forward / Back', 'Walk'],

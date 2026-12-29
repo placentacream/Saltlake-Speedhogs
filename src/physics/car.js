@@ -185,12 +185,13 @@ function carStep(t, dt) {
   const pursuit = t.cruiser && !t.disabled;
   const road = t.cross ? (t.cross.dir * PI) / 2 : -yaw(t.d + direction * pace * 0.25);
   const want =
+    t.roadHeading ??
     road +
-    clamp(
-      Math.atan2(lateralError, 4 + pace * (pursuit ? 0.32 : 0.54)),
-      pursuit ? -0.74 : -0.5,
-      pursuit ? 0.74 : 0.5
-    );
+      clamp(
+        Math.atan2(lateralError, 4 + pace * (pursuit ? 0.32 : 0.54)),
+        pursuit ? -0.74 : -0.5,
+        pursuit ? 0.74 : 0.5
+      );
   const err = Math.atan2(Math.sin(want - t.az), Math.cos(want - t.az));
   const slip = Math.atan2(side, Math.max(2, pace));
   const lost = t.delay > 0 || t.disabled || t.airborne;

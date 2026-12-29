@@ -51,7 +51,7 @@ export const moon = {
   name: 'Moonshot',
   goal: 'Fly through the rings to the moon. Every ring is fuel.',
   keys: 'A / D turn · S or ↓ climb · W or ↑ dive · N turbo',
-  touch: 'Arrows turn · BRAKE ↑ climbs · NOSE ↓ dives · N₂O turbo',
+  touch: 'Arrows turn · CLIMB ↑ rises · NOSE ↓ dives · N₂O turbo',
   far: 5200,
   ownGround: true,
   unbreakable: true,

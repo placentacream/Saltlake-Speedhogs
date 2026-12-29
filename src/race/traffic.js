@@ -21,6 +21,21 @@ function trafficStep(...args) {
     diag.calls.trafficStep = (diag.calls.trafficStep || 0) + 1;
   }
 }
+// A broad phase before allocating tyre and frame samples. Empty roads
+// need no chassis collision work, regardless of total island size.
+function islandContacts() {
+  if (!track.course?.island) return false;
+  const bikes = [race.p, ...race.rivals];
+  for (let i = 0; i < bikes.length; i++) {
+    const a = bikes[i];
+    if (a.debris || track.course.roadside(a.x, a.d, null, 2)) return true;
+    for (let j = 0; j < i; j++) {
+      const b = bikes[j];
+      if (Math.abs(a.d - b.d) < 3.4 && Math.abs(a.x - b.x) < 3.4) return true;
+    }
+  }
+  return false;
+}
 function trafficStepProfiled(dt) {
   if (loose.debris.length) {
     let n = 0;
@@ -46,6 +61,7 @@ function trafficStepProfiled(dt) {
   contactCars.sort((a, b) => a.d - b.d);
   if (
     loose.debris.length ||
+    islandContacts() ||
     track.course?.city ||
     track.course?.physicsTest ||
     (!track.course?.emerald && !track.course?.jungle && race.p.alt > 2.5 && Math.abs(race.p.x - 8) < 4)

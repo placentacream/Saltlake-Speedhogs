@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { browserFor, gamePage } from './harness.mjs';
+import { browserFor, checkEventHud, gamePage } from './harness.mjs';
 
 test('each of the twelve wild events starts, runs, draws and hands the game back', async (t) => {
   const browser = await browserFor(t);
@@ -48,6 +48,7 @@ test('each of the twelve wild events starts, runs, draws and hands the game back
     assert.ok(seen.body && seen.at, id + ' kept its rider');
     assert.notEqual(seen.score, '', id);
     assert.equal(seen.gl, 0, id);
+    await checkEventHud(page);
   }
   const after = await page.evaluate(async () => {
     document.getElementById('wildAgain').click();

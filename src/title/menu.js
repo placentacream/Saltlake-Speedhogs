@@ -2,7 +2,7 @@ import { workshopKey } from '../garage/workshop.js';
 import { edition } from '../edition.js';
 import { addCourse } from './edition.js';
 import './edition.css';
-import { race } from '../state.js';
+import { race, usesChassis } from '../state.js';
 import { titleMusic } from '../music/player.js';
 import { cue } from './cues.js';
 import { showGuide } from './guide.js';
@@ -94,10 +94,14 @@ function highlight(i) {
 function switchPanel(id) {
   $('loadError').hidden = true;
   panel = id;
+  // Deep links and the results screen can enter these grids directly.
+  if (id === 'wild' || id === 'down') highlight(picks.findIndex((pick) => pick.dataset.go === id));
   sub.hidden = !id;
   home.hidden = !!id;
   $('instructions').hidden = !!id;
   for (const el of document.querySelectorAll('.sheet')) el.hidden = el.id !== id;
+  if (id === 'courses')
+    $('courseBrake').textContent = usesChassis() && $('vehicleChoice').value !== 'car' ? 'Space' : 'S';
   if (id === 'controls')
     showGuide(fromPause && race.driven ? 'drive' : fromPause && race.foot ? 'walk' : 'ride');
   if (id === 'garage') {
@@ -163,6 +167,7 @@ for (const [i, btn] of picks.entries()) {
   btn.onclick = () => {
     highlight(i);
     if (btn.dataset.go) switchPanel(btn.dataset.go);
+    else if (btn.id === 'islandMenu') launch('island');
     else if (btn.id === 'quadStart') launch('local4');
     else launch(btn.id === 'freeMenu' ? 'free' : 'editor');
   };
@@ -213,7 +218,9 @@ const wasd = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
 
 function activeMenu() {
   if ($('riderLab').open || document.getElementById('bikeLab')?.open) return null;
+  if ($('islandAtlas').open) return $('islandAtlas');
   if (!arcade.hidden) return panel ? $(panel) : home;
+  if (!$('wildEnd').hidden) return $('wildEnd');
   if (!$('overlay').classList.contains('hidden')) return $('overlay');
   if (!$('awards').hidden) return $('awards');
   return null;
@@ -223,6 +230,10 @@ function activeMenu() {
 export function navigateMenu(key, menu = activeMenu()) {
   if (workshopKey(key) || !menu || busy) return;
   const move = directions[key];
+  if (menu === $('islandAtlas') && key === 'Escape') {
+    $('atlasClose').click();
+    return;
+  }
   if (!arcade.hidden && title.skipIntro() && !move) {
     cue('select');
     return;
@@ -233,6 +244,7 @@ export function navigateMenu(key, menu = activeMenu()) {
       back();
     } else if (menu === $('overlay') && race.mode === 'paused') $('start').click();
     else if (menu === $('awards')) $('raceMenu').click();
+    else if (menu === $('wildEnd')) $('wildMenu').click();
     return;
   }
   if (key === 'e') {
@@ -254,7 +266,23 @@ export function navigateMenu(key, menu = activeMenu()) {
     current.dispatchEvent(new Event('change', { bubbles: true }));
     cue('move');
   } else if (move) {
-    const next = buttons[((index < 0 ? 0 : index + move) + buttons.length) % buttons.length];
+    let step = move;
+    if (menu === home) {
+      // Pair each riding option with the button beside it. Keep vertical
+      // moves in the same column, including a wrap from the last row.
+      step = key === 'ArrowUp' || key === 'ArrowDown' ? 2 * move : index % 2 ? -1 : 1;
+    } else if ((menu === $('wild') || menu === $('down')) && (key === 'ArrowUp' || key === 'ArrowDown')) {
+      // Both grids change column count when the screen rotates. Only Down
+      // also has a full-size start button before its checkpoint grid.
+      const grid = menu.querySelector('.tracks, nav');
+      if (grid.contains(current)) {
+        const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+        step = move * columns;
+        if (menu === $('down') && index + step < 1) step = -index;
+        else if (index + step < 0 || index + step >= buttons.length - 1) step = buttons.length - 1 - index;
+      }
+    }
+    const next = buttons[((index < 0 ? 0 : index + step) + buttons.length) % buttons.length];
     cue('move');
     next.focus();
     if (menu === home) highlight(picks.indexOf(next));
@@ -269,7 +297,16 @@ window.addEventListener(
     const menu = activeMenu();
     if (!menu) return;
     const lower = e.key.toLowerCase();
-    const key = wasd[lower] || (lower === 'e' ? 'e' : e.key);
+    if (menu === $('wildEnd')) {
+      e.stopImmediatePropagation();
+      if (lower === 'r') {
+        if (!e.repeat) $('wildAgain').click();
+        return;
+      }
+      if (e.repeat) return e.preventDefault();
+    }
+    const closeMap = menu === $('islandAtlas') && (lower === 'p' || lower === 'i' || e.key === 'Tab');
+    const key = closeMap ? 'Escape' : wasd[lower] || (lower === 'e' ? 'e' : e.key);
     if (!directions[key] && !['Enter', ' ', 'Escape', 'e'].includes(key)) {
       if (!arcade.hidden) e.stopImmediatePropagation();
       return;
@@ -283,8 +320,11 @@ window.addEventListener(
 
 export function startTitle() {
   sync();
-  const mode = new URLSearchParams(location.search).get('mode') || location.hash.slice(1) || document.documentElement.dataset.start;
-  if (mode === 'free') launch('free');
+  const mode =
+    new URLSearchParams(location.search).get('mode') ||
+    location.hash.slice(1) ||
+    document.documentElement.dataset.start;
+  if (['free', 'island', 'pad', 'tour', 'marina'].includes(mode)) launch(mode);
   else if (mode === 'only-down') launch('only-down:0');
   else if (mode === 'wild' || mode === 'down') {
     titleMusic();

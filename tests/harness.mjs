@@ -66,6 +66,43 @@ export async function gamePage(
   return { page, assertClean: () => assert.deepEqual(errors, []) };
 }
 
+// Exercise the real event labels. Their widths vary with ring counts,
+// distance, the active world and the current score.
+export async function checkEventHud(page) {
+  const original = page.viewportSize();
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [568, 320],
+    [844, 390],
+    [960, 600],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const overlap = await page.evaluate(() => {
+      const ids = ['wildTally', 'wildMeter', 'downKit', 'downMirror', 'downGauge', 'pause'];
+      const boxes = ids.map((id) => document.getElementById(id).getBoundingClientRect());
+      for (const [i, a] of boxes.entries()) {
+        if (!a.width || !a.height) continue;
+        for (let j = 0; j < i; j++) {
+          const b = boxes[j];
+          if (
+            b.width &&
+            b.height &&
+            a.left < b.right &&
+            b.left < a.right &&
+            a.top < b.bottom &&
+            b.top < a.bottom
+          )
+            return [document.body.dataset.wild, ids[i], ids[j]];
+        }
+      }
+      return null;
+    });
+    assert.equal(overlap, null, width + '×' + height + ' ' + JSON.stringify(overlap));
+  }
+  await page.setViewportSize(original);
+}
+
 // Run inside the browser with page.evaluate. The simulation can have a
 // perfectly intact rider while an independently drawn mesh travels away.
 // Check the actual WebGL uploads against each joint in world coordinates.

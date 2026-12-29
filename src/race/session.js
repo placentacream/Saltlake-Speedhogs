@@ -1,5 +1,10 @@
+import { populate } from '../island/population.js';
+import { startShowdown } from '../island/activities.js';
+import { startLocals } from '../island/local.js';
+import { enterIsland, island } from '../island/runtime.js';
+import { placeBike } from '../island/trips.js';
 import { clearStrikes } from './airstrike.js';
-import { clearBlasts } from './throwables.js';
+import { clearBlasts, blastSites } from './throwables.js';
 import { selectedBike } from '../garage/builds.js';
 import { syncMusic, gameMusic } from '../music/player.js';
 import { enterPark, leavePark } from '../park/mode.js';
@@ -30,8 +35,19 @@ import { resetProps } from '../editor/studio.js';
 const keys = new Set();
 
 function fresh({ demo = false } = {}) {
+  document.body.removeAttribute('data-island-tools');
+  $('toolsIsland').setAttribute('aria-expanded', 'false');
+  if (document.body.hasAttribute('data-island')) island.edits = blastSites.splice(0);
   clearBlasts();
   clearStrikes();
+  const exploring = !!track.course?.island;
+  document.body.toggleAttribute('data-island', exploring);
+  const islandStart = exploring ? enterIsland() : null;
+  if (!exploring) island.boat = null;
+  document.body.toggleAttribute('data-boat', !!island.boat);
+  if (exploring) blastSites.push(...island.edits.splice(0));
+  $('returnIsland').hidden = $('awardsIsland').hidden = exploring || !island.event;
+  $('openIsland').hidden = !exploring;
   race.physicsCarry = 0;
   resetResults();
   if (track.course?.emerald) passPrepare();
@@ -128,12 +144,19 @@ function fresh({ demo = false } = {}) {
   for (let r of [race.p, ...race.rivals]) initSuspension(r);
   resetHaulage();
   if (track.course?.city) City.reset();
-  const startInCar = (results.startCar = !demo && !race.wild && $('vehicleChoice').value === 'car');
+  const startInCar = (results.startCar =
+    !demo &&
+    !race.wild &&
+    !island.boat &&
+    (!exploring || island.players === 1) &&
+    $('vehicleChoice').value === 'car');
   const bay = track.course?.city ? -3.55 : -3.9;
   const starter =
     (track.course?.physicsTest || track.course?.openGround) && !startInCar
       ? null
       : parkedCar(startInCar ? 0 : bay, startInCar ? 0 : 4.5, 4, 'ffc21c');
+  if (starter && islandStart)
+    Object.assign(starter, islandStart, { X: islandStart.x, lane: islandStart.x, az: islandStart.heading });
   if (track.course?.city) for (let d = 105; d < track.length - 50; d += 300) parkedCar(7.85, d, 2, 'd46238');
   if (startInCar) race.p.x = bay;
   for (let t of race.traffic) {
@@ -141,13 +164,21 @@ function fresh({ demo = false } = {}) {
     t.vx = 0;
     t.odometer = 0;
   }
+  if (islandStart) placeBike(race.p, islandStart, startInCar ? bay : 0, 0, island.map);
   resetHeading();
+  if (islandStart) race.p.heading = race.p.camera = islandStart.heading;
+  if (islandStart) startLocals(islandStart);
+  document.body.toggleAttribute('data-split', !!(exploring && island.players > 1));
   race.particles = [];
   race.elapsed = 0;
   race.knockouts = 0;
-  graphics.camX = center(0);
+  graphics.camX = islandStart ? race.p.worldX : center(0);
   graphics.camY = hill(-8) + 3.5;
   graphics.lookY = hill(13) + 1.1;
+  if (islandStart) {
+    graphics.camY = islandStart.alt + 3.5;
+    graphics.lookY = islandStart.alt + 1.1;
+  }
   race.crash = race.hitCooldown = race.attackCooldown = race.notice = 0;
   race.boosting = false;
   clearInputs();
@@ -161,6 +192,7 @@ function fresh({ demo = false } = {}) {
     syncPistol();
     walkingUI();
   }
+  if (islandStart) populate();
   if (track.course?.free) enterPark();
   else leavePark();
   if (!demo) race.wild?.begin();
@@ -176,7 +208,7 @@ function startRace() {
   $('overlay').classList.add('hidden');
   $('pause').textContent = 'PAUSE';
   $('prompt').classList.remove('show');
-  if (!race.park) noticeText('GO!');
+  if (!race.park && !track.course.island) noticeText('GO!');
   if (race.sound) audioInit();
   gameMusic();
   updateMountButton();
@@ -191,17 +223,24 @@ function togglePause() {
     syncMusic();
     updateHud();
     $('eyebrow').textContent = track.course.name;
-    $('title').innerHTML = track.course.openGround ? 'Free <span>Ride</span>' : 'Race <span>Paused</span>';
-    $('desc').textContent = track.course.openGround
-      ? 'Session paused'
-      : Math.floor(race.p.d) + ' m / ' + track.length.toLocaleString('en-US') + ' m';
+    $('title').innerHTML = race.wild
+      ? 'Event <span>Paused</span>'
+      : track.course.openGround
+        ? 'Free <span>Ride</span>'
+        : 'Race <span>Paused</span>';
+    $('desc').textContent =
+      track.course.openGround || race.wild
+        ? 'Session paused'
+        : Math.floor(race.p.d) + ' m / ' + track.length.toLocaleString('en-US') + ' m';
     $('start').textContent = 'Resume';
     $('restartRace').hidden = false;
-    $('restartRace').textContent = race.park
-      ? 'Restart jump'
-      : track.course.openGround
-        ? 'Restart session'
-        : 'Restart race';
+    $('restartRace').textContent = race.wild
+      ? 'Restart event'
+      : race.park
+        ? 'Restart jump'
+        : track.course.openGround
+          ? 'Restart session'
+          : 'Restart race';
     $('overlay').classList.remove('hidden');
     $('pause').textContent = 'RESUME';
     $('start').focus();
@@ -219,7 +258,16 @@ $('start').addEventListener('click', () => {
   if (race.mode === 'paused') togglePause();
   else startRace();
 });
-$('restartRace').addEventListener('click', startRace);
+$('restartRace').addEventListener('click', () => {
+  if (!track.course?.island) return startRace();
+  // A fast-travel run-up or a boat launch can share a map junction with
+  // another activity. Repeat the actual start, including local riders.
+  const crew = island.showdown?.team;
+  island.launching = !!island.boat;
+  if (!crew && !island.trial) island.customSpawn = { ...island.spawn };
+  startRace();
+  if (crew) startShowdown(island, crew, race);
+});
 $('debugToggle').addEventListener('click', toggleDebug);
 $('pause').addEventListener('click', togglePause);
 export { fresh, keys, startRace, togglePause };

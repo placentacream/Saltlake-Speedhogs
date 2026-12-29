@@ -3,6 +3,7 @@ import { clamp } from '../math.js';
 import { race, telemetry, track } from '../state.js';
 import { makeGloveSound } from './combat.js';
 import { diag, physicsBreakdown } from '../physics/metrics.js';
+import { island, roadPenalty } from '../island/runtime.js';
 
 import { playerDistance } from './results.js';
 let audio, osc, gain;
@@ -317,9 +318,10 @@ function updateAudio() {
     return;
   }
   let t = audio.currentTime,
-    run = race.sound && race.mode === 'race' && !race.wreck && (!race.foot || race.driven);
+    boat = track.course?.island && island.boat,
+    run = race.sound && race.mode === 'race' && !race.wreck && (!race.foot || race.driven || !!boat);
   mix.gain.setTargetAtTime(race.sound && race.mode === 'race' ? 0.7 : 0, t, 0.016);
-  const grinding = run && race.elapsed - telemetry.grindLast <= 0.1;
+  const grinding = run && !boat && race.elapsed - telemetry.grindLast <= 0.1;
   if (grindGain) {
     grindGain.gain.setTargetAtTime(grinding ? clamp(telemetry.grindSpeed / 45, 0.15, 0.85) : 0, t, 0.035);
     grindToneGain.gain.setTargetAtTime(grinding ? 0.055 : 0, t, 0.035);
@@ -329,12 +331,17 @@ function updateAudio() {
       0.025
     );
   }
-  let skid = run ? race.p.skid || 0 : 0,
-    dirt = !track.course?.openGround && Math.abs(race.p.x) > 5.9;
-  let gravel =
-    run && race.p.grounded && !track.course?.openGround
-      ? clamp((Math.abs(race.p.x) - 5.65) / 0.65, 0, 1) * clamp(Math.abs(race.p.speed) / 18, 0, 1)
+  const offRoad =
+    run && !boat && race.p.grounded
+      ? track.course?.island
+        ? clamp(roadPenalty(race.p) * 0.9, 0, 1)
+        : !track.course?.openGround
+          ? clamp((Math.abs(race.p.x) - 5.65) / 0.65, 0, 1)
+          : 0
       : 0;
+  let skid = run && !boat ? race.p.skid || 0 : 0,
+    dirt = offRoad > 0.25;
+  let gravel = offRoad * clamp(Math.abs(race.p.speed) / 18, 0, 1);
   gravelGain.gain.setTargetAtTime(gravel * 2.1, t, 0.045);
   gravelCrunchGain.gain.setTargetAtTime(gravel * 2.2, t, 0.06);
   gravelFilter.frequency.setTargetAtTime(38 + Math.min(65, Math.abs(race.p.speed) * 1.1), t, 0.08);
@@ -344,6 +351,19 @@ function updateAudio() {
   if (!run) {
     gain.gain.setTargetAtTime(0, t, 0.04);
     wind.gain.setTargetAtTime(0, t, 0.06);
+    return;
+  }
+  if (boat) {
+    const sp = Math.abs(boat.speed || 0),
+      hz = 34 + Math.min(112, sp * 3.6);
+    if (osc.type !== 'sawtooth') osc.type = 'sawtooth';
+    rumble.frequency.setTargetAtTime(22 + sp * 1.15, t, 0.04);
+    rumbleLevel.gain.setTargetAtTime(0.32 + Math.min(0.28, sp * 0.015), t, 0.05);
+    osc.frequency.setTargetAtTime(hz, t, 0.06);
+    subMotor.frequency.setTargetAtTime(hz * 0.5, t, 0.06);
+    engineFilter.frequency.setTargetAtTime(160 + sp * 14, t, 0.08);
+    gain.gain.setTargetAtTime(0.055 + Math.min(0.08, sp * 0.004), t, 0.05);
+    wind.gain.setTargetAtTime(Math.min(0.22, sp * 0.0085), t, 0.08);
     return;
   }
   let throttle = Math.abs(race.p.throttle || 0),

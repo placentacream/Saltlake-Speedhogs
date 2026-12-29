@@ -16,12 +16,9 @@ import { tyreTrack } from '../render/tracks.js';
 import { eject } from './ejection.js';
 import { spill, steerBike } from './steering.js';
 import { BIKE_MASS, WHEELBASE, WHEEL_RADIUS, WHEEL_INERTIA } from './suspension.js';
-export function usesChassis() {
-  return [3, 5, 6, 7].includes(race.physicsVariant);
-}
-export function resetChassis() {
-  modeDStates.delete(race.p);
-  controller.hopStick = null;
+export function resetChassis(rider = race.p) {
+  modeDStates.delete(rider);
+  if (rider === race.p) controller.hopStick = null;
 }
 export { modeDStepGame, modeDHopStick };
 function referenceDrive(e, d, a, t, i, n) {

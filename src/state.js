@@ -82,7 +82,7 @@ const race = {
   lastTime: 0,
   sound: true,
   legacyPhysics: false,
-  // 0 is the original handling, 1 the v0.3.243 handling and 2 Carve.
+  // Keep the published selector (H → A → C → D → F → G). 1 is the v0.3.243 test reference.
   physicsVariant: 7,
   leanMode: true,
   nextEntry: 1,
@@ -91,6 +91,10 @@ const race = {
   foot: null,
   physicsCarry: 0,
 };
+// Shared by the controls, menu hints and every rider on the island.
+export function usesChassis() {
+  return [3, 5, 6, 7].includes(race.physicsVariant);
+}
 const workshop = { repaint76: null, riderPanels: null };
 const controller = {
   padWalkStrafe: 0,
@@ -99,6 +103,7 @@ const controller = {
   triggerArmed: false,
   padPitch: 0,
   padSteer: 0,
+  touchSteer: null,
   padGas: 0,
   padImpact: 0,
 };

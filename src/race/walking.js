@@ -1,9 +1,10 @@
 import { scaleWalls } from '../world/scale.js';
+import { island } from '../island/runtime.js';
 import { City } from '../world/city.js';
 import { $ } from '../render/context.js';
 import { PI, clamp, lerp } from '../math.js';
 import { passHit, passNearby } from '../world/emerald.js';
-import { controller, graphics, race, track } from '../state.js';
+import { controller, graphics, race, track, usesChassis } from '../state.js';
 import { center } from '../world/terrain.js';
 import { advanceSwing, mounted } from './combat.js';
 import { hairStep } from '../render/rider.js';
@@ -57,9 +58,20 @@ walkCamera.onclick = () => {
   walkCamera.blur();
 };
 export function bikeControls() {
-  const chassis = [3, 5, 6, 7].includes(race.physicsVariant) && !race.foot && !race.driven;
+  const boat = track.course?.island && island.boat;
+  const chassis = usesChassis() && !race.foot && !race.driven && !boat;
+  $('islandBrake').textContent = chassis ? 'Space' : 'S';
   touchPad.querySelector('[data-k=" "]').textContent = race.driven ? 'REVERSE' : chassis ? 'BRAKE' : 'VAULT';
-  touchPad.querySelector('[data-k="s"]').textContent = chassis ? 'BACK ↑' : 'BRAKE ↑';
+  if (!race.foot && !race.driven) {
+    const flying = race.wild?.id === 'wild-moon' || race.wild?.id === 'wild-pirates';
+    touchPad.querySelector('[data-k="s"]').textContent = boat
+      ? 'BRAKE'
+      : flying
+        ? 'CLIMB ↑'
+        : chassis
+          ? 'BACK ↑'
+          : 'BRAKE ↑';
+  }
   if (!race.foot && !race.driven)
     rideHelp.innerHTML = chassis
       ? rideHelpHTML.replace('Space</b> lean back', 'S</b> lean back').replace('Shift/S', 'Shift/Space')
@@ -87,7 +99,6 @@ function walkingUI() {
     : race.foot
       ? '<b>← → / A D</b> turn &nbsp; <b>↑ ↓ / W S</b> walk &nbsp; <b>Shift</b> run &nbsp; <b>F</b> get on / in<br><b>M</b> weapon &nbsp; <b>J / K</b> attack &nbsp; <b>G</b> pistol'
       : rideHelpHTML;
-  bikeControls();
   for (const b of walkButtons)
     b.textContent = race.driven
       ? b.dataset.k === 's'
@@ -96,6 +107,7 @@ function walkingUI() {
       : race.foot
         ? footLabels[b.dataset.k]
         : b.dataset.rideLabel;
+  bikeControls();
   updateMountButton();
 }
 function stopped() {
@@ -119,6 +131,7 @@ function canMount() {
 }
 function updateMountButton() {
   mountButton.hidden =
+    !!island.boat ||
     race.mode !== 'race' ||
     !!race.finishRun ||
     !!race.foot?.fall ||

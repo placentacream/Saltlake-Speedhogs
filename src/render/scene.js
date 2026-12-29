@@ -1,6 +1,12 @@
 import { drawMarks } from './tracks.js';
 import { drawStrikes } from '../race/airstrike.js';
 import { blastSites, cutScene, drawBlastSites } from '../race/throwables.js';
+import { split, views } from '../island/local.js';
+import { nearCar, nearBike, nearWalker } from '../island/moving.js';
+import { island } from '../island/runtime.js';
+import { drawIsland } from '../island/world.js';
+import { boatCamera } from '../island/boating.js';
+import { islandCamera } from '../island/camera.js';
 import { drawPark } from '../park/world.js';
 import { parkCamera } from '../park/camera.js';
 import { contactHeight, flipPivot } from '../physics/suspension.js';
@@ -85,6 +91,39 @@ function render(dt, shot) {
     canvas.height = Math.round(h * ratio);
   }
   if (race.mode === 'finished') return renderAwards(dt);
+  if (!shot && split()) {
+    const riders = [race.p, ...race.rivals.filter((r) => r.local)];
+    const frames = views(canvas.width, canvas.height, riders.length);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(0.04, 0.08, 0.13, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    try {
+      for (let i = 0; i < riders.length; i++) {
+        const p = riders[i],
+          rect = frames[i];
+        let shot;
+        if (i === 0) shot = raceCamera(dt);
+        else {
+          const speed = Math.hypot(p.speed, p.side);
+          const slip = Math.atan2(p.side, p.speed);
+          const travel = speed > 2 && (Math.abs(slip) > 0.32 || !p.grounded) ? p.heading + slip : p.heading;
+          if (!p.dead) followTurn(p, travel, dt, clamp((12 - speed) / 10, 0, 1));
+          shot = islandCamera(p, dt, false, rect[2] / rect[3]);
+        }
+        renderScene(dt, shot, rect, p);
+      }
+    } finally {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    return;
+  }
+  renderScene(dt, shot, null, race.p);
+}
+
+function renderScene(dt, shot, rect, focusRider) {
+  if (track.course?.island && (island.boat || (race.foot && !race.driven)) && focusRider === race.p)
+    focusRider = island.position ?? focusRider;
   const {
     d,
     x,
@@ -120,29 +159,55 @@ function render(dt, shot) {
         bike(e.bike);
         City.drawWalker(e.runner);
       }
+    if (track.course?.island) {
+      for (const w of island.life.nearby)
+        if (
+          (w.role !== 'cycle' || w.points) &&
+          (w.points || (w.x - focusRider.x) ** 2 + (w.d - focusRider.d) ** 2 < nearWalker ** 2) &&
+          (!graphics.clipPlanes || !outside(model(w.x, w.alt + 1, -w.d, 2, 2, 2)))
+        )
+          City.drawWalker(w);
+    }
     for (const t of race.traffic)
       if (
+        (t.driverId == null ||
+          t.tumble ||
+          (t.x - focusRider.x) ** 2 + (t.d - focusRider.d) ** 2 < nearCar ** 2) &&
         t.d > d - behind &&
         t.d < d + ahead &&
-        (!track.course?.city ||
+        (!(track.course?.city || track.course?.island) ||
           !graphics.clipPlanes ||
           !outside(model(t.X, carHeight(t) + 0.7, -t.d, 2.5, 2, 3)))
       )
         car(t);
     // The police wreck can slide far from the rider's last race position.
     for (const r of race.rivals)
-      if (r.debris ? r.debris.some(inDebrisRange) : r.police || (r.d > d - behind && r.d < d + ahead))
+      if (
+        r.debris
+          ? r.debris.some(inDebrisRange)
+          : r.police ||
+            (r.d > d - behind &&
+              r.d < d + ahead &&
+              (r.driverId == null ||
+                ((r.x - focusRider.x) ** 2 + (r.d - focusRider.d) ** 2 < nearBike ** 2 &&
+                  (!graphics.clipPlanes || !outside(model(r.x, r.alt + 1, -r.d, 1.6, 2, 1.6))))))
+      )
         bike(r);
     if (shot?.riders) for (const other of shot.riders) if (other.p !== race.p) bike(other.p);
     graphics.giant = race.wild?.giant || null;
     try {
-      bike(race.parkedBike || race.p, true);
+      if (!island.boat && (!rect || Math.abs(race.p.d - d) < 330)) bike(race.parkedBike || race.p, true);
     } finally {
       graphics.giant = null;
     }
     drawLoose();
   }
-  const projection = perspective((fov * PI) / 180, canvas.width / Math.max(1, canvas.height), 0.22, race.wild?.far ?? 470);
+  const projection = perspective(
+    (fov * PI) / 180,
+    rect ? rect[2] / rect[3] : canvas.width / Math.max(1, canvas.height),
+    0.22,
+    track.course?.island ? 2000 : race.wild?.far ?? 470
+  );
   projection[8] = -offset;
   projection[9] = -heightOffset;
   const matrix = mul(projection, view(eye, target, up));
@@ -182,6 +247,7 @@ function render(dt, shot) {
     for (const k of [12, 13])
       graphics.lightVP[k] =
         (Math.round(graphics.lightVP[k] * graphics.shadow.size * 0.5) * 2) / graphics.shadow.size;
+    if (rect) gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, graphics.shadow.fb);
     gl.viewport(0, 0, graphics.shadow.size, graphics.shadow.size);
     gl.clearColor(1, 1, 1, 1);
@@ -193,12 +259,14 @@ function render(dt, shot) {
     graphics.shadowPass = true;
     graphics.clipPlanes = clipFor(graphics.lightVP);
     graphics.bound = null;
-    if (race.park) drawPark(graphics.lightVP, eye, race.p);
+    if (track.course?.island) drawIsland(graphics.lightVP, eye, focusRider);
+    else if (race.park) drawPark(graphics.lightVP, eye, race.p);
     else if (!race.wild?.ownGround) road(d, reverseView);
-    graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
+    graphics.batchCity = !!((track.course?.city || track.course?.island) && instanceExt && !track.path3);
     try {
       scenery(d, reverseView);
       drawTraffic(20, 110);
+      if (track.course?.island) flushParts();
     } finally {
       graphics.batchCity = false;
     }
@@ -211,12 +279,14 @@ function render(dt, shot) {
     const cx = canvas.width >> 1,
       cy = canvas.height >> 1,
       i = shot.slot;
-    const rect = [
+    rect = [
       i % 2 ? cx : 0,
       i < 2 ? cy : 0,
       i % 2 ? canvas.width - cx : cx,
       i < 2 ? canvas.height - cy : cy,
     ];
+  }
+  if (rect) {
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(...rect);
     gl.viewport(...rect);
@@ -227,7 +297,7 @@ function render(dt, shot) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(program);
   if (track.course?.jungle && jf < 0.999) drawCoastSky(eye, target, track.course?.emerald ? -jf : jf, d);
-  if (race.wild) race.wild.sky(eye, target, fov, w / Math.max(1, h));
+  if (race.wild) race.wild.sky(eye, target, fov, canvas.width / Math.max(1, canvas.height));
   else gl.uniform4f(wildFog, 0, 0, 0, 0);
   gl.uniform1f(gl.getUniformLocation(program, 'uJungle'), track.course?.jungle ? jungleInland(d) : 0);
   gl.uniform1f(
@@ -253,20 +323,33 @@ function render(dt, shot) {
   graphics.clipPlanes = clipFor(vp);
   gl.uniformMatrix4fv(uvp, false, vp);
   gl.uniform3fv(ue, pathPoint(eye));
-  gl.uniform4f(uAO, race.p.x, -race.p.d, 0, 0);
+  gl.uniform4f(uAO, focusRider.x, -focusRider.d, 0, 0);
   updateBikeAO();
   cutScene(true);
-  if (race.park) {
+  if (track.course?.island)
+    drawIsland(
+      mul(
+        projection,
+        view(
+          [0, 0, 0],
+          target.map((v, i) => v - eye[i])
+        )
+      ),
+      eye,
+      focusRider
+    );
+  else if (race.park) {
     drawPark(vp, eye, race.p);
     drawMarks(d);
   } else if (!track.course?.city && !race.wild?.ownGround) road(d, reverseView);
-  graphics.batchCity = !!(track.course?.city && instanceExt && !track.path3);
+  graphics.batchCity = !!((track.course?.city || track.course?.island) && instanceExt && !track.path3);
   try {
     scenery(d, reverseView);
     // Vehicles queued with the scenery must not have crater holes cut in them.
     if (blastSites.length) flushParts();
     cutScene(false);
     drawTraffic(150, 320);
+    if (track.course?.island) flushParts();
   } finally {
     graphics.batchCity = false;
   }
@@ -387,6 +470,7 @@ export function jumpCameraDelta(state, bike, enabled) {
 }
 
 export function raceCamera(dt) {
+  if (track.course?.island && island.boat) return boatCamera(island.boat);
   // Update cosmetic pose once per frame, shared by shadow and main passes.
   let dabTarget =
     race.p.grounded && !race.wreck
@@ -570,6 +654,8 @@ export function raceCamera(dt) {
     target = [tx, graphics.lookY, -td];
   // The driver also has a foot record (the rider waiting to climb out).
   // Aim at the active vehicle on the park's steep slopes and long flights.
+  if (track.course?.island && !race.wreck && (race.driven || !race.foot))
+    return islandCamera(race.p, dt, !!race.driven);
   if (race.park && !race.wreck && (race.driven || !race.foot))
     return parkCamera(race.p, race.park, dt, !!race.driven);
   return { d, x, baseY, reverseView, dir, forward, eye, target, fov: 62 + (race.boosting ? 6 : 0) };

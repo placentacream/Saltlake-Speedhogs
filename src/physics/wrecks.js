@@ -1,4 +1,6 @@
 import { remountDistance } from '../race/throwables.js';
+import { island } from '../island/runtime.js';
+import { recovery, placeBike } from '../island/trips.js';
 import { parkSpawn, placeParkBike } from '../park/respawn.js';
 import { diag, physicsBreakdown } from './metrics.js';
 import { City } from '../world/city.js';
@@ -326,6 +328,7 @@ function updateTrailingLimit() {
     track.course?.city && forward > 14 ? Math.max(55, 145 - 2.5 * forward) : cleanupDistance;
 }
 function passedPart(q) {
+  if (track.course?.island) return !inDebrisRange(q) && loose.debris.length > 400;
   const behind = q.z + race.p.d;
   if (behind <= race.trailingLimit) return false;
   if (behind > cleanupDistance) return true;
@@ -336,10 +339,17 @@ function passedPart(q) {
 }
 // Draw and simulate the same area, including when the player leaves the bike.
 function inDebrisRange(q) {
+  if (track.course?.island) {
+    for (const p of race.rivals)
+      if (p.local && Math.abs(q.z + p.d) < cleanupDistance && Math.abs(q.x - p.x) < cleanupDistance)
+        return true;
+    if (Math.abs(q.x - race.p.x) > cleanupDistance) return false;
+  }
   return Math.abs(q.z + playerDistance()) <= cleanupDistance;
 }
 function passedWreck(r) {
   return (
+    !r.local &&
     r.dead &&
     r.debris?.every(
       (q) =>
@@ -416,8 +426,9 @@ function debrisStepProfiled(r, dt) {
     race.p.health = 100;
     if (body?.pool) body.pool.released = race.elapsed;
     race.p.debris = null;
+    const site = track.course?.island && recovery(island.map, race.p, island.trial);
     const spawn = race.park && parkSpawn(race, contactHeight, loose.debris);
-    if (!spawn) race.p.d = remountDistance(race.p.d, clamp(race.p.x, -4.6, 4.6));
+    if (!spawn && !site) race.p.d = remountDistance(race.p.d, clamp(race.p.x, -4.6, 4.6));
     race.wreck = null;
     Object.assign(race.p, {
       frontTravel: 0,
@@ -451,8 +462,10 @@ function debrisStepProfiled(r, dt) {
       wipeout: 0,
     });
     if (spawn) placeParkBike(race.p, spawn);
+    if (site) placeBike(race.p, site, 0, 0, island.map);
     resetHeading();
     if (spawn) race.p.heading = race.p.camera = spawn.heading;
+    if (site) race.p.heading = race.p.camera = site.heading;
     race.hitCooldown = 1.7;
     noticeText('BACK ON');
   }

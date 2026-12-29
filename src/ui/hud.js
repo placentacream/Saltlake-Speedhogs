@@ -1,3 +1,5 @@
+import { island } from '../island/runtime.js';
+import { updateIslandHud } from '../island/atlas.js';
 import { updateParkHud } from '../park/mode.js';
 import { $ } from '../render/context.js';
 import { clamp } from '../math.js';
@@ -6,7 +8,8 @@ import { testCableAngle, testCableGap, testCableStatus } from '../physics/cables
 import { debugOn } from '../race/test-course.js';
 import { raceDistance, rank } from '../race/results.js';
 import { BIKE_MASS } from '../physics/suspension.js';
-import { gradient } from '../physics/contact.js';
+import { field } from '../physics/contact.js';
+import { isWheelie } from '../physics/ground.js';
 import { updateMountButton } from '../race/walking.js';
 
 function noticeText(t) {
@@ -17,6 +20,7 @@ function noticeText(t) {
 }
 
 function updateHud() {
+  if (track.course?.island) updateIslandHud();
   if (race.park) updateParkHud();
   const debug = $('physicsDebug');
   const testActive = !!track.course?.physicsTest && race.mode === 'race';
@@ -40,14 +44,7 @@ function updateHud() {
   updateMountButton();
   let label = $('spring');
   label.style.display =
-    race.mode === 'race' &&
-    !race.foot &&
-    !race.wreck &&
-    race.p.rearLoad > 0 &&
-    race.p.frontLoad < 10 &&
-    race.p.pitch - Math.atan(gradient(race.p)) > 0.14
-      ? 'block'
-      : 'none';
+    race.mode === 'race' && !race.foot && !race.wreck && isWheelie(race.p, field) ? 'block' : 'none';
   label.textContent = 'WHEELIE';
   if (race.mode === 'race' && !race.wreck && race.p.body?.hanging) {
     label.style.display = 'block';
@@ -55,7 +52,8 @@ function updateHud() {
   }
   const vertical = race.p.wallContact || race.p.wallAir ? race.p.vy : 0;
   $('speed').innerHTML =
-    Math.round(Math.hypot(race.p.speed, race.p.side, vertical) * 3.6) + '<span>KM/H</span>';
+    Math.round((island.boat?.speed ?? Math.hypot(race.p.speed, race.p.side, vertical)) * 3.6) +
+    '<span>KM/H</span>';
   $('rank').textContent = track.course?.openGround ? '∞' : rank();
   $('distance').textContent = track.course?.openGround
     ? Math.round(Math.hypot(race.p.x, race.p.d)) + ' m from start'

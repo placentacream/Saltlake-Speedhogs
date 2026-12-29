@@ -1,3 +1,4 @@
+import { recordIslandWin } from '../island/runtime.js';
 import { syncMusic } from '../music/player.js';
 import { City } from '../world/city.js';
 import { $, canvas } from '../render/context.js';
@@ -224,6 +225,7 @@ function finish() {
   if (race.mode !== 'race') return;
   completeField();
   race.mode = 'finished';
+  if (race.finishRun.place === 1) recordIslandWin();
   syncMusic();
   race.boosting = false;
   clearInputs();

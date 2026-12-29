@@ -4,27 +4,54 @@
 
 The opening follows four bikes across the salt flats. After the title settles, six live camera shots follow the pack through the city and hills. Press **Enter**, **Space** or **Escape** to skip the opening, or tap **Skip**. Navigate menus with the arrow keys or **WASD**, press **Enter** to select and **Escape** to go back. On a controller use the D-pad or left stick, **A** to select and **B** to go back. Mouse and touch also work. **Options** lets you replay the intro or turn off title motion. The menu also respects the system setting for reduced motion.
 
-Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. Your choice works in every mode. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **100 km Straight**, **Physics Test** and **Drift Pad** are also available on this screen.
+Use **Garage** to select **Motorbike** or **Supercar**, then **Speedhog**, **Bunny**, **Skye** or **My rider**. Use **↑ / ↓** to move between garage controls and **← / →** to change the selected vehicle or rider. The regular races, Airpark and solo island rides use your choice. The split-screen races, Only Down and Wild events use bikes. Your vehicle choice stays in the garage for your next ride. Pick **Start Race** for **Copper Pass**, **City Circuit**, **Hill Country** or **Emerald Pass**. **100 km Straight**, **Physics Test**, **Scale Test** and **Drift Pad** are also available on this screen.
 
 Press **Escape** to pause. **Restart race** returns everyone to the starting grid with a fresh clock and keeps your course, vehicle and rider. You can also browse the controls or return to the menu. The pause menu and the **PHYSICS** button cycle through **H** (default), **A** (Original), **C** (Carve), **D**, **F** and **G**. The D/F/G/H chassis modes use Shift for throttle, Space for braking and S or Down to lean back. The standalone 0.3.440-H build remains available as [the original experiment](Speedhogs-0.3.440-H.html). **H** switches Lean and Classic steering independently. **P** pauses during a normal race and toggles the diagnostics in Physics Test. **E** opens the course editor.
 
-## Six wild things
+## Island ride
 
-**Six wild things** on the menu opens six short events, and adding `#wild` to the address goes straight to them. **Time crash** races the clock from the dinosaurs to the end of time. **Tornado rodeo** climbs the inside of a twister, rounding up cows. **Kraken** is a boss fight at sea: ride up an arm and punch the eye. **Sky pirates** is free flying among islands, with seven airships to shoot down. In **Cat attack** you are toy sized and a cat is chasing. **Ghost coaster** hops between three rails round a haunted park. Each keeps your best result in this browser. Their code is in `src/wild`.
+[Explore Saltlake Island](https://placentacream.github.io/Saltlake-Speedhogs/?mode=island) from Saltwater Bridge. Hold **Shift** or **Gas** for North Bay. Tap **Map** or press **Tab** for directions, fast travel and local riders. You can visit all four race starts, join a roaming crew, try nine time trials or head to [Palm Cove Marina](https://placentacream.github.io/Saltlake-Speedhogs/?mode=marina) for a boat.
+
+The [Island Grand Tour](https://placentacream.github.io/Saltlake-Speedhogs/?mode=tour) links the race roads into a 16.6 km lap with 119 gates. The [island guide](docs/ISLAND.md) covers stunts, traffic, collectibles and split-screen controls. The separate **4P Split** button on the home menu starts the four-bike Hill Country sprint.
+
+## Only Down
+
+[Start at the top](https://placentacream.github.io/Saltlake-Speedhogs/?mode=only-down) and descend 2,000 metres through ten worlds to the castle. Hold **Space** or **Brolly** while falling to slow down. Collect rings to refill the umbrella. **R** returns you to your last checkpoint. The [world menu](https://placentacream.github.io/Saltlake-Speedhogs/?mode=down) lets you practise any section.
+
+## Wild events
+
+[Choose an event](https://placentacream.github.io/Saltlake-Speedhogs/?mode=wild). Each event saves your best result in this browser. **Next one** cycles through all twelve in menu order.
+
+| Event | Goal |
+| --- | --- |
+| Lava Run | Escape the wave. Pick up ice creams to freeze it. |
+| Gnomezilla | Stop the gnome before it reaches the harbour. |
+| Hungry Hog | Eat smaller objects until you can swallow the moon. |
+| Moonshot | Fly through rings for fuel on the way to the moon. |
+| Disco Inferno | Hit the hot pads and keep your streak going. |
+| Hog Bowling | Roll into the pins and rack up strikes. |
+| Time Crash | Collect cogs to buy time as you race through history. |
+| Tornado Rodeo | Round up cows inside the twister. |
+| Kraken | Ride up a fallen tentacle and punch the eye. |
+| Sky Pirates | Shoot down seven airships. |
+| Cat Attack | Reach the mouse hole ahead of the cat. |
+| Ghost Coaster | Switch rails to collect souls. |
+
 
 ## Soundtrack
 
 **Saltlake Speedhogs** plays over the intro and main menu. If the browser blocks autoplay, the first tap, click or keypress starts the song. **Replay intro** restarts it.
 
-Races and Free Mode shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing or switching tabs preserves the current position.
+Races, Free Mode, Island Ride, Only Down and most Wild events shuffle **Bogged in Saltlake**, **Brooklyn Saltlake**, **Backlog Speedhog** and **Saltlake Speedhogs**. The first song differs from the title music. Each round plays all four songs once, and the next round starts with a different song from the last one. Pausing or switching tabs preserves the current position. Disco Inferno supplies its own beat for the pads.
 
 ## Free Mode
 
 **Skyline Airpark** opens with a 64 m high ramp. Hold **Shift** or **Gas** straight ahead to clear the three rings. Explore the bowls, quarter pipes and smaller jumps, or press **R** to restart the run. You can also launch the park with `?mode=free`.
 
-The bike, car, rider and controls are the same as in a race. On the bike, **Shift** accelerates, **A / D** steer, **S** brakes and **N** gives you nitro. In the air, use **W / S** for pitch and **A / D** to spin. Countersteer to slow a rotation. **Space** shifts your weight back at speed or lets you vault a car. There is no stationary hop. Landings use the same suspension, damage and crash rules as the road.
+Free Mode uses the racing bike, car, rider and controls. With the default H bike, **Shift** accelerates, **A / D** steer, **Space** brakes, **S** lifts the front wheel and **N** gives you nitro. A and C use **S** to brake and **Space** to lean back. In the air, use **W / S** for pitch and **A / D** to spin. Tap the opposite direction to slow a rotation. The suspension, damage and crash rules match the road.
 
-The outer walls curve up to vertical lips. Ride straight at a wall for vertical air, or approach at an angle to travel along the lip. If you clear the lip by 10 m horizontally, you get a push back towards the centre of the park.
+The outer walls curve up to vertical lips. Ride straight at a wall for vertical air or approach at an angle to travel along the lip. If you overshoot the platform, press **R** to restart.
+
 
 After a crash, the bike remounts on clear, flat ground near the impact and faces back into the park. Press **R** to restart at the opening ramp.
 
@@ -136,10 +163,12 @@ Every version that goes live is saved as a release, and the live game can be put
 - `src/race/`, `src/physics/`, `src/render/` and `src/world/` contain racing, simulation, rendering and courses. `src/state.js` holds the shared session state. The title discards its rolling starts before a real race.
 - `src/music/` holds the four tracks, playback and shuffle logic. The build also writes a streaming copy to `.artifacts/web/`. The preview server uses this copy when available and supports byte ranges for seeking.
 - `src/park/` defines terrain, scenery, camera and jump readouts. Its course provides a height sampler to the usual tire, wheel and ground contact code. `src/race/simulation.js` runs the same 120 Hz update in races and Free Mode. The park observer reads the resulting pose after contacts and never writes to the vehicle.
+- `src/island/` holds the road graph, streaming terrain, activities, traffic, local players and map. Races and island riders share `src/race/ride.js`.
+- `src/wild/core.js` registers the twelve events. `src/down/` defines Only Down and its layered platforms. Both use the shared rendering and event lifecycle.
 - `src/editor/` contains the editor and its course validator. `src/vendor/cannon.js` is the bundled physics library.
 - `src/ui/` contains the rider workshop, HUD and performance recorder. The two original Rider Studio pages, `studio.html` and `studio23.html`, are included unchanged. The optional Studio 23 request service requires its own backend. The static build does not provide that service.
 - The original standalone `city.js` is kept for compatibility. The game bundles the current city from `src/world/city.js`.
-- `npm test` checks the title and live camera sequence, keyboard, touch, controller input, rider workshop, editor, finish podium, music and standalone build. It compares motion with recordings from two finished builds, v0.3.243 (`d6aec84`) and v0.3.290 (`5af7251`). The second covers Carve, grenades, dynamite and craters. Separate tests check ejection, damage and recovery after a parked car impact. One replays identical inputs on the same terrain in Free Mode and Drift Pad and compares the results. Copper Pass checks cover both GPU and CPU rider rendering.
+- `npm test` covers the title, controls, garage, editor, races, island, all twelve events, all ten Only Down starts, music and standalone build. Motion fixtures include v0.3.243, v0.3.290 and the v0.3.486 game published in `4dd4334`. The latter shipped as a standalone HTML update. Its restored source and H handling checks are part of this release.
 
 ## Custom builds
 

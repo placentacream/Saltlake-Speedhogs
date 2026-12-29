@@ -49,6 +49,7 @@ export async function webBuild({ test = false, edition } = {}) {
     define: {
       __TEST__: String(test),
       __PARK_WORKER__: await workerSource('src/park/mesh-worker.js'),
+      __ISLAND_WORKER__: await workerSource('src/island/mesh-worker.js'),
       __EDITION__: JSON.stringify(edition),
       __VERSION__: JSON.stringify(version),
     },

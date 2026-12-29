@@ -71,6 +71,33 @@
         </div>
       </section>
       <div id="speech"></div>
+      <div id="islandHud">
+        <button id="islandMapButton" aria-label="Island map and fast travel" title="Island map (Tab)">
+          <canvas id="islandRadar" width="260" height="260"></canvas>
+          <b>MAP <kbd>Tab</kbd></b>
+        </button>
+        <div id="islandNav">
+          <div id="compass">
+            <svg viewBox="0 0 24 24">
+              <path fill="currentColor" d="M12 1 2 12l4 3 4-5v12h4V10l4 5 4-3z" />
+            </svg>
+          </div>
+          <div><small id="islandRoad"></small><strong id="islandTurn"></strong></div>
+        </div>
+        <button id="islandAction" hidden>
+          <small id="islandActionType"></small><b id="islandActionName"></b><i>›</i>
+        </button>
+        <div id="islandTime" hidden></div>
+        <div id="islandStunt" hidden>
+          <b id="stuntScore"></b><span id="stuntMoves"></span>
+        </div>
+        <div id="islandCrew" hidden>
+          <div><b id="crewTitle"></b><small id="crewLap"></small></div>
+          <span id="crewRanks"></span>
+        </div>
+        <div id="islandHelp"><b>Shift</b> Gas <b>A / D</b> Turn <b id="islandBrake">Space</b> Brake <span><b>N</b> Nitro</span></div>
+        <div id="localViews" hidden></div>
+      </div>
       <div class="top">
         <div>
           <div class="wordmark">Saltlake <b>Speedhogs</b></div>
@@ -163,7 +190,14 @@
       >
         DYNAMITE<span class="shortcut"> [6]</span>
       </button>
-      <button id="airstrikeBtn" aria-pressed="false" title="Select airstrike and click terrain or a building">AIRSTRIKE<span class="shortcut"> [7]</span></button>
+      <button
+        id="airstrikeBtn"
+        aria-pressed="false"
+        title="Select airstrike and click terrain or a building"
+      >
+        AIRSTRIKE<span class="shortcut"> [7]</span>
+      </button>
+      <button id="toolsIsland" aria-expanded="false">TOOLS</button>
       <button id="editRace">EDIT<span class="shortcut"> [E]</span></button
       ><button id="handling" title="Switch steering (H)">LEAN</button
       ><button id="physicsRide" title="Switch Physics H/A/C/D/F/G" data-version="v__VERSION__" aria-label="Switch Physics H/A/C/D/F/G">PHYSICS H</button
@@ -189,6 +223,54 @@
         <button class="gas" data-k="shift">GAS</button>
       </div>
     </div>
+    <dialog id="islandAtlas" aria-labelledby="islandMapTitle">
+      <section class="atlasPaper">
+        <canvas
+          id="islandChart"
+          width="720"
+          height="720"
+          aria-label="Map of Saltlake Island. Tap a marker or select a place from the list."
+        ></canvas>
+        <aside>
+          <header>
+            <span>SALTLAKE <b>SPEEDHOGS</b></span
+            ><button id="atlasClose" aria-label="Close map">×</button>
+          </header>
+          <h2 id="islandMapTitle">Island map</h2>
+          <div class="atlasLegend"><b>Race</b><b>Time trial</b><b>Park</b><b>View</b><b id="crewLegend">Riders</b></div>
+          <div id="atlasProgress"></div>
+          <label for="atlasPlaces" id="atlasType">Destination</label>
+          <div class="atlasSelect">
+            <button id="prevPlace" aria-label="Previous destination">‹</button>
+            <select id="atlasPlaces"></select>
+            <button id="nextPlace" aria-label="Next destination">›</button>
+          </div>
+          <div id="atlasDetail"></div>
+          <div class="atlasActions">
+            <button id="atlasRoute">Set route</button>
+            <button id="atlasGo">Fast travel</button>
+            <button id="atlasStart">Start event</button>
+            <button id="atlasCancel" hidden>End time trial</button>
+          </div>
+          <div class="atlasPlayers">
+            <label for="riderCount">Riders</label>
+            <select id="riderCount">
+              <option value="1">1 rider</option>
+              <option value="2">2 riders</option>
+              <option value="3">3 riders</option>
+              <option value="4">4 riders</option>
+            </select>
+            <label for="skyMood">Sky</label>
+            <select id="skyMood">
+              <option value="0">Day</option>
+              <option value="1">Sunset</option>
+              <option value="2">Night</option>
+            </select>
+          </div>
+          <small id="localHint"></small>
+        </aside>
+      </section>
+    </dialog>
     <section id="awards" aria-label="Race results" hidden>
       <div id="resultsWrap">
         <div>
@@ -203,7 +285,8 @@
           <h3 id="reportName" aria-live="polite"></h3>
           <dl id="statList"></dl>
           <div id="awardActions">
-            <button id="again">Race again</button><button id="raceMenu">Race menu</button>
+            <button id="again">Race again</button><button id="raceMenu">Race menu</button
+            ><button id="awardsIsland" hidden>Back to island</button>
           </div>
         </div>
       </div>
@@ -256,6 +339,10 @@
             </svg>
             <span>Start race</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
+          <button class="pick" id="quadStart" aria-label="4 player split screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M1 3h10v8H1zM13 3h10v8H13zM1 13h10v8H1zM13 13h10v8H13z"/></svg>
+            <span>4P Split</span><i></i><b aria-hidden="true" class="creeper"></b>
+          </button>
           <button class="pick" id="freeMenu">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 20H17V9Q13 19 2 20Z" fill="currentColor" stroke="none" />
@@ -263,14 +350,17 @@
             </svg>
             <span>Free mode</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
-                    <button class="pick" id="quadStart" aria-label="4 player split screen">
-<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M1 3h10v8H1zM13 3h10v8H13zM1 13h10v8H1zM13 13h10v8H13z"/></svg>
-<span>4P Split Screen</span><i></i><b aria-hidden="true" class="creeper"></b></button>
-<button class="pick" data-go="garage">
+          <button class="pick" data-go="garage">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 21V8l9-5 9 5v13H3ZM7 21V11h10v10M7 14h10M7 17h10" stroke-width="2" />
             </svg>
             <span>Garage</span><i></i><b aria-hidden="true" class="creeper"></b>
+          </button>
+          <button class="pick" id="islandMenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" stroke-width="2" />
+            </svg>
+            <span>Island ride</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" id="editMenu">
             <svg viewBox="0 0 24 24">
@@ -279,6 +369,12 @@
             </svg>
             <span>Course editor</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
+          <button class="pick" id="downPick" data-go="down">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" stroke="none" d="M9 2h6v10h5l-8 10L4 12h5z" />
+            </svg>
+            <span>Only Down</span><i></i><b aria-hidden="true" class="creeper"></b>
+          </button>
           <button class="pick" data-go="controls">
             <svg viewBox="0 0 24 24">
               <path
@@ -286,6 +382,12 @@
               />
             </svg>
             <span>Controls</span><i></i><b aria-hidden="true" class="creeper"></b>
+          </button>
+          <button class="pick" id="wildMenuPick" data-go="wild">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" stroke="none" d="M12 1c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-6 1-10z" />
+            </svg>
+            <span>Wild events</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
           <button class="pick" data-go="options">
             <svg viewBox="0 0 24 24">
@@ -296,22 +398,10 @@
             </svg>
             <span>Options</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
-          <button class="pick" id="downPick" data-go="down">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="currentColor" stroke="none" d="M9 2h6v10h5l-8 10L4 12h5z" />
-            </svg>
-            <span>Only Down</span><i></i><b aria-hidden="true" class="creeper"></b>
-          </button>
-          <button class="pick" id="wildMenuPick" data-go="wild">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="currentColor" stroke="none" d="M12 1c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-6 1-10z" />
-            </svg>
-            <span>Wild events</span><i></i><b aria-hidden="true" class="creeper"></b>
-          </button>
         </nav>
       </div>
       <div id="instructions" aria-hidden="true">
-        <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+        <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Navigate</span>
         <span><kbd>Enter</kbd> Select</span>
       </div>
       <div class="edition" aria-label="Version __VERSION__"><i></i> V__VERSION__</div>
@@ -364,10 +454,10 @@
             ><button id="courseGarage">Garage</button>
           </div>
           <div class="race-tips">
-            <b>Shift</b> Accelerate &nbsp; <b>A / D</b> Steer &nbsp; <b>S</b> Brake &nbsp; <b>N</b> Nitro
+            <b>Shift</b> Accelerate &nbsp; <b>A / D</b> Steer &nbsp; <b id="courseBrake">Space</b> Brake &nbsp; <b>N</b> Nitro
           </div>
         </section>
-        <section id="down" class="sheet expanded" aria-labelledby="downTitle" hidden>
+        <section id="down" class="sheet" aria-labelledby="downTitle" hidden>
           <h2 id="downTitle">Only <em>Down</em></h2>
           <div id="downCard">
             <button class="course-card" data-route="only-down:0">
@@ -390,7 +480,7 @@
             </div>
           </div>
         </section>
-        <section id="wild" class="sheet expanded" aria-labelledby="wildTitle" hidden>
+        <section id="wild" class="sheet" aria-labelledby="wildTitle" hidden>
           <h2 id="wildTitle">Wild <em>events</em></h2>
           <div class="tracks">
             <button class="course-card" data-route="wild-lava">
@@ -473,6 +563,8 @@
         <p id="desc"></p>
         <button class="start" id="start">Resume</button>
         <button id="restartRace" hidden>Restart race</button>
+        <button id="openIsland" hidden>Island map</button>
+        <button id="returnIsland" hidden>Back to island</button>
         <button id="pauseControls">Controls</button>
         <button id="toTitle">Main menu</button>
         <button id="physicsAB">Physics H</button>

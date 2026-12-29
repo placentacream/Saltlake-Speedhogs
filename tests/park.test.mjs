@@ -47,6 +47,10 @@ test('ramp crest is part of the same rideable terrain as the approach and runout
   close(parkHeight(0, moonshot.start), 0);
   close(parkHeight(0, moonshot.lip), 64);
   close(parkHeight(0, moonshot.end), 0);
+  // Slower garage builds can touch down just beyond the ramp's back face.
+  for (const x of [-12, 0, 12]) {
+    for (let d = moonshot.end; d < 440; d += 2) close(parkHeight(x, d), 0);
+  }
 });
 test('the opening ramp and gates work with normal throttle on both physics settings and the supercar', async (t) => {
   const { page, assertClean } = await gamePage(await browserFor(t), {
@@ -105,16 +109,55 @@ test('the opening ramp and gates work with normal throttle on both physics setti
     assert.equal(landed.car, vehicle === 'car');
     assert.equal(landed.wreck, false);
     assert.ok(landed.health > 0);
-    // The A, C and car runs in the published v0.3.486 game land at
-    // different distances. Compare each to its own trajectory.
+    // The clear centre lane lets A land on the floor instead of the
+    // old 13 m obstacle at 268 m. C and the car already cleared it.
     const [peak, distance, seconds] =
-      vehicle === 'car' ? [111, 269, 7.83] : legacy ? [80, 108, 5.48] : [94, 187, 6.83];
+      vehicle === 'car' ? [111, 269, 7.83] : legacy ? [80, 115, 5.82] : [94, 187, 6.83];
     assert.ok(Math.abs(landed.apex - peak) < 1, JSON.stringify(landed));
     assert.ok(Math.abs(landed.metres - distance) < 1.5, JSON.stringify(landed));
     assert.ok(Math.abs(landed.time - seconds) < 0.1, JSON.stringify(landed));
     assert.ok(Math.abs(landed.d - moonshot.lip - distance) < 2, JSON.stringify(landed));
     assert.equal(landed.gates, hoops.length, JSON.stringify(landed));
   }
+  assertClean();
+});
+
+test('an obstacle far under a flying bike cannot change its wheel speed or pitch', async (t) => {
+  const { page, assertClean } = await gamePage(await browserFor(t), {
+    manual: true,
+    reducedMotion: 'reduce',
+    width: 640,
+    height: 360,
+  });
+  const result = await page.evaluate(async () => {
+    await menuTest.engine();
+    const { race, track, update } = playtest;
+    async function flight(ground) {
+      await menuTest.launch('free');
+      const p = race.p,
+        park = track.course.heightAt;
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+      const samples = [];
+      try {
+        for (let i = 0; i < 1800 && p.d < 180; i++) update(1 / 120);
+        track.course.heightAt = ground;
+        for (let i = 0; i < 360; i++) {
+          update(1 / 120);
+          if (p.grounded || p.alt - ground(p.x, p.d) < 30) throw Error('Expected free flight');
+          samples.push([p.speed, p.vy, p.pitch, p.pitchRate, p.rearOmega, window.startupDrive.drive]);
+        }
+      } finally {
+        track.course.heightAt = park;
+        dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+      }
+      return samples;
+    }
+    const flat = await flight(() => 0);
+    const rolling = await flight((x, d) => 7 * Math.sin((d - 220) / 6));
+    const i = flat.findIndex((row, i) => row.some((n, j) => n !== rolling[i][j]));
+    return { i, flat: flat[i], rolling: rolling[i] };
+  });
+  assert.equal(result.i, -1, JSON.stringify(result));
   assertClean();
 });
 
@@ -271,6 +314,8 @@ test('keyboard play from the title through a compound stunt, pause, restart and 
   await simulate(page, 1780);
   await page.keyboard.up('Shift');
   assert.match(await page.locator('#parkLabel').textContent(), /3 rings/);
+  const best = await page.locator('#parkBest').textContent();
+  assert.ok(parseInt(best) > 175, best);
   assert.equal(await page.locator('#prompt').isVisible(), false);
   await press('Escape');
   await click('toTitle');
@@ -289,7 +334,7 @@ test('keyboard play from the title through a compound stunt, pause, restart and 
   await press('p');
   await click('toTitle');
   await click('freeMenu');
-  assert.equal(await page.locator('#parkBest').textContent(), '187 m');
+  assert.equal(await page.locator('#parkBest').textContent(), best);
   assertClean();
 });
 

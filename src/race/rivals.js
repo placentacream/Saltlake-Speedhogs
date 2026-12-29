@@ -85,9 +85,9 @@ function spawnEntry(e) {
   e.delay = 0.5;
 }
 function replaceRacers(dt) {
-  if (track.course?.physicsTest) return;
+  if (track.course?.physicsTest || track.course?.island) return;
   for (const r of race.rivals) {
-    if (!r.dead || r.police || r.replaced || results.crossed.has(r)) continue;
+    if (r.local || !r.dead || r.police || r.replaced || results.crossed.has(r)) continue;
     r.replaced = true;
     entries.push({
       d: r.d,

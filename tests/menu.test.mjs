@@ -17,10 +17,10 @@ test('keyboard skip, controls, options, race, pause and fresh start', async (t) 
   await press('Enter');
   assert.equal(await phase(page), 'home');
   assert.equal(await page.locator('#courses').isVisible(), false);
+  for (let i = 0; i < 2; i++) await press('ArrowDown');
+  assert.equal(await page.locator('#islandMenu').evaluate((el) => el.classList.contains('active')), true);
   await press('ArrowDown');
-  await press('ArrowDown');
-  await press('ArrowDown');
-  await press('ArrowDown');
+  await press('ArrowRight');
   await press('Enter');
   assert.equal(await page.locator('#controls').isVisible(), true);
   await press('ArrowRight');
@@ -134,7 +134,7 @@ test('directions navigate from the intro through the garage, free mode and pause
     };
   });
   const pad = (button) => page.evaluate((button) => padPress(button), button);
-  await pad(13); // Down
+  await pad(15); // Right from Free mode to Garage
   await pad(0); // A
   assert.equal(await focused(page), 'vehicleChoice');
   await pad(15);
@@ -146,7 +146,7 @@ test('directions navigate from the intro through the garage, free mode and pause
   await page.keyboard.press('ArrowDown');
   assert.equal(await focused(page), 'buildRider');
   await pad(1); // B
-  await pad(12);
+  await pad(14); // Left to Free mode
   await pad(0);
   assert.equal(await mode(page), 'race');
   await pad(9); // Start

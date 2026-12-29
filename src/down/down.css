@@ -32,12 +32,23 @@
 [data-wild='only-down'].mirrored #wildPop {
   top: 32%;
 }
+@media (orientation: landscape) {
+  [data-wild='only-down'].mirrored #wildMeter {
+    left: 69%;
+    width: 14vw;
+    transform: none;
+  }
+}
 @media (orientation: portrait) {
   [data-wild='only-down'].mirrored #downMirror {
     top: 13%;
     left: 19%;
     width: 62%;
     height: 9%;
+  }
+  [data-wild='only-down'].mirrored #downKit {
+    position: absolute;
+    top: calc(22% + 12px);
   }
 }
 #downGauge i {
@@ -54,10 +65,14 @@
   border-right: 0;
   filter: drop-shadow(0 2px 0 #1a0a22);
 }
+/* Let long world names wrap before placing the ring count and umbrella. */
+[data-wild='only-down'] :is(#wildTally, #downKit) {
+  position: relative;
+  width: fit-content;
+}
 [data-wild='only-down'] #downKit {
-  position: absolute;
-  top: calc(max(16px, env(safe-area-inset-top)) + clamp(66px, 14vmin, 128px));
-  left: max(20px, env(safe-area-inset-left));
+  top: calc(max(16px, env(safe-area-inset-top)) + 10px);
+  left: max(12px, min(3.5vw, 20px), env(safe-area-inset-left));
   display: grid;
   grid-template-columns: auto auto;
   align-items: center;
@@ -139,13 +154,64 @@
   color: #18121f;
   background: #ffd22e;
 }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait) {
   #downCard {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   #downCard nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #downCard nav button {
+    font-size: clamp(12px, 3.45vw, 16px);
+    padding-inline: 8px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  #down {
+    padding: 14px;
+  }
+  #downCard .poster {
+    max-height: 13vh;
+    margin-bottom: 6px;
+  }
+  #downCard .course-card p {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 680px) {
+  #downCard {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 20px;
+  }
+  #downCard nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #downCard nav button {
+    min-height: clamp(40px, 12.5vh, 62px);
+    font-size: clamp(11px, 1.75vw, 17px);
+    line-height: 1.12;
+    padding-inline: clamp(5px, 1vw, 12px);
+  }
+  #downCard .poster {
+    max-height: 25vh;
+    margin-bottom: 7px;
+  }
+  #downCard .course-card strong {
+    margin-inline: 9px;
+    font-size: clamp(19px, 3vw, 30px);
+  }
+  #downCard .course-card p {
+    margin: 3px 9px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  #downCard .course-card p {
+    font-size: 11px;
+  }
+  #downCard .poster {
+    max-height: 21vh;
   }
 }
 #choices #downPick:not(.active) {

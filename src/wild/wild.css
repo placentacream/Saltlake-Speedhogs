@@ -2,6 +2,10 @@
 #wildEnd {
   display: none;
 }
+[data-wild] .actions {
+  /* With only Pause visible, keep the right edge clear for the descent gauge. */
+  top: max(14px, env(safe-area-inset-top));
+}
 [data-wild] #wildHud {
   display: block;
   position: absolute;
@@ -13,20 +17,34 @@
   font-style: italic;
   font-weight: 800;
   text-transform: uppercase;
-  text-shadow: 0 3px 0 #1a0a22, 0 5px 14px #000a;
+  text-shadow:
+    0 3px 0 #1a0a22,
+    0 5px 14px #000a;
 }
 [data-wild]
-  :is(#hud .top, #hud .controls, #hud #nearby, #hud #speech, #hud #spring, #hud #prompt, #grindTimer, #mountBike, #hud .meters > div:first-child),
+  :is(
+    #hud .top,
+    #hud .controls,
+    #hud #nearby,
+    #hud #speech,
+    #hud #spring,
+    #hud #prompt,
+    #grindTimer,
+    #mountBike,
+    #hud .meters > div:first-child
+  ),
 [data-wild] .actions > :not(#pause),
 [data-wild] .touch :is(.weapon, .pistol),
 [data-wild] .touch [data-k='k'],
-[data-wild]:not([data-wild='wild-pirates'],[data-wild='wild-gnome']) .touch [data-k='j'] {
+[data-wild]:not([data-wild='wild-pirates'], [data-wild='wild-gnome']) .touch [data-k='j'] {
   display: none !important;
 }
 #wildTally {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
   left: max(20px, env(safe-area-inset-left));
+  max-width: calc(30vw - max(20px, env(safe-area-inset-left)));
+  line-height: 1.12;
 }
 #wildScore {
   display: block;
@@ -57,6 +75,31 @@
   background: #1a0a22c9;
   border: 2px solid #fff;
   transform: skewX(-18deg);
+}
+@media (orientation: portrait) {
+  #wildTally {
+    left: max(12px, env(safe-area-inset-left));
+    max-width: calc(47vw - max(12px, env(safe-area-inset-left)));
+  }
+  #wildScore {
+    font-size: clamp(29px, 8.5vw, 58px);
+  }
+  #wildLabel,
+  #wildMeter {
+    font-size: clamp(13px, 3.5vw, 21px);
+  }
+  #wildMeter {
+    left: 50%;
+    transform: none;
+    width: min(34vw, 50vw - 66px);
+  }
+  /* Both of these events draw a rear-view mirror across the top. */
+  :is([data-wild='wild-lava'], [data-wild='wild-cat']) :is(#wildTally, #wildMeter) {
+    top: max(100px, 14vh);
+  }
+  :is([data-wild='wild-lava'], [data-wild='wild-cat']) #wildMeter {
+    width: 44vw;
+  }
 }
 #wildBar {
   height: 100%;
@@ -118,7 +161,10 @@
   margin: 0.25em 0;
 }
 #wildKeys {
-  font: 700 clamp(13px, 2.1vmin, 19px) Barlow, system-ui, sans-serif;
+  font:
+    700 clamp(13px, 2.1vmin, 19px) Barlow,
+    system-ui,
+    sans-serif;
   text-transform: none;
 }
 #wildHeat {
@@ -140,14 +186,22 @@
   text-align: center;
   color: #fff;
   background: radial-gradient(ellipse at center, #1c0b29e0, #1c0b2966 62%, transparent);
-  font: 700 clamp(16px, 2.6vmin, 24px) Barlow, system-ui, sans-serif;
+  font:
+    700 clamp(16px, 2.6vmin, 24px) Barlow,
+    system-ui,
+    sans-serif;
 }
 #wildEnd h2 {
   margin: 0;
-  font: italic 800 clamp(44px, 12vmin, 132px) / 0.9 Grid, Impact, sans-serif;
+  font:
+    italic 800 clamp(44px, 12vmin, 132px) / 0.9 Grid,
+    Impact,
+    sans-serif;
   text-transform: uppercase;
   color: #ffd22e;
-  text-shadow: 0 0.05em 0 #c8330c, 0 0.1em 0.2em #000a;
+  text-shadow:
+    0 0.05em 0 #c8330c,
+    0 0.1em 0.2em #000a;
 }
 #wildEnd p {
   margin: 0;
@@ -169,7 +223,10 @@
   border: 2px solid #fff;
   background: #1c0b29d9;
   color: #fff;
-  font: italic 800 clamp(20px, 3.4vmin, 32px) Grid, Impact, sans-serif;
+  font:
+    italic 800 clamp(20px, 3.4vmin, 32px) Grid,
+    Impact,
+    sans-serif;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -185,18 +242,34 @@
 
 /* Menu */
 #wild {
-  width: min(94vw, 1060px);
+  width: min(94vw, 1160px);
+  padding: clamp(14px, 2.8vh, 34px);
 }
 #wild .tracks {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(9px, 1.65vh, 17px);
+}
+#arcade #wild .course-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 0.55em;
 }
 #wild .poster {
-  margin-bottom: 11px;
+  max-height: 13vh;
+  margin-bottom: 0.5em;
 }
 #wild .course-card strong {
   display: block;
-  font-size: clamp(20px, 2.6vw, 30px);
+  margin: 0 10px;
+  font-size: clamp(18px, min(2.2vw, 3.2vh), 30px);
+}
+#wild .course-card p {
+  margin: 4px 10px 0;
+  font-size: clamp(12px, 1.6vh, 15px);
+  line-height: 1.22;
+}
+#arcade #wild .course-card:focus-visible {
+  scroll-margin: 14px;
 }
 #choices #wildMenuPick:not(.active) {
   color: #ffd22e;
@@ -205,10 +278,48 @@
   background: linear-gradient(100deg, #a3150cf0 20%, #d4480df0 75%, #ff9807c9);
   border-left-color: #ffd22e;
 }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait) {
   #wild .tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: clamp(9px, 1.25vh, 14px);
+  }
+  #wild h2 {
+    margin-bottom: 0.36em;
+  }
+  #arcade #wild .course-card {
+    padding-bottom: 0.3em;
+  }
+  #wild .poster {
+    max-height: clamp(30px, 12vh - 37px, 100px);
+    margin-bottom: 0.3em;
+  }
+  #wild .course-card strong {
+    font-size: clamp(15px, 4.6vw, 21px);
+    margin-inline: 6px;
+  }
+}
+@media (max-height: 780px), (max-width: 700px) {
+  #wild .course-card p {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 519px) {
+  #wild {
+    padding: 12px;
+  }
+  #wild h2 {
+    margin-bottom: 0.36em;
+  }
+  #wild .course-card strong {
+    margin-inline: 5px;
+    font-size: min(2.45vw, 4.5vh);
+  }
+  #arcade #wild .course-card {
+    padding-bottom: 4px;
+  }
+  #wild .poster {
+    max-height: min(13vh, 24vh - 53px);
+    margin-bottom: 4px;
   }
 }
 #lavaArt {
@@ -263,13 +374,6 @@
 @media (pointer: coarse) {
   #wildIntro {
     bottom: 44%;
-  }
-}
-@media (orientation: landscape) and (min-width: 851px) and (min-height: 520px) {
-  #wild .tracks {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-flow: row;
-    gap: 18px;
   }
 }
 [data-wild] .touch [data-k='j'] {

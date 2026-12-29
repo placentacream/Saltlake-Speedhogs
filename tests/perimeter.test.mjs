@@ -51,14 +51,16 @@ test('bike rides up, leaves the wall and lands without a restart', async (t) => 
     reducedMotion: 'reduce',
   });
   await page.evaluate(() => menuTest.engine());
-  for (const [x, d, heading, speed, legacy = false] of [
-    [80, 720, 0, 40],
-    [75, -45, Math.PI, 35],
-    [222, 420, Math.PI / 2, 45],
-    [-221, 400, -Math.PI / 2, 46, true],
-    [229, 725, Math.PI / 4, 38],
-    [80, 720, 0.2, 42],
-    [80, 720, 0, 14],
+  // Peak and first contact measured in the published v0.3.486 at 120 Hz.
+  // A and C carry horizontal velocity off the rounded wall on this build.
+  for (const [x, d, heading, speed, apex, landX, landD, legacy = false] of [
+    [80, 720, 0, 40, 86.239, 80, 738.88],
+    [75, -45, Math.PI, 35, 63.97, 75, -70.591],
+    [222, 420, Math.PI / 2, 45, 108.971, 237.78, 420],
+    [-221, 400, -Math.PI / 2, 46, 98.052, -243.538, 400, true],
+    [229, 725, Math.PI / 4, 38, 78.386, 241.963, 737.963],
+    [80, 720, 0.2, 42, 94.762, 83.994, 736.854],
+    [80, 720, 0, 14, 8.241],
   ]) {
     const run = await page.evaluate(
       async ({ x, d, heading, speed, legacy }) => {
@@ -98,6 +100,7 @@ test('bike rides up, leaves the wall and lands without a restart', async (t) => 
       { x, d, heading, speed, legacy }
     );
     assert.ok(run.returned, JSON.stringify(run));
+    assert.ok(Math.abs(run.peak - apex) < 0.01, JSON.stringify(run));
     if (speed === 14) {
       assert.ok(run.peak < lip && !run.launch);
       continue;
@@ -105,12 +108,8 @@ test('bike rides up, leaves the wall and lands without a restart', async (t) => 
     const { launch, landing, peak } = run;
     assert.ok(launch?.vy > 10 && landing?.vy < -10, JSON.stringify(run));
     assert.ok(Math.abs(peak - launch.alt - launch.vy ** 2 / 19.62) < 0.3);
-    if (heading === 0.2) {
-      assert.ok(landing.x - launch.x > 20);
-    } else {
-      assert.ok(launch.horizontal < 0.1);
-      assert.ok(Math.hypot(launch.x - landing.x, launch.d - landing.d) < 0.1);
-    }
+    assert.ok(launch.horizontal > 1 && launch.horizontal < 2);
+    assert.ok(Math.hypot(landX - landing.x, landD - landing.d) < 0.01);
   }
   const overshoot = await page.evaluate(async () => {
     await menuTest.launch('free');
@@ -135,11 +134,17 @@ test('bike rides up, leaves the wall and lands without a restart', async (t) => 
       if (!turn && p.vx < 0) turn = { x: p.x, vy: p.vy };
       if (race.wreck || race.p !== p) throw Error('Lost rider during recovery');
     }
-    return { turn, x: p.x, d: p.d, alt: p.alt, vy: p.vy };
+    const airborne = { turn, x: p.x, d: p.d, alt: p.alt, vy: p.vy };
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
+    dispatchEvent(new KeyboardEvent('keyup', { key: 'r' }));
+    for (let i = 0; i < 10; i++) update(1 / 120);
+    return { ...airborne, reset: [race.p.x, race.p.d, race.p.grounded], height: race.p.alt };
   });
-  assert.ok(overshoot.turn.x >= 266 && overshoot.turn.x < 266.3 && overshoot.turn.vy > 0);
-  assert.ok(
-    overshoot.x < 256 && overshoot.x > 220 && overshoot.d < 465 && overshoot.alt > 50 && overshoot.vy > 0
-  );
+  // Overshooting the platform retains momentum. R returns to the start.
+  assert.equal(overshoot.turn, undefined);
+  assert.ok(Math.abs(overshoot.x - (264 + (25 * 110) / 120)) < 1e-6);
+  assert.ok(overshoot.d === 465 && overshoot.alt > 50 && overshoot.vy > 0);
+  assert.deepEqual(overshoot.reset, [0, 0, true]);
+  assert.ok(Math.abs(overshoot.height) < 0.001);
   assertClean();
 });

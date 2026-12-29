@@ -306,7 +306,7 @@ export const pirates = {
   name: 'Sky pirates',
   goal: 'Fly anywhere. Shoot down the airships.',
   keys: 'A / D turn · S climb · W dive · Hold J, K or mouse to fire · N boost',
-  touch: 'Arrows turn · BRAKE ↑ climbs · NOSE ↓ dives · hold FIRE',
+  touch: 'Arrows turn · CLIMB ↑ rises · NOSE ↓ dives · hold FIRE',
   far: 2600,
   ownGround: true,
   unbreakable: true,
