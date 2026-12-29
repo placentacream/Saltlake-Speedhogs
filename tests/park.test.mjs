@@ -105,10 +105,14 @@ test('the opening ramp and gates work with normal throttle on both physics setti
     assert.equal(landed.car, vehicle === 'car');
     assert.equal(landed.wreck, false);
     assert.ok(landed.health > 0);
-    assert.ok(
-      landed.apex > 90 && landed.metres > 175 && landed.time > 6 && landed.d > 320,
-      JSON.stringify(landed)
-    );
+    // The A, C and car runs in the published v0.3.486 game land at
+    // different distances. Compare each to its own trajectory.
+    const [peak, distance, seconds] =
+      vehicle === 'car' ? [111, 269, 7.83] : legacy ? [80, 108, 5.48] : [94, 187, 6.83];
+    assert.ok(Math.abs(landed.apex - peak) < 1, JSON.stringify(landed));
+    assert.ok(Math.abs(landed.metres - distance) < 1.5, JSON.stringify(landed));
+    assert.ok(Math.abs(landed.time - seconds) < 0.1, JSON.stringify(landed));
+    assert.ok(Math.abs(landed.d - moonshot.lip - distance) < 2, JSON.stringify(landed));
     assert.equal(landed.gates, hoops.length, JSON.stringify(landed));
   }
   assertClean();

@@ -123,8 +123,10 @@ export function bankSlope(x, d, sin, cos) {
   return (parkHeight(x + sin, d + cos) - parkHeight(x - sin, d - cos)) * 0.5;
 }
 
+// The v0.3.486 stock bikes and car share this part of the arc. Past 220 m
+// the shortest and longest trajectories diverge by more than a ring diameter.
 export const hoops = [
-  { d: 196, y: 92, r: 13 },
-  { d: 232, y: 101, r: 16 },
-  { d: 262, y: 98, r: 19 },
+  { d: 178, y: 81, r: 10 },
+  { d: 198, y: 88, r: 13 },
+  { d: 218, y: 88, r: 19 },
 ];
