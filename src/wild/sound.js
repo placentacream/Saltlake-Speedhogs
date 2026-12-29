@@ -121,3 +121,34 @@ export function disco(heat) {
     if (heat > 0.6) note(880 * 2 ** ((bass[s] + [0, 7, 3, 12][at % 4]) / 12), 0.07, 0.05, 'square', undefined, next);
   }
 }
+
+// Rushing air, from 0 to 1. Call it as often as the speed changes.
+let air = null;
+export function wind(level) {
+  if (!air && level < 0.02) return;
+  if (!ready() || !noiseBuffer) return;
+  if (!air || air.g.context !== audio) {
+    const s = audio.createBufferSource(),
+      f = audio.createBiquadFilter(),
+      g = audio.createGain();
+    s.buffer = noiseBuffer;
+    s.loop = true;
+    f.type = 'bandpass';
+    g.gain.value = 0;
+    s.connect(f).connect(g).connect(bus);
+    s.start();
+    air = { s, f, g, level: -1 };
+  }
+  if (Math.abs(level - air.level) < 0.015) return;
+  air.level = level;
+  air.g.gain.setTargetAtTime(level * 0.9, audio.currentTime, 0.12);
+  air.f.frequency.setTargetAtTime(300 + level * 900, audio.currentTime, 0.12);
+}
+
+// The air is a loop. Release its source on pause, restart and exit.
+export function stopWind() {
+  if (!air) return;
+  air.s.stop();
+  air.g.disconnect();
+  air = null;
+}

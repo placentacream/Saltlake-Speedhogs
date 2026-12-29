@@ -45,10 +45,15 @@ export function launch(place) {
     selectCourse(edition ? 'custom' : 'city');
     fresh();
     openEditor();
-  } else if (place.startsWith('wild-')) {
+  } else if (place.startsWith('wild-') || place.split(':')[0] === 'only-down') {
     // Keep event-only shaders and geometry off the title and race startup paths.
-    return import('./wild/core.js').then(({ startWild }) => {
-      startWild(place);
+    return import('./wild/core.js').then(async ({ startWild }) => {
+      const [id, option] = place.split(':');
+      if (id === 'only-down') {
+        const { down } = await import('./down/down.js');
+        if (__TEST__) window.playtest.down = down;
+        startWild(id, option, down);
+      } else startWild(id);
       scheduleGame();
     });
   } else {

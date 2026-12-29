@@ -247,7 +247,7 @@ function contactHeight(x, d, y, solidRamp = false) {
   return blastSites.length ? groundCut(x, d, h) : h;
 }
 export function unbrokenGround(x, d, y, solidRamp = false) {
-  if (track.course?.heightAt) return track.course.heightAt(x, d);
+  if (track.course?.heightAt) return track.course.heightAt(x, d, y);
   if (track.course?.openGround) return 0;
   const ramp = cableRampHeight(d, x, solidRamp ? null : y);
   if (ramp !== null) return ramp;
@@ -283,7 +283,7 @@ function axle(r, key, arm, preload, x, d, dt) {
     v = r.vy + arm * Math.cos(r.pitch) * r.pitchRate;
   let w = (r[key + 'Axle'] ??= { y: base - preload / K, v, road, load: preload });
   // Crossing a platform edge changes the support plane, not its velocity.
-  if (track.course?.city && Math.abs(w.road - road) > 2) w.road = road;
+  if ((track.course?.city || track.course?.layered) && Math.abs(w.road - road) > 2) w.road = road;
   return sharedAxle(w, base, road, v, mass, preload, dt, r.rebound, 9.81);
 }
 

@@ -10,7 +10,7 @@ import { startRace, keys } from '../race/session.js';
 import { installCourse } from '../race/courses.js';
 import { setRiderStyle } from '../render/rider.js';
 import { clear, drawSky, flush, glow, setUp } from './gfx.js';
-import { fanfare, trombone } from './sound.js';
+import { fanfare, stopWind, trombone } from './sound.js';
 import { lava } from './lava.js';
 import { gnome } from './gnome.js';
 import { hungry } from './hungry.js';
@@ -175,8 +175,9 @@ function showEnd(over) {
 $('wildAgain').onclick = () => startRace();
 $('wildNext').onclick = () => startWild(order[(order.indexOf(race.wild.id) + 1) % order.length]);
 $('wildMenu').onclick = () => {
+  const detail = race.wild.id === 'only-down' ? 'down' : 'wild';
   $('raceMenu').click();
-  window.dispatchEvent(new Event('wildmenu'));
+  window.dispatchEvent(new CustomEvent('wildmenu', { detail }));
 };
 function playing() {
   return race.wild && race.mode === 'race';
@@ -193,9 +194,9 @@ window.addEventListener(
   'keydown',
   (e) => {
     if (!playing() || !race.wild.over?.shown) return;
-    const buttons = [$('wildAgain'), $('wildNext'), $('wildMenu')];
+    const buttons = [$('wildAgain'), $('wildNext'), $('wildMenu')].filter((button) => !button.hidden);
     const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (move) buttons[(buttons.indexOf(document.activeElement) + move + 3) % 3].focus();
+    if (move) buttons[(buttons.indexOf(document.activeElement) + move + buttons.length) % buttons.length].focus();
     else if (e.key === 'Escape') $('wildMenu').click();
     else if (e.key.toLowerCase() === 'r') $('wildAgain').click();
     // Someone still holding a riding key when the panel opens keeps it held.
@@ -214,16 +215,20 @@ function padAgain() {
 }
 
 // ---- Lifecycle ------------------------------------------------------------
-export function startWild(id) {
-  const game = wildCourses[id];
+export function startWild(id, option, game = wildCourses[id]) {
   stopWild();
-  current = id;
+  game.prepare?.();
+  game.start?.(option);
+  current = game;
+  $('wildNext').hidden = id === 'only-down';
+  text('wildMenu', id === 'only-down' ? 'Choose world' : 'All events');
   track.edition = null;
   setRiderStyle(undefined);
   installCourse({ curves: 0, hills: 0, crowd: false, cars: false, rails: false, items: [], ...game.course, wild: true });
   race.wild = {
     id,
     stop: stopWild,
+    pause: stopWind,
     far: game.far || 470,
     ownGround: !!game.ownGround,
     ownMusic: !!game.ownMusic,
@@ -236,7 +241,7 @@ export function startWild(id) {
     sky,
     draw,
     steady() {
-      if (!game.unbreakable) return false;
+      if (!race.wild.unbreakable) return false;
       Object.assign(race.p, { lean: 0, pitch: 0, leanV: 0, pitchRate: 0, spinRate: 0, side: race.p.side * 0.2, health: 100, rollTarget: 0 });
       return true;
     },
@@ -251,30 +256,34 @@ export function stopWild() {
   if (!race.wild) return;
   race.wild = null;
   current = null;
+  stopWind();
+  document.body.classList.remove('mirrored');
   delete document.body.dataset.wild;
   $('wildEnd').hidden = true;
   $('wildPop').classList.remove('show');
   $('wildHeat').style.opacity = 0;
 }
 function begin() {
-  const w = race.wild,
-    game = wildCourses[current];
+  const w = race.wild, game = current;
   Object.assign(w, { over: null, timeScale: 1, time: 0, giant: null, view: null, size: 1, shake: 0, pointer: false });
+  stopWind();
   sparks.length = 0;
   $('wildEnd').hidden = true;
   $('wildHeat').style.opacity = 0;
-  text('wildName', game.name);
-  text('wildGoal', game.goal);
-  text('wildKeys', matchMedia('(pointer: coarse)').matches ? game.touch : game.keys);
-  const intro = $('wildIntro');
-  intro.classList.remove('show');
-  void intro.offsetWidth;
-  intro.classList.add('show');
-  game.begin();
+  intro(game.name, game.goal, matchMedia('(pointer: coarse)').matches ? game.touch : game.keys);
+  game.begin(w);
+}
+export function intro(name, goal, keys) {
+  text('wildName', name);
+  text('wildGoal', goal);
+  text('wildKeys', keys);
+  const el = $('wildIntro');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
 }
 function step(dt) {
-  const w = race.wild,
-    game = wildCourses[current];
+  const w = race.wild, game = current;
   w.time += dt;
   w.shake *= Math.exp(-dt * 5);
   // Get back on sooner than in a race. Every event is short.
@@ -298,8 +307,7 @@ export function shake(amount) {
   race.wild.shake = Math.max(race.wild.shake, amount);
 }
 function camera(view, dt) {
-  const w = race.wild,
-    game = wildCourses[current];
+  const w = race.wild, game = current;
   const out = game.camera?.(view, dt, w) || view;
   setUp(out.up);
   if (w.shake > 0.01) {
@@ -311,9 +319,9 @@ function camera(view, dt) {
 }
 const look = {};
 function sky(eye, target, fov, aspect) {
-  const game = wildCourses[current];
-  look.programs = Object.hasOwn(classic, current) ? classicPrograms() : null;
-  Object.assign(look, { stars: 0, kind: 0, fog: null, pulse: 0, sun: null, sunCol: null, ambient: null, cloud: null, fogStart: null, tint: [1, 1, 1] });
+  const game = current;
+  look.programs = Object.hasOwn(classic, race.wild.id) ? classicPrograms() : game.programs?.();
+  Object.assign(look, { set: null, deep: null, ring: 0, ringCol: null, under: null, stars: 0, kind: 0, fog: null, pulse: 0, sun: null, sunCol: null, ambient: null, cloud: null, fogStart: null, tint: [1, 1, 1] });
   Object.assign(look, { glow: [0, 0, 0], glowDir: [0, 0.3, -1], fogEnd: 400 }, game.look(race.wild));
   look.time = race.wild.time;
   look.fog ??= look.horizon;
@@ -322,8 +330,7 @@ function sky(eye, target, fov, aspect) {
   gl.uniform3fv(wildTint, look.tint);
 }
 function draw(vp, eye, target) {
-  const w = race.wild,
-    game = wildCourses[current];
+  const w = race.wild, game = current;
   clear();
   game.draw(w, eye);
   for (const s of sparks) {
@@ -331,7 +338,7 @@ function draw(vp, eye, target) {
     glow(s.x, s.y, s.z, s.size * (s.grow ? 1 + (1 - age) * s.grow : age), s.color, Math.min(1, age * 1.6), s.smoke);
   }
   flush(look, vp, eye, target);
-  game.after?.(w, look);
+  game.after?.(w, look, vp, eye);
   // The page parts change at the same rate as the picture.
   if (popUntil && performance.now() > popUntil) {
     popUntil = 0;

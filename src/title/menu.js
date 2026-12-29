@@ -200,9 +200,9 @@ window.addEventListener('titlemenu', () => {
   title.start(false);
 });
 // Return to the event grid after a run.
-window.addEventListener('wildmenu', () => {
+window.addEventListener('wildmenu', ({ detail }) => {
   title.start(false);
-  switchPanel('wild');
+  switchPanel(detail);
 });
 arcade.addEventListener('click', (e) => {
   const button = e.target.closest('button');
@@ -283,11 +283,13 @@ window.addEventListener(
 
 export function startTitle() {
   sync();
-  if (new URLSearchParams(location.search).get('mode') === 'free') launch('free');
-  else if ((location.hash === '#wild' || new URLSearchParams(location.search).get('mode') === 'wild' || document.documentElement.dataset.start === 'wild')) {
+  const mode = new URLSearchParams(location.search).get('mode') || location.hash.slice(1) || document.documentElement.dataset.start;
+  if (mode === 'free') launch('free');
+  else if (mode === 'only-down') launch('only-down:0');
+  else if (mode === 'wild' || mode === 'down') {
     titleMusic();
     title.start(false);
-    switchPanel('wild');
+    switchPanel(mode);
   } else {
     titleMusic();
     title.start();

@@ -123,6 +123,9 @@
       <div id="wildHeat"></div>
       <div id="wildTally"><span id="wildScore"></span><span id="wildLabel"></span></div>
       <div id="wildMeter" hidden><div><div id="wildBar"></div></div><span id="wildBarLabel"></span></div>
+      <div id="downKit"><span id="downNuts">0</span><small>rings</small><div><div id="downBrolly"></div></div><small>Brolly</small></div>
+      <div id="downGauge" aria-hidden="true"></div>
+      <div id="downMirror" aria-hidden="true"></div>
       <div id="wildPop" aria-live="polite"></div>
       <div id="wildIntro"><strong id="wildName"></strong><span id="wildGoal"></span><span id="wildKeys"></span></div>
     </div>
@@ -130,7 +133,7 @@
       <h2 id="wildEndTitle"></h2>
       <p id="wildEndLine"></p>
       <p id="wildEndBest"></p>
-      <nav><button id="wildAgain">Again</button><button id="wildNext">Next one</button><button id="wildMenu">All six</button></nav>
+      <nav><button id="wildAgain">Again</button><button id="wildNext">Next one</button><button id="wildMenu">All events</button></nav>
     </section>
     <div id="testSpawns" role="group" aria-label="Test vehicles" hidden>
       <button data-spawn="1"><span class="shortcut">Shift+6 · </span>Moving rider</button>
@@ -293,6 +296,12 @@
             </svg>
             <span>Options</span><i></i><b aria-hidden="true" class="creeper"></b>
           </button>
+          <button class="pick" id="downPick" data-go="down">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" stroke="none" d="M9 2h6v10h5l-8 10L4 12h5z" />
+            </svg>
+            <span>Only Down</span><i></i><b aria-hidden="true" class="creeper"></b>
+          </button>
           <button class="pick" id="wildMenuPick" data-go="wild">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" stroke="none" d="M12 1c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-6 1-10z" />
@@ -356,6 +365,29 @@
           </div>
           <div class="race-tips">
             <b>Shift</b> Accelerate &nbsp; <b>A / D</b> Steer &nbsp; <b>S</b> Brake &nbsp; <b>N</b> Nitro
+          </div>
+        </section>
+        <section id="down" class="sheet expanded" aria-labelledby="downTitle" hidden>
+          <h2 id="downTitle">Only <em>Down</em></h2>
+          <div id="downCard">
+            <button class="course-card" data-route="only-down:0">
+              <span class="poster" id="downArt"></span><strong>Start at the top</strong>
+              <p>2,000 metres, ten worlds, one way to go.</p>
+            </button>
+            <div>
+              <p>Or start further down</p>
+              <nav>
+              <button data-route="only-down:1">Cloud nine</button>
+              <button data-route="only-down:2">Lost luggage</button>
+              <button data-route="only-down:3">Giant breakfast</button>
+              <button data-route="only-down:4">Grandma’s lounge</button>
+              <button data-route="only-down:5">Fairground</button>
+              <button data-route="only-down:6">Building site</button>
+              <button data-route="only-down:7">The boneyard</button>
+              <button data-route="only-down:8">Neon rooftops</button>
+              <button data-route="only-down:9">The garden</button>
+              </nav>
+            </div>
           </div>
         </section>
         <section id="wild" class="sheet expanded" aria-labelledby="wildTitle" hidden>

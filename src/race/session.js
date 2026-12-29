@@ -185,6 +185,7 @@ function startRace() {
 function togglePause() {
   if (race.mode === 'race') {
     race.mode = 'paused';
+    race.wild?.pause();
     clearInputs();
     updateAudio();
     syncMusic();

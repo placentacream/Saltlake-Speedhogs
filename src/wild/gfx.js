@@ -193,7 +193,7 @@ function boxShape() {
       }
   return shape(out);
 }
-function ringShape(tube, around = 36, sides = 10) {
+export function ringShape(tube, around = 36, sides = 10) {
   const out = [];
   const put = (i, j) => {
     const a = (i / around) * Math.PI * 2,
@@ -440,7 +440,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER, big);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 const stream = gl.createBuffer();
 
-function restore() {
+export function restore() {
   gl.useProgram(sceneProgram);
   gl.enableVertexAttribArray(ap);
   gl.enableVertexAttribArray(an);
@@ -462,7 +462,7 @@ export function drawSky(look, eye, target, fov, aspect, flip = 1) {
   gl.disableVertexAttribArray(ap);
   gl.disableVertexAttribArray(an);
   gl.useProgram(skyPass.p);
-  for (const [k, v] of Object.entries({ F, R, U, top: look.top, horizon: look.horizon, glow: look.glow, glowDir: look.glowDir, cloud: look.cloud || [1, 1, 1] }))
+  for (const [k, v] of Object.entries({ F, R, U, top: look.top, horizon: look.horizon, deep: look.deep || look.horizon, glow: look.glow, glowDir: look.glowDir, cloud: look.cloud || [1, 1, 1] }))
     gl.uniform3fv(skyPass.u(k), v);
   gl.uniform2f(skyPass.u('scale'), t * aspect * flip, t);
   for (const k of ['stars', 'time', 'kind', 'pulse']) gl.uniform1f(skyPass.u(k), look[k] || 0);
@@ -541,6 +541,9 @@ export function flush(look, vp, eye, target) {
   gl.uniform4f(solid.u('fog'), ...look.fog, look.fogEnd);
   gl.uniform1f(solid.u('time'), look.time);
   gl.uniform1f(solid.u('pulse'), look.pulse || 0);
+  gl.uniform4fv(solid.u('under'), look.under || [0, 0, 0, 0]);
+  gl.uniform1f(solid.u('ring'), look.ring || 0);
+  gl.uniform3fv(solid.u('ringCol'), look.ringCol || [1, 1, 1]);
   gl.uniform1f(solid.u('fogStart'), look.fogStart ?? look.fogEnd * 0.25);
   gl.uniform1f(solid.u('swell'), sea);
   gl.uniformMatrix4fv(solid.u('place'), false, I);
@@ -559,19 +562,44 @@ export function flush(look, vp, eye, target) {
     gl.vertexAttrib4f(paint, ...s.c, s.kind);
     gl.drawArrays(gl.TRIANGLES, 0, s.data.length / 6);
   }
+  // How far down a stage the camera can see. All of it, looking over the edge.
+  let reach;
+  if (look.set && ext) {
+    const pitch = Math.atan2(eye[1] - target[1], Math.hypot(target[0] - eye[0], target[2] - eye[2])) + 0.68;
+    reach = pitch > 1.3 ? 1500 : Math.min(1500, Math.tan(Math.max(0.2, pitch)) * 430);
+    for (let i = 0; i < 4; i++) gl.vertexAttrib4f(inst + i, +(i === 0), +(i === 1), +(i === 2), +(i === 3));
+    gl.enableVertexAttribArray(paint);
+    for (const b of look.set.bands) {
+      if (!b.mesh || !look.set.near(b, eye, reach)) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.mesh);
+      gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, 40, 0);
+      gl.vertexAttribPointer(nrm, 3, gl.FLOAT, false, 40, 12);
+      gl.vertexAttribPointer(paint, 4, gl.FLOAT, false, 40, 24);
+      gl.drawArrays(gl.TRIANGLES, 0, b.meshCount);
+    }
+  }
   if (ext) {
     const slots = [inst, inst + 1, inst + 2, inst + 3, paint];
     for (const s of slots) {
       gl.enableVertexAttribArray(s);
       ext.vertexAttribDivisorANGLE(s, 1);
     }
-    const run = (g, n) => {
-      slots.forEach((s, i) => gl.vertexAttribPointer(s, 4, gl.FLOAT, false, 80, i * 16));
+    const run = (g, n, offset = 0) => {
+      slots.forEach((s, i) => gl.vertexAttribPointer(s, 4, gl.FLOAT, false, 80, offset + i * 16));
       gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
       gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, 24, 0);
       gl.vertexAttribPointer(nrm, 3, gl.FLOAT, false, 24, 12);
       ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, g.n, n);
     };
+    if (look.set) for (const b of look.set.bands) {
+      if (!b.data) continue;
+      for (const part of b.parts) {
+        if (!look.set.near(b, eye, reach, part.fine)) continue;
+        const g = (Math.abs(b.y - eye[1]) > 150 && part.g.far) || part.g;
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.data);
+        run(g, part.count, part.at);
+      }
+    }
     for (const g of shapes) {
       if (!g.count) continue;
       gl.bindBuffer(gl.ARRAY_BUFFER, stream);
